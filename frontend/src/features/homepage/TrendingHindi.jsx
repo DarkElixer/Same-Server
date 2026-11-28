@@ -22,18 +22,34 @@ const Intro = styled.p`
   font-size: 1.3rem;
 `;
 
-const PosterCard = styled.article`
-  ${tile}
-  flex: 0 0 190px;
+const RankedCard = styled.article`
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  flex: 0 0 236px;
   height: 286px;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 
   &:hover {
-    transform: translateY(-6px) scale(1.015);
+    transform: translateY(-6px);
   }
 
   @media (max-width: 600px) {
-    flex-basis: 144px;
+    flex-basis: 182px;
     height: 216px;
+  }
+`;
+
+const PosterFrame = styled.div`
+  ${tile}
+  position: relative;
+  z-index: 1;
+  flex: 0 0 176px;
+  height: 264px;
+
+  @media (max-width: 600px) {
+    flex-basis: 132px;
+    height: 198px;
   }
 `;
 
@@ -53,21 +69,30 @@ const Scrim = styled.div`
 `;
 
 const Rank = styled.span`
-  position: absolute;
-  left: 0.9rem;
-  bottom: 0.65rem;
-  z-index: 2;
-  color: rgba(255, 255, 255, 0.92);
-  font: 800 3.6rem/0.8 "Space Grotesk", sans-serif;
+  position: relative;
+  z-index: 0;
+  width: 6.8rem;
+  margin-right: -1.6rem;
+  color: transparent;
+  font: 800 8.8rem/0.72 "Space Grotesk", sans-serif;
   font-style: italic;
-  text-shadow: 0 0.2rem 0.8rem rgba(0, 0, 0, 0.5);
+  letter-spacing: -0.16em;
+  -webkit-text-stroke: 2px rgba(255, 255, 255, 0.72);
+  text-shadow: 0 0.8rem 1.6rem rgba(0, 0, 0, 0.42);
+
+  @media (max-width: 600px) {
+    width: 5rem;
+    margin-right: -1.1rem;
+    font-size: 6.4rem;
+    -webkit-text-stroke-width: 1.5px;
+  }
 `;
 
 const Title = styled.p`
   position: absolute;
   right: 0.8rem;
   bottom: 0.85rem;
-  left: 3.8rem;
+  left: 0.8rem;
   z-index: 2;
   font-size: 1.25rem;
   font-weight: 700;
@@ -125,15 +150,17 @@ function TrendingHindi({ categories }) {
         {items.map((item, index) => {
           const catalogItem = toCatalogItem(item);
           return (
-            <PosterCard key={catalogItem.id}>
-              <PosterLink to={catalogItem.url}>
-                <Image src={catalogItem.poster} altText="" />
-                <Scrim />
-                <Rank>{index + 1}</Rank>
-                <Title>{catalogItem.title}</Title>
-              </PosterLink>
-              <FavoriteButton item={catalogItem} />
-            </PosterCard>
+            <RankedCard key={catalogItem.id}>
+              <Rank>{index + 1}</Rank>
+              <PosterFrame>
+                <PosterLink to={catalogItem.url}>
+                  <Image src={catalogItem.poster} altText="" />
+                  <Scrim />
+                  <Title>{catalogItem.title}</Title>
+                </PosterLink>
+                <FavoriteButton item={catalogItem} />
+              </PosterFrame>
+            </RankedCard>
           );
         })}
       </Row>
