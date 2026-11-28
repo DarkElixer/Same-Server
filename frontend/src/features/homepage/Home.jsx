@@ -15,6 +15,7 @@ import VodRow from "./VodRow";
 import VodRowSkeleton from "./VodRowSkeleton";
 
 const GENRE_ROW_LIMIT = 5;
+const HINDI_CATEGORY_PATTERN = /hindi/i;
 const Hero = styled.div`
   position: relative;
   min-height: clamp(46rem, 67vh, 68rem);
@@ -214,7 +215,7 @@ function Home() {
     : null;
 
   const genreRows = (vodGenres ?? [])
-    .filter((genre) => genre.title !== "All")
+    .filter((genre) => genre.title !== "All" && HINDI_CATEGORY_PATTERN.test(genre.title))
     .slice(0, GENRE_ROW_LIMIT);
 
   return (
