@@ -11,6 +11,7 @@ import { ctaButton, pill } from "../../styles/mixins";
 import CatalogState from "../../ui/CatalogState";
 import ContinueWatching from "./ContinueWatching";
 import MyListPreview from "./MyListPreview";
+import TrendingHindi from "./TrendingHindi";
 import VodRow from "./VodRow";
 import VodRowSkeleton from "./VodRowSkeleton";
 
@@ -214,13 +215,15 @@ function Home() {
       }
     : null;
 
-  const genreRows = (vodGenres ?? [])
-    .filter((genre) => genre.title !== "All" && HINDI_CATEGORY_PATTERN.test(genre.title))
-    .slice(0, GENRE_ROW_LIMIT);
+  const hindiGenres = (vodGenres ?? []).filter(
+    (genre) => genre.title !== "All" && HINDI_CATEGORY_PATTERN.test(genre.title)
+  );
+  const genreRows = hindiGenres.slice(0, GENRE_ROW_LIMIT);
 
   return (
     <>
       <HeroSection key={heroItem?.favId ?? "browse"} item={heroItem} />
+      <TrendingHindi categories={hindiGenres} />
       <ContinueWatching />
       <MyListPreview />
       {heroError ? (
