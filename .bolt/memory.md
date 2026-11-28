@@ -21,6 +21,7 @@
 - Top 10 row: Netflix-style oversized outlined ranking numbers placed beside each poster (not overlaid on artwork); numbers and poster lift together on hover.
 - Number sizing adapts for mobile screens; titles remain readable over poster artwork.
 - Navigation: moving highlight rail for active/switch state; gentle lift on hover and keyboard focus.
+- Header: transparent modern glass surface — translucent backdrop with blur and saturation, rounded shape, subtle inner highlight, softer border and shadow, gentle hover response; responsive spacing on mobile.
 - Motion: always paired with `prefers-reduced-motion` fallbacks that disable movement; layout-stable animations only.
 
 ## Decisions, constraints & rationale
@@ -30,6 +31,7 @@
 - Replaced compact hero + repeated glassy rows with cinematic hero + larger posters to reduce "AI-generated" feel and improve visual rhythm.
 - Top 10 numbering uses large outlined numbers beside posters rather than small labels over artwork to match recognizable streaming pattern.
 - Save-to-list buttons continue to function within Top 10 cards.
+- Header updated to clean modern glass effect (translucent, blurred, rounded, softer borders) while leaving logo, navigation links, and search control untouched.
 - Red accent used sparingly; dark cinematic base dominates.
 - Accessibility: reduced-motion and keyboard focus must be supported.
 - Enhance existing structures rather than breaking markup; keep links untouched.
@@ -44,3 +46,4 @@
 - Whether Hindi-only filtering applies to other routes or is homepage-only is undecided.
 - Whether multi-language filtering or a language toggle is needed is unknown.
 - Whether Top 10 numbering should apply beyond the Hindi trending row (other rows/routes) is undecided.
+- Whether the glass header treatment should apply consistently to other surfaces/routes is undecided.
