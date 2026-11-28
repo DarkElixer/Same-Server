@@ -53,3 +53,4 @@ SKILL.md
 .switchboard/*.db-shm
 .switchboard/*.db-wal
 # <<< Switchboard managed exclusions <<<
+.env
