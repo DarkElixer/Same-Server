@@ -1,17 +1,14 @@
 import { NavLink, Outlet, ScrollRestoration, useNavigation } from "react-router-dom";
 import styled from "styled-components";
-import { glassHi } from "../styles/mixins";
 import Search from "./Search";
 import TabBar from "./TabBar";
 
 const Header = styled.header`
-  ${glassHi}
   position: sticky;
   top: 0;
   padding-top: env(safe-area-inset-top, 0px);
   z-index: 1500;
-  background-color: rgba(7, 7, 15, 0.88);
-  border-width: 0 0 1px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.45), transparent);
 `;
 
 const HeaderInner = styled.div`
@@ -23,18 +20,22 @@ const HeaderInner = styled.div`
   margin: 0.6rem auto;
   padding: 0.4rem var(--page-px);
   gap: 1.6rem;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 1.6rem;
-  box-shadow: 0 0.8rem 2.8rem rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(18px) saturate(135%);
-  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  box-shadow: 0 0.8rem 2.8rem rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+
+  @supports not (backdrop-filter: blur(1px)) {
+    background: rgba(18, 18, 24, 0.9);
+  }
   transition: background 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.15);
-    box-shadow: 0 1rem 3.2rem rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
+    border-color: rgba(255, 255, 255, 0.2);
+    box-shadow: 0 1rem 3.2rem rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   }
 
   @media (prefers-reduced-motion: reduce) {

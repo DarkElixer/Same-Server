@@ -19,6 +19,7 @@ const GENRE_ROW_LIMIT = 5;
 const HINDI_CATEGORY_PATTERN = /hindi/i;
 const Hero = styled.div`
   position: relative;
+  margin-top: calc(-1 * (var(--app-header-height) + env(safe-area-inset-top, 0px)));
   min-height: clamp(46rem, 67vh, 68rem);
   display: flex;
   align-items: flex-end;
