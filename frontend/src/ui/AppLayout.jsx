@@ -43,10 +43,59 @@ const Brand = styled(NavLink)`
 `;
 
 const Nav = styled.nav`
+  position: relative;
   display: flex;
   align-items: center;
   gap: clamp(0.4rem, 2vw, 2.4rem);
   align-self: stretch;
+  isolation: isolate;
+  overflow: hidden;
+  transition: transform 220ms ease;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      ${({ theme }) => theme.colors.accentSoft},
+      ${({ theme }) => theme.colors.accent2},
+      transparent
+    );
+    background-size: 220% 100%;
+    opacity: 0.45;
+    pointer-events: none;
+    animation: navRailSweep 4.8s ease-in-out infinite;
+  }
+
+  @keyframes navRailSweep {
+    0%,
+    100% {
+      background-position: 100% 0;
+      opacity: 0.2;
+    }
+
+    50% {
+      background-position: 0 0;
+      opacity: 0.65;
+    }
+  }
+
+  &:has(a:hover),
+  &:has(a:focus-visible) {
+    transform: translateY(-1px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &::before {
+      animation: none;
+      opacity: 0.35;
+    }
+  }
 
   @media (max-width: 768px) {
     display: none;
