@@ -18,11 +18,34 @@ const HeaderInner = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  min-height: var(--app-header-height);
+  min-height: calc(var(--app-header-height) - 1.2rem);
   max-width: var(--page-max);
-  margin-inline: auto;
-  padding-inline: var(--page-px);
+  margin: 0.6rem auto;
+  padding: 0.4rem var(--page-px);
   gap: 1.6rem;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 1.6rem;
+  box-shadow: 0 0.8rem 2.8rem rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  transition: background 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.15);
+    box-shadow: 0 1rem 3.2rem rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  @media (max-width: 768px) {
+    margin-block: 0.4rem;
+    padding-inline: 1.2rem;
+    border-radius: 1.2rem;
+  }
 `;
 
 const Brand = styled(NavLink)`
