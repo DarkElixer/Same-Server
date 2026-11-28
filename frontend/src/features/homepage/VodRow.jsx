@@ -13,8 +13,12 @@ import { Wrapper, RowHeader, ViewAllLink, Row } from "./homeRowStyles";
 
 const PosterCard = styled.div`
   ${tile}
-  flex: 0 0 160px;
-  height: 230px;
+  flex: 0 0 176px;
+  height: 264px;
+
+  &:hover {
+    transform: translateY(-6px) scale(1.015);
+  }
 
   p {
     position: absolute;
@@ -30,8 +34,8 @@ const PosterCard = styled.div`
   }
 
   @media (max-width: 600px) {
-    flex-basis: 120px;
-    height: 175px;
+    flex-basis: 132px;
+    height: 198px;
   }
 `;
 

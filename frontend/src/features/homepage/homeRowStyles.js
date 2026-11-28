@@ -4,12 +4,13 @@ import { tile } from "../../styles/mixins";
 
 export const Wrapper = styled.div`
   max-width: var(--page-max);
-  margin: 3.2rem auto 0;
+  margin: 4.8rem auto 0;
   padding: 0 var(--page-px);
 
   h2 {
-    margin: 0 0 1.2rem;
+    margin: 0;
     font: 700 clamp(1.9rem, 1.2vw + 1.5rem, 2.7rem)/1.2 "Space Grotesk", sans-serif;
+    letter-spacing: -0.025em;
   }
 `;
 
@@ -18,6 +19,7 @@ export const RowHeader = styled.div`
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
+  margin-bottom: 1.6rem;
 `;
 
 export const ViewAllLink = styled(Link)`
@@ -38,11 +40,12 @@ export const ViewAllLink = styled(Link)`
 
 export const Row = styled.div`
   display: flex;
-  gap: 1.6rem;
+  gap: 1.8rem;
   overflow-x: auto;
-  padding: 0.35rem 0.35rem 1.2rem;
+  padding: 0.35rem 0.35rem 1.8rem;
   scroll-snap-type: x proximity;
   scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
 
   > * {
     scroll-snap-align: start;

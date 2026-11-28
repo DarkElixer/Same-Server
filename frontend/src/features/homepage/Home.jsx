@@ -17,18 +17,17 @@ import VodRowSkeleton from "./VodRowSkeleton";
 const GENRE_ROW_LIMIT = 5;
 const Hero = styled.div`
   position: relative;
-  min-height: clamp(30rem, 44vw, 52rem);
-  max-width: var(--page-max);
-  margin-inline: auto;
+  min-height: clamp(46rem, 67vh, 68rem);
   display: flex;
   align-items: flex-end;
+  overflow: hidden;
   --hero-artwork: ${({ $img }) =>
     $img
       ? `url(${$img}) center/cover no-repeat`
-      : "radial-gradient(ellipse at 75% 32%, #342752, transparent 64%), #11101c"};
+      : "radial-gradient(ellipse at 72% 28%, #3a1d22, transparent 58%), #111"};
 
   @media (max-width: 768px) {
-    min-height: 32rem;
+    min-height: 48rem;
   }
 `;
 
@@ -37,40 +36,74 @@ const HeroScrim = styled.div`
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(7, 7, 15, 0.94) 15%, rgba(7, 7, 15, 0.5) 55%, transparent),
-    linear-gradient(to top, rgba(7, 7, 15, 0.92), transparent 70%),
+    linear-gradient(90deg, rgba(7, 7, 15, 0.98) 5%, rgba(7, 7, 15, 0.74) 36%, rgba(7, 7, 15, 0.12) 76%),
+    linear-gradient(to top, rgba(7, 7, 15, 0.98), transparent 66%),
     var(--hero-artwork);
-  mask-image: linear-gradient(to bottom, #000 64%, rgba(0, 0, 0, 0.55) 83%, transparent);
+  mask-image: linear-gradient(to bottom, #000 68%, rgba(0, 0, 0, 0.72) 88%, transparent);
 
   @media (max-width: 768px) {
     background:
-      linear-gradient(to top, rgba(7, 7, 15, 0.96), rgba(7, 7, 15, 0.78) 43%, rgba(7, 7, 15, 0.06)),
+      linear-gradient(to top, rgba(7, 7, 15, 0.98), rgba(7, 7, 15, 0.68) 48%, rgba(7, 7, 15, 0.16)),
       var(--hero-artwork);
-    mask-image: linear-gradient(to bottom, #000 60%, rgba(0, 0, 0, 0.62) 80%, transparent);
+    mask-image: linear-gradient(to bottom, #000 62%, rgba(0, 0, 0, 0.72) 88%, transparent);
   }
 `;
 
 const HeroContent = styled.div`
   position: relative;
   z-index: 1;
-  padding: 9rem var(--page-px) 4.4rem;
-  max-width: 62rem;
+  width: min(100%, var(--page-max));
+  margin-inline: auto;
+  padding: 10rem var(--page-px) 7rem;
   display: flex;
   flex-direction: column;
-  gap: 1.4rem;
+  align-items: flex-start;
+  gap: 1.6rem;
+  animation: heroReveal 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  @keyframes heroReveal {
+    from { opacity: 0; transform: translateY(1.6rem); }
+    to { opacity: 1; transform: translateY(0); }
+  }
 
   @media (max-width: 768px) {
-    padding-block: 8rem 2.8rem;
-    gap: 1rem;
+    padding-block: 9rem 4.8rem;
+    gap: 1.2rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 `;
 
+const HeroEyebrow = styled.p`
+  color: #ef4444;
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+`;
+
+const HeroMeta = styled.p`
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 1.3rem;
+  font-weight: 600;
+`;
+
 const Headline = styled.h1`
-  font: 800 clamp(2.6rem, 3vw + 1.6rem, 5.4rem) / 1.05 "Space Grotesk", sans-serif;
-  letter-spacing: -0.03em;
+  max-width: 68rem;
+  font: 800 clamp(3.4rem, 5vw + 1.2rem, 7.2rem) / 0.98 "Space Grotesk", sans-serif;
+  letter-spacing: -0.055em;
   color: #fff;
   overflow-wrap: anywhere;
   text-wrap: balance;
+`;
+
+const HeroDescription = styled.p`
+  max-width: 46rem;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: clamp(1.4rem, 0.5vw + 1.15rem, 1.7rem);
+  line-height: 1.55;
 `;
 
 const CtaRow = styled.div`
@@ -83,7 +116,15 @@ const CtaRow = styled.div`
 
 const Cta = styled(Link)`
   ${ctaButton}
-  min-height: 4.4rem;
+  min-height: 4.6rem;
+  padding-inline: 2.4rem;
+  background: #fff;
+  box-shadow: 0 1.2rem 3.2rem rgba(0, 0, 0, 0.28);
+
+  &:hover {
+    background: #f4f1ef;
+    box-shadow: 0 1.6rem 3.8rem rgba(0, 0, 0, 0.4);
+  }
 `;
 
 const Pill = styled(Link)`
@@ -107,7 +148,9 @@ function HeroSection({ item }) {
       <Hero>
         <HeroScrim />
         <HeroContent>
+          <HeroEyebrow>Same-Server picks</HeroEyebrow>
           <Headline>Find something to watch</Headline>
+          <HeroDescription>Settle in for your next movie, series, or live moment.</HeroDescription>
           <CtaRow>
             <Cta to="/vod/categories">Movies &amp; Series</Cta>
             <Pill to="/live/categories"><PiTelevisionSimple aria-hidden="true" /> Live TV</Pill>
@@ -125,7 +168,10 @@ function HeroSection({ item }) {
     <Hero $img={item.poster}>
       <HeroScrim />
       <HeroContent>
+        <HeroEyebrow>Featured tonight</HeroEyebrow>
         <Headline>{item.title}</Headline>
+        <HeroMeta>{item.type === "series" ? "Series" : "Movie"} · Newly added</HeroMeta>
+        <HeroDescription>A fresh pick from your library, ready when you are.</HeroDescription>
         <CtaRow>
           <Cta to={item.url}>
             <PiPlayFill />
