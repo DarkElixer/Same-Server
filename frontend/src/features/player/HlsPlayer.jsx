@@ -2,6 +2,7 @@ import {
   forwardRef,
   useCallback,
   useEffect,
+  useId,
   useImperativeHandle,
   useRef,
   useState,
@@ -10,7 +11,7 @@ import { useNavigate } from "react-router-dom";
 import Hls from "hls.js";
 import styled, { keyframes } from "styled-components";
 import { glassHi } from "../../styles/mixins";
-import { BOOST_PERCENT, useVolumeBoost } from "./useVolumeBoost";
+import { MAX_VOLUME_BOOST, NORMAL_VOLUME_PERCENT, useVolumeBoost } from "./useVolumeBoost";
 import {
   PiPlayFill,
   PiPauseFill,
@@ -222,18 +223,39 @@ const BoostButton = styled(IconButton)`
   font-weight: 700;
   line-height: 1.2;
 
-  &[aria-pressed="true"] {
+  &[aria-expanded="true"] {
     color: ${({ theme }) => theme.colors.accentSoft};
     background: ${({ theme }) => theme.colors.surfaceRaised};
   }
 
-  &:disabled {
-    opacity: 0.65;
-    cursor: default;
-  }
-
   @media (max-width: 600px) {
     font-size: 1.15rem;
+  }
+`;
+
+const BoostPanel = styled.div`
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 4ch;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 4.4rem;
+  width: min(100%, 34rem);
+  color: ${({ theme }) => theme.colors.text};
+  font-size: 1.35rem;
+
+  input {
+    width: 100%;
+    height: 4.4rem;
+    accent-color: ${({ theme }) => theme.colors.accentSoft};
+  }
+
+  output {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  p {
+    grid-column: 1 / -1;
   }
 `;
 
@@ -502,7 +524,11 @@ function HlsPlayer(
   const [buffered, setBuffered] = useState(0);
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
-  const { status: boostStatus, toggleBoost } = useVolumeBoost(videoRef);
+  const { status: boostStatus, percent: boostPercent, prepareBoost, changeBoost } = useVolumeBoost(videoRef);
+  const [boostOpen, setBoostOpen] = useState(false);
+  const boostId = useId();
+  const boostButtonRef = useRef(null);
+  const boostSliderRef = useRef(null);
   const [isFullscreenActive, setIsFullscreenActive] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [pipSupported, setPipSupported] = useState(false);
@@ -527,6 +553,10 @@ function HlsPlayer(
     setShowControls(true);
     scheduleHide();
   }, [scheduleHide]);
+
+  useEffect(() => {
+    if (boostOpen && boostStatus === "ready") boostSliderRef.current?.focus();
+  }, [boostOpen, boostStatus]);
 
   useEffect(() => {
     setPipSupported(document.pictureInPictureEnabled);
@@ -814,7 +844,7 @@ function HlsPlayer(
       as="main"
       ref={containerRef}
       $fullscreen={fullscreen}
-      $showControls={showControls}
+      $showControls={showControls || boostOpen}
       onFocus={handleActivity}
       onMouseMove={handleActivity}
       onTouchStart={handleActivity}
@@ -857,8 +887,17 @@ function HlsPlayer(
         </TitleGroup>
         {topBarAction}
       </TopOverlay>
-      <ControlsOverlay $visible={showControls} onClick={togglePlay}>
-        <Bar onClick={(e) => e.stopPropagation()}>
+      <ControlsOverlay $visible={showControls || boostOpen} onClick={boostOpen ? () => setBoostOpen(false) : togglePlay}>
+        <Bar
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && boostOpen) {
+              event.preventDefault();
+              setBoostOpen(false);
+              boostButtonRef.current?.focus();
+            }
+          }}
+        >
           {!isLive && (
             <ScrubTrack>
               <ScrubFill $variant="buffered" $pct={bufferedPct} />
@@ -876,6 +915,29 @@ function HlsPlayer(
                 onChange={handleScrub}
               />
             </ScrubTrack>
+          )}
+          {boostOpen && (
+            <BoostPanel id={boostId}>
+              {boostStatus === "ready" ? (
+                <>
+                  <label htmlFor={`${boostId}-slider`}>Volume boost</label>
+                  <input
+                    ref={boostSliderRef}
+                    id={`${boostId}-slider`}
+                    type="range"
+                    min={NORMAL_VOLUME_PERCENT}
+                    max={MAX_VOLUME_BOOST}
+                    step={5}
+                    value={boostPercent}
+                    aria-valuetext={`${boostPercent}%`}
+                    onChange={(event) => changeBoost(event.target.valueAsNumber)}
+                  />
+                  <output htmlFor={`${boostId}-slider`} aria-hidden="true">{boostPercent}%</output>
+                </>
+              ) : (
+                <p role="status">{boostStatus === "failed" ? "Volume boost unavailable" : "Starting volume boost…"}</p>
+              )}
+            </BoostPanel>
           )}
           <ButtonsRow>
             {!isLive && (
@@ -906,14 +968,17 @@ function HlsPlayer(
               />
               {boostStatus !== "unsupported" && (
                 <BoostButton
+                  ref={boostButtonRef}
                   type="button"
-                  aria-label={boostStatus === "failed" ? "Volume boost unavailable" : `Volume boost to ${BOOST_PERCENT}%`}
-                  aria-pressed={boostStatus === "on"}
-                  disabled={boostStatus === "starting" || boostStatus === "failed"}
-                  title={boostStatus === "failed" ? "Volume boost unavailable" : `Volume boost to ${BOOST_PERCENT}%`}
-                  onClick={toggleBoost}
+                  aria-label="Volume boost settings"
+                  aria-controls={boostOpen ? boostId : undefined}
+                  aria-expanded={boostOpen}
+                  onClick={() => {
+                    if (!boostOpen) prepareBoost();
+                    setBoostOpen(!boostOpen);
+                  }}
                 >
-                  {boostStatus === "on" ? `${BOOST_PERCENT}%` : "Boost"}
+                  {boostPercent > NORMAL_VOLUME_PERCENT ? `${boostPercent}%` : "Boost"}
                 </BoostButton>
               )}
             </VolumeGroup>
