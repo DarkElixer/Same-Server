@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import Hls from "hls.js";
 import styled, { keyframes } from "styled-components";
 import { glassHi } from "../../styles/mixins";
+import { BOOST_PERCENT, useVolumeBoost } from "./useVolumeBoost";
 import {
   PiPlayFill,
   PiPauseFill,
@@ -211,6 +212,28 @@ const VolumeGroup = styled.div`
     input[type="range"] {
       display: none;
     }
+  }
+`;
+
+const BoostButton = styled(IconButton)`
+  padding-inline: 0.6rem;
+  border-radius: ${({ theme }) => theme.radii.sm};
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+
+  &[aria-pressed="true"] {
+    color: ${({ theme }) => theme.colors.accentSoft};
+    background: ${({ theme }) => theme.colors.surfaceRaised};
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: default;
+  }
+
+  @media (max-width: 600px) {
+    font-size: 1.15rem;
   }
 `;
 
@@ -479,6 +502,7 @@ function HlsPlayer(
   const [buffered, setBuffered] = useState(0);
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
+  const { status: boostStatus, toggleBoost } = useVolumeBoost(videoRef);
   const [isFullscreenActive, setIsFullscreenActive] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [pipSupported, setPipSupported] = useState(false);
@@ -880,6 +904,18 @@ function HlsPlayer(
                 onChange={handleVolumeInput}
                 aria-label="Volume"
               />
+              {boostStatus !== "unsupported" && (
+                <BoostButton
+                  type="button"
+                  aria-label={boostStatus === "failed" ? "Volume boost unavailable" : `Volume boost to ${BOOST_PERCENT}%`}
+                  aria-pressed={boostStatus === "on"}
+                  disabled={boostStatus === "starting" || boostStatus === "failed"}
+                  title={boostStatus === "failed" ? "Volume boost unavailable" : `Volume boost to ${BOOST_PERCENT}%`}
+                  onClick={toggleBoost}
+                >
+                  {boostStatus === "on" ? `${BOOST_PERCENT}%` : "Boost"}
+                </BoostButton>
+              )}
             </VolumeGroup>
             {isLive ? (
               <LiveBadge>Live</LiveBadge>
