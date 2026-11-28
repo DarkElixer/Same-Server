@@ -8,23 +8,21 @@ const Button = styled.button`
   top: 0.6rem;
   right: 0.6rem;
   z-index: 101;
-  background: ${({ theme }) => theme.colors.surfaceLight};
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(7, 7, 15, 0.86);
   border: 1px solid ${({ theme }) => theme.colors.border};
   color: ${({ $favorited, theme }) => ($favorited ? theme.colors.accentSoft : theme.colors.text)};
   border-radius: ${({ theme }) => theme.radii.circle};
-  width: 3rem;
-  height: 3rem;
+  width: 4.4rem;
+  height: 4.4rem;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 1.5rem;
+  font-size: 1.9rem;
   transition: background 0.2s ease, color 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 
   &:hover {
-    background: rgba(255, 255, 255, 0.14);
+    background: #252137;
     transform: scale(1.08);
   }
 
@@ -49,9 +47,10 @@ function FavoriteButton({ item, onToggle }) {
 
   return (
     <Button
+      type="button"
       onClick={handleClick}
       $favorited={favorited}
-      aria-label={favorited ? "Remove from My List" : "Add to My List"}
+      aria-label={`${favorited ? "Remove" : "Save"} ${item.title} ${favorited ? "from" : "to"} My List`}
     >
       {favorited ? <PiHeartFill /> : <PiHeart />}
     </Button>

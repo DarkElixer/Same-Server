@@ -22,6 +22,10 @@ html {
     font-size: 62.5%; /* 10px */
     line-height: 1;
     --page-px: clamp(1.6rem, 4vw, 6rem);
+    --page-max: 156rem;
+    --app-header-height: 6.4rem;
+    scroll-padding-top: calc(var(--app-header-height) + env(safe-area-inset-top, 0px) + 1rem);
+    color-scheme: dark;
 }
 body {
     font-family: "Manrope", sans-serif;
@@ -38,53 +42,42 @@ body {
     height: 100vh;
 }
 
-a,a:link{
+a {
  text-decoration: none;
  color: inherit;
 }
 
 .header {
-    background-color: ${({ theme }) => theme.colors.glass};
-    backdrop-filter: ${({ theme }) => theme.blur.glass};
-    -webkit-backdrop-filter: ${({ theme }) => theme.blur.glass};
-    border-bottom: 1px solid ${({ theme }) => theme.colors.border};
-    position: sticky;
-    top: var(--app-header-top, 6rem);
-    margin-top: var(--app-header-top, 6rem);
-    z-index: 1000;
-    padding: 1.2rem var(--page-px) 1rem;
+    max-width: var(--page-max);
+    width: 100%;
+    margin-inline: auto;
+    padding: clamp(2.4rem, 5vw, 5.6rem) var(--page-px) 0;
     display: flex;
     flex-direction: column;
-    gap: 0.8rem;
-    transition: top 0.3s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s ease;
+    gap: 1.2rem;
 }
 
 .top {
-    flex: 1;
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
+    gap: 1.2rem;
+    overflow-wrap: anywhere;
+}
+
+::selection {
+    background: ${({ theme }) => theme.colors.accentSoft};
+    color: ${({ theme }) => theme.colors.textOnLight};
 }
 
 @media (max-width: 768px) {
-    .header {
-        padding: 0.8rem var(--page-px);
-        gap: 0.6rem;
-    }
-    .top {
-        flex-direction: row;
-        justify-content: space-between;
-        align-items: center;
-        gap: 1rem;
+    html {
+        --app-header-height: 5.8rem;
+        scroll-padding-bottom: calc(8.8rem + env(safe-area-inset-bottom, 0px));
     }
 }
-#nothing__found{
- object-fit: cover;
- /* width: 100%; */
- mix-blend-mode: color-burn;
 
-}
-// mini loader
 .loader {
   width: 40px;
   height: 40px;
@@ -105,6 +98,9 @@ a,a:link{
     var(--c) 100% 100%;
   background-size: 15.5px 15.5px;
   animation: l16 1.5s infinite cubic-bezier(0.3,1,0,1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader:before { animation: none; }
 }
 @keyframes l16 {
    33%  {inset:-10px;transform: rotate(0deg)}

@@ -48,6 +48,10 @@ const PlayerContainer = styled.div`
   justify-content: center;
   overflow: hidden;
   cursor: ${({ $showControls }) => ($showControls ? "default" : "none")};
+
+  @media (max-width: 900px) {
+    min-height: ${({ $fullscreen }) => ($fullscreen ? "100dvh" : "25rem")};
+  }
 `;
 
 const Video = styled.video`
@@ -73,6 +77,10 @@ const ControlsOverlay = styled.div`
   opacity: ${({ $visible }) => ($visible ? 1 : 0)};
   pointer-events: ${({ $visible }) => ($visible ? "auto" : "none")};
   transition: opacity 0.25s ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 `;
 
 const Bar = styled.div`
@@ -80,24 +88,44 @@ const Bar = styled.div`
   display: flex;
   flex-direction: column;
   gap: 1.2rem;
-  margin: 0 1.6rem 1.6rem;
+  margin: 0 max(1.6rem, env(safe-area-inset-right)) max(1.6rem, env(safe-area-inset-bottom)) max(1.6rem, env(safe-area-inset-left));
   padding: 1.6rem 2rem;
   border-radius: ${({ theme }) => theme.radii.lg};
 
   @media (max-width: 600px) {
-    margin: 0 0.8rem 1rem;
-    padding: 1.2rem 1.4rem;
-    gap: 0.8rem;
+    margin: 0 max(0.8rem, env(safe-area-inset-right)) max(0.8rem, env(safe-area-inset-bottom)) max(0.8rem, env(safe-area-inset-left));
+    padding: 0.5rem 0.8rem;
+    gap: 0.4rem;
   }
 `;
 
 const ScrubTrack = styled.div`
   position: relative;
-  height: 0.4rem;
+  height: 0.5rem;
+  margin: 1.75rem 0.7rem;
   border-radius: ${({ theme }) => theme.radii.pill};
   background: rgba(255, 255, 255, 0.16);
   cursor: pointer;
-  touch-action: none;
+  &:focus-within {
+    outline: 2px solid ${({ theme }) => theme.colors.accentSoft};
+    outline-offset: 5px;
+  }
+
+`;
+
+const ScrubInput = styled.input`
+  position: absolute;
+  top: 50%;
+  left: -0.7rem;
+  width: calc(100% + 1.4rem);
+  height: 4rem;
+  transform: translateY(-50%);
+  opacity: 0;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
 `;
 
 const ScrubFill = styled.div`
@@ -126,11 +154,12 @@ const ScrubThumb = styled.div`
 const ButtonsRow = styled.div`
   display: flex;
   align-items: center;
-  gap: 1.2rem;
+  gap: 0.8rem;
+  flex-wrap: wrap;
   color: ${({ theme }) => theme.colors.text};
 
   @media (max-width: 600px) {
-    gap: 0.7rem;
+    gap: 0.2rem;
   }
 `;
 
@@ -142,7 +171,8 @@ const IconButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.4rem;
+  min-width: 4.4rem;
+  min-height: 4.4rem;
   cursor: pointer;
   line-height: 0;
 
@@ -152,7 +182,7 @@ const IconButton = styled.button`
 
   @media (max-width: 600px) {
     font-size: 1.9rem;
-    padding: 0.2rem;
+
   }
 `;
 
@@ -177,7 +207,7 @@ const VolumeGroup = styled.div`
     accent-color: ${({ theme }) => theme.colors.accentSoft};
   }
 
-  @media (max-width: 600px) {
+  @media (max-width: 900px) {
     input[type="range"] {
       display: none;
     }
@@ -191,6 +221,7 @@ const QualitySelect = styled.select`
   border-radius: ${({ theme }) => theme.radii.sm};
   font-size: 1.3rem;
   padding: 0.3rem 0.5rem;
+  min-height: 4.4rem;
   cursor: pointer;
 `;
 
@@ -215,8 +246,12 @@ const TopOverlay = styled.div`
   pointer-events: ${({ $visible }) => ($visible ? "auto" : "none")};
   transition: opacity 0.25s ease;
 
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
   @media (max-width: 600px) {
-    padding: 1.4rem 1.6rem;
+    padding: max(0.8rem, env(safe-area-inset-top)) max(0.8rem, env(safe-area-inset-right)) 0.8rem max(0.8rem, env(safe-area-inset-left));
   }
 `;
 
@@ -226,7 +261,7 @@ const TitleGroup = styled.div`
   align-items: center;
   gap: 1.2rem;
   min-width: 0;
-  padding: 0.9rem 1.6rem 0.9rem 1rem;
+  padding: 0.3rem 1.2rem 0.3rem 0.3rem;
   border-radius: ${({ theme }) => theme.radii.pill};
 `;
 
@@ -235,8 +270,8 @@ const BackButton = styled.button`
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.09);
   color: white;
-  width: 3.4rem;
-  height: 3.4rem;
+  width: 4.4rem;
+  height: 4.4rem;
   border-radius: ${({ theme }) => theme.radii.circle};
   display: flex;
   align-items: center;
@@ -250,8 +285,7 @@ const BackButton = styled.button`
   }
 
   @media (max-width: 600px) {
-    width: 3rem;
-    height: 3rem;
+
     font-size: 1.5rem;
   }
 `;
@@ -418,6 +452,8 @@ function HlsPlayer(
     title,
     subtitle,
     topBarAction,
+    backTo = "/",
+    live = false,
     autoPlay = true,
     fullscreen = true,
     initialTime,
@@ -450,14 +486,16 @@ function HlsPlayer(
   const [playbackError, setPlaybackError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
 
-  const isLive = duration > 0 && !isFinite(duration);
+  const isLive = live || duration === Infinity;
 
   useImperativeHandle(ref, () => videoRef.current);
 
   const scheduleHide = useCallback(() => {
     if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
     hideTimerRef.current = setTimeout(() => {
-      if (!videoRef.current?.paused) setShowControls(false);
+      if (!videoRef.current?.paused && !containerRef.current?.querySelector(":focus-visible")) {
+        setShowControls(false);
+      }
     }, HIDE_DELAY);
   }, []);
 
@@ -485,16 +523,17 @@ function HlsPlayer(
     };
   }, []);
 
+  const handleSkip = useCallback((seconds) => {
+    const video = videoRef.current;
+    if (!video || isLive) return;
+    const next = Math.max(0, video.currentTime + seconds);
+    video.currentTime = Number.isFinite(video.duration) ? Math.min(video.duration, next) : next;
+  }, [isLive]);
+
   useEffect(() => {
     function handleKeyDown(e) {
-      const activeEl = document.activeElement;
-      if (
-        activeEl &&
-        (activeEl.tagName === "INPUT" ||
-          activeEl.tagName === "TEXTAREA" ||
-          activeEl.tagName === "SELECT" ||
-          activeEl.isContentEditable)
-      ) {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey ||
+        document.activeElement?.closest("a, button, input, select, textarea, [contenteditable]")) {
         return;
       }
 
@@ -540,7 +579,7 @@ function HlsPlayer(
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isLive, handleActivity]);
+  }, [isLive, handleActivity, handleSkip]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -678,17 +717,6 @@ function HlsPlayer(
     else video.pause();
   }
 
-  function handleSkip(seconds) {
-    const video = videoRef.current;
-    if (!video || isLive) return;
-    const dur = video.duration || duration;
-    if (isFinite(dur) && dur > 0) {
-      video.currentTime = Math.min(dur, Math.max(0, video.currentTime + seconds));
-    } else {
-      video.currentTime = Math.max(0, video.currentTime + seconds);
-    }
-  }
-
   function changeVolume(delta) {
     const video = videoRef.current;
     if (!video) return;
@@ -699,25 +727,12 @@ function HlsPlayer(
     }
   }
 
-  function handleScrub(e) {
+  function handleScrub(event) {
     const video = videoRef.current;
-    if (!video || isLive || !isFinite(duration)) return;
-    const track = e.currentTarget;
-    function seekFromEvent(clientX) {
-      const rect = track.getBoundingClientRect();
-      const pct = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
-      video.currentTime = pct * duration;
+    if (video && Number.isFinite(duration) && duration > 0) {
+      video.currentTime = Number(event.target.value);
+      setCurrentTime(video.currentTime);
     }
-    seekFromEvent(e.clientX);
-    function handleMove(moveEvent) {
-      seekFromEvent(moveEvent.clientX);
-    }
-    function handleUp() {
-      window.removeEventListener("pointermove", handleMove);
-      window.removeEventListener("pointerup", handleUp);
-    }
-    window.addEventListener("pointermove", handleMove);
-    window.addEventListener("pointerup", handleUp);
   }
 
   function toggleMute() {
@@ -738,12 +753,17 @@ function HlsPlayer(
     if (document.fullscreenElement) {
       document.exitFullscreen();
     } else {
-      containerRef.current?.requestFullscreen().catch(() => {});
+      if (containerRef.current?.requestFullscreen) {
+        containerRef.current.requestFullscreen().catch(() => {});
+      } else {
+        videoRef.current?.webkitEnterFullscreen?.();
+      }
     }
   }
 
   function handleBack() {
-    navigate(-1);
+    if (window.history.state?.idx > 0) navigate(-1);
+    else navigate(backTo, { replace: true });
   }
 
   function togglePiP() {
@@ -767,9 +787,11 @@ function HlsPlayer(
 
   return (
     <PlayerContainer
+      as="main"
       ref={containerRef}
       $fullscreen={fullscreen}
       $showControls={showControls}
+      onFocus={handleActivity}
       onMouseMove={handleActivity}
       onTouchStart={handleActivity}
     >
@@ -788,7 +810,7 @@ function HlsPlayer(
       )}
       {!playbackError && isBuffering && isPlaying && <BufferingSpinner />}
       {playbackError && (
-        <ErrorOverlay>
+        <ErrorOverlay role="alert">
           <PiWarningCircleFill />
           <p>{playbackError}</p>
           <RetryButton onClick={handleRetry}>
@@ -814,10 +836,21 @@ function HlsPlayer(
       <ControlsOverlay $visible={showControls} onClick={togglePlay}>
         <Bar onClick={(e) => e.stopPropagation()}>
           {!isLive && (
-            <ScrubTrack onPointerDown={handleScrub}>
+            <ScrubTrack>
               <ScrubFill $variant="buffered" $pct={bufferedPct} />
               <ScrubFill $variant="progress" $pct={progressPct} />
               <ScrubThumb $pct={progressPct} />
+              <ScrubInput
+                type="range"
+                aria-label="Seek"
+                aria-valuetext={formatTime(currentTime)}
+                min={0}
+                max={duration || 1}
+                step={1}
+                value={currentTime}
+                disabled={!duration}
+                onChange={handleScrub}
+              />
             </ScrubTrack>
           )}
           <ButtonsRow>
@@ -857,7 +890,7 @@ function HlsPlayer(
             )}
             <Spacer />
             {levels.length > 1 && (
-              <QualitySelect value={currentLevel} onChange={handleLevelChange}>
+              <QualitySelect aria-label="Video quality" value={currentLevel} onChange={handleLevelChange}>
                 <option value={-1}>Auto</option>
                 {levels.map((level, i) => (
                   <option key={i} value={i}>

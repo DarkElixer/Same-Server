@@ -2,7 +2,7 @@ import { fetchWithAuth } from "./apiIptv";
 
 // get item by search in vod
 export const getVodItemBySearch = async (type, query, page) => {
-  const data = await fetchWithAuth(`/${type}/search?q=${query}&page=${page}`);
+  const data = await fetchWithAuth(`/${type}/search?q=${encodeURIComponent(query)}&page=${page}`);
   if (data.status === "fail" || !data.data) {
     throw new Error("Failed to search vod items");
   }

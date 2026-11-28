@@ -1,16 +1,12 @@
 import { PiMagnifyingGlass, PiSortAscending } from "react-icons/pi";
 import styled from "styled-components";
-import { glassHi, pill, pillOn } from "../../styles/mixins";
+import { pill, pillOn } from "../../styles/mixins";
 
 const Dock = styled.div`
-  ${glassHi}
   display: flex;
   align-items: center;
   gap: 0.8rem;
-  padding: 0.8rem 1rem;
-  border-radius: ${({ theme }) => theme.radii.pill};
-  margin: 0 var(--page-px) 2rem;
-  flex-wrap: wrap;
+  max-width: 52rem;
 `;
 
 const SearchField = styled.div`
@@ -18,14 +14,18 @@ const SearchField = styled.div`
   align-items: center;
   gap: 0.8rem;
   flex: 1;
-  min-width: 18rem;
-  height: 3.6rem;
+  min-width: 0;
+  min-height: 4.4rem;
   padding: 0 1.2rem;
   border-radius: ${({ theme }) => theme.radii.pill};
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.09);
   color: ${({ theme }) => theme.colors.muted};
   font-size: 1.5rem;
+
+  &:focus-within {
+    border-color: ${({ theme }) => theme.colors.accentSoft};
+  }
 
   svg {
     flex: none;
@@ -40,7 +40,7 @@ const SearchInput = styled.input`
   border: none;
   outline: none;
   color: ${({ theme }) => theme.colors.text};
-  font: 400 1.4rem/1 "Manrope", sans-serif;
+  font: 400 1.6rem/1 "Manrope", sans-serif;
 
   &::placeholder {
     color: ${({ theme }) => theme.colors.muted};
@@ -49,7 +49,8 @@ const SearchInput = styled.input`
 
 const SortButton = styled.button`
   ${pill}
-  border: none;
+  min-height: 4.4rem;
+  flex: none;
   ${({ $active }) => $active && pillOn}
 `;
 
@@ -59,7 +60,8 @@ function FilterDock({ search, onSearchChange, searchPlaceholder = "Search channe
       <SearchField>
         <PiMagnifyingGlass />
         <SearchInput
-          type="text"
+          type="search"
+          aria-label={searchPlaceholder}
           value={search}
           placeholder={searchPlaceholder}
           onChange={(e) => onSearchChange(e.target.value)}

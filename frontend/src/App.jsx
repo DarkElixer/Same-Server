@@ -15,7 +15,6 @@ import LiveChannels from "./features/live/LiveChannels";
 import Error from "./ui/Error";
 import NotFound from "./ui/NotFound";
 import SearchedItemBox from "./features/SearchBar/SearchedItemBox";
-import Loader from "./ui/Loader";
 import VodPlayer from "./features/vod/VodPlayer";
 import LivePlayer from "./features/live/LivePlayer";
 import SeriesSeasonsList from "./features/series/SeriesSeasonsList";
@@ -49,6 +48,7 @@ const router = createBrowserRouter([
         element: <Home />,
         hydrateFallbackElement: <HomeSkeleton />,
         loader,
+        errorElement: <Error />,
       },
       {
         path: "/search",
@@ -90,25 +90,23 @@ const router = createBrowserRouter([
         element: <SeriesSeasonEpisodesList />,
         errorElement: <Error />,
       },
+      { path: "*", element: <NotFound /> },
     ],
   },
   {
-    path: "live/play/:channelname",
+    path: "/live/play/:channelname",
     element: <LivePlayer />,
     errorElement: <Error />,
   },
   {
     path: "/movie/play/:movieName",
     element: <VodPlayer />,
+    errorElement: <Error />,
   },
   {
     path: "/series/:seriesName/:seasonNo/play/:episodeNo",
     element: <SeriesPlayer />,
     errorElement: <Error />,
-  },
-  {
-    path: "*",
-    element: <NotFound />,
   },
 ]);
 function App() {

@@ -1,273 +1,225 @@
-import { useNavigate, Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { PiMagnifyingGlassBold, PiX } from "react-icons/pi";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import styled, { css } from "styled-components";
+import styled from "styled-components";
 import { useDebounce } from "../hooks/useDebounce";
 import { getVodItemBySearch } from "../services/apiVod";
 import { replaceSpecialChars } from "../util/helper";
-import { glass, glassHi } from "../styles/mixins";
 
-const IconButton = styled.button`
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  display: flex;
+const Button = styled.button`
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  position: absolute;
-  right: 1.2rem;
-  color: ${({ theme }) => theme.colors.muted};
-  transition: color 0.2s ease;
+  gap: 0.8rem;
+  min-width: 4.4rem;
+  min-height: 4.4rem;
+  padding-inline: 1.1rem;
+  border: 1px solid ${({ theme }) => theme.colors.borderStrong};
+  border-radius: 1rem;
+  background: ${({ theme }) => theme.colors.surface};
+  color: inherit;
+  cursor: pointer;
+  font-size: 1.35rem;
+  font-weight: 700;
+
+  &:hover {
+    background: ${({ theme }) => theme.colors.surfaceRaised};
+  }
 
   svg {
-    height: 1.8rem;
-    width: 1.8rem;
-  }
-
-  @media (max-width: 900px) {
-    position: static;
-    width: 4rem;
-    height: 4rem;
-    color: ${({ theme }) => theme.colors.text};
-
-    svg {
-      width: 2.2rem;
-      height: 2.2rem;
-    }
+    flex: none;
+    font-size: 1.7rem;
   }
 `;
 
-const MobileCloseButton = styled(IconButton)`
-  @media (max-width: 900px) {
-    position: fixed;
-    top: 1.4rem;
-    right: 1.6rem;
-    z-index: 2002;
+const SearchRoot = styled.div`
+  @media (min-width: 769px) {
+    position: relative;
   }
 `;
+
+const Panel = styled.div`
+  position: absolute;
+  top: calc(100% + 0.8rem);
+  right: 0;
+  width: min(42rem, calc(100vw - 3.2rem));
+  max-height: min(48rem, calc(100dvh - 9rem));
+  overflow: auto;
+  padding: 1rem;
+  border: 1px solid ${({ theme }) => theme.colors.borderStrong};
+  border-radius: 1.4rem;
+  background: #171522;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+
+  @media (max-width: 768px) {
+    left: var(--page-px);
+    right: var(--page-px);
+    width: auto;
+  }
+`;
+
+const Form = styled.form`
+  display: flex;
+  gap: 0.6rem;
+`;
+
 const Input = styled.input`
-  ${glass}
-  padding: 0.9rem 3.6rem 0.9rem 1.6rem;
-  border-radius: ${({ theme }) => theme.radii.pill};
-  outline: none;
-  transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.2s ease;
-  width: 0;
-  opacity: 0;
-  color: ${({ theme }) => theme.colors.text};
-  font-family: "Manrope", sans-serif;
-  font-size: 1.3rem;
-  font-weight: 400;
+  width: 100%;
+  min-width: 0;
+  padding: 0.7rem 1rem;
+  border: 1px solid ${({ theme }) => theme.colors.borderStrong};
+  border-radius: 0.9rem;
+  background: ${({ theme }) => theme.colors.background};
+  color: inherit;
+  font: inherit;
+  font-size: 1.6rem;
 
   &::placeholder {
     color: ${({ theme }) => theme.colors.muted};
   }
-
-  &:focus {
-    border-color: ${({ theme }) => theme.colors.accentSoft};
-    opacity: 1;
-    width: 32rem;
-  }
-  ${({ $active }) =>
-    $active &&
-    css`
-      opacity: 1;
-      width: 32rem;
-    `}
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: opacity 0.15s linear;
-  }
-
-  @media (max-width: 900px) {
-    width: 0;
-
-    &:focus {
-      width: 0;
-    }
-    ${({ $active }) =>
-      $active &&
-      css`
-        position: fixed;
-        top: 1.4rem;
-        left: 1.6rem;
-        right: 6rem;
-        width: auto !important;
-        z-index: 2001;
-      `}
-  }
-`;
-const StyledSearch = styled.div`
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  &:hover ${Input} {
-    opacity: 1;
-    width: 32rem;
-  }
-
-  @media (max-width: 900px) {
-    &:hover ${Input} {
-      width: 0;
-    }
-  }
 `;
 
 const Suggestions = styled.ul`
-  ${glassHi}
-  position: absolute;
-  top: calc(100% + 0.8rem);
-  right: 0;
-  width: 32rem;
-  max-height: 60vh;
-  overflow-y: auto;
-  border-radius: ${({ theme }) => theme.radii.md};
   list-style: none;
-  padding: 0.6rem;
-  z-index: 2000;
+  margin-top: 0.8rem;
 
-  @media (max-width: 900px) {
-    position: fixed;
-    top: 6.4rem;
-    left: 1.6rem;
-    right: 1.6rem;
-    width: auto;
-    z-index: 2001;
-  }
-`;
-
-const SuggestionItem = styled.li`
   a {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 1rem;
-    padding: 0.9rem 1rem;
-    border-radius: ${({ theme }) => theme.radii.sm};
-    color: ${({ theme }) => theme.colors.text};
-    text-decoration: none;
-    font-size: 1.3rem;
+    min-height: 4.4rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 0.8rem;
+    font-size: 1.4rem;
+    line-height: 1.35;
   }
-  a:hover {
-    background: ${({ theme }) => theme.colors.surfaceLight};
+
+  a:hover,
+  a:focus-visible {
+    background: ${({ theme }) => theme.colors.surfaceRaised};
   }
-  .type {
+
+  span {
     flex: none;
-    font-size: 1rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    padding: 0.3rem 0.8rem;
-    border-radius: ${({ theme }) => theme.radii.pill};
-    background: rgba(255, 255, 255, 0.08);
     color: ${({ theme }) => theme.colors.accentSoft};
-    text-transform: uppercase;
+    font-size: 1.2rem;
   }
 `;
 
 function Search() {
   const [input, setInput] = useState("");
-  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
+  const triggerRef = useRef(null);
   const inputRef = useRef(null);
   const navigate = useNavigate();
+  const location = useLocation();
   const debouncedQuery = useDebounce(input.trim(), 300);
 
-  const { data: suggestionsData } = useQuery({
+  const { data } = useQuery({
     queryKey: ["searchSuggestions", debouncedQuery],
     queryFn: () => getVodItemBySearch("vod", debouncedQuery, 1),
-    enabled: debouncedQuery.length > 1,
+    enabled: open && debouncedQuery.length > 1 && debouncedQuery === input.trim(),
   });
 
   useEffect(() => {
-    function handleClickOutside(e) {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
-        setShowSuggestions(false);
-      }
-    }
-    function handleEscape(e) {
-      if (e.key === "Escape") setShowSuggestions(false);
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleEscape);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, []);
-
-  function handleSubmit(e) {
-    e.preventDefault();
-    if (!input.trim()) return;
-    setShowSuggestions(false);
-    navigate(`/search?q=${encodeURIComponent(input.trim())}`);
-  }
-
-  function handleIconClick() {
-    if (input.trim()) {
-      handleSubmit({ preventDefault: () => {} });
-      return;
-    }
-    setShowSuggestions(true);
+    if (!open) return;
     inputRef.current?.focus();
+
+    function handlePointer(event) {
+      if (!containerRef.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", handlePointer);
+    return () => document.removeEventListener("pointerdown", handlePointer);
+  }, [open]);
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    const query = input.trim();
+    if (!query) return;
+    setOpen(false);
+    triggerRef.current?.focus();
+    navigate(`/search?q=${encodeURIComponent(query)}`);
   }
 
-  function handleClose() {
-    setShowSuggestions(false);
-    setInput("");
-    inputRef.current?.blur();
-  }
-
-  const suggestions = suggestionsData?.data ?? [];
+  const suggestions = debouncedQuery === input.trim() ? data?.data?.slice(0, 6) ?? [] : [];
 
   return (
-    <StyledSearch ref={containerRef}>
-      <form onSubmit={handleSubmit}>
-        <Input
-          ref={inputRef}
-          type="text"
-          placeholder="Search movies or series"
-          value={input}
-          $active={showSuggestions}
-          onChange={(e) => {
-            setInput(e.target.value);
-            setShowSuggestions(true);
-          }}
-          onFocus={() => setShowSuggestions(true)}
-        />
-      </form>
-      {showSuggestions ? (
-        <MobileCloseButton type="button" onClick={handleClose} aria-label="Close search">
-          <PiX />
-        </MobileCloseButton>
-      ) : (
-        <IconButton type="button" onClick={handleIconClick} aria-label="Search">
-          <PiMagnifyingGlassBold />
-        </IconButton>
+    <SearchRoot
+      ref={containerRef}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          setOpen(false);
+          triggerRef.current?.focus();
+        }
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
+      <Button
+        ref={triggerRef}
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? "catalog-search" : undefined}
+        onClick={() => {
+          if (!open && location.pathname === "/search") {
+            setInput(new URLSearchParams(location.search).get("q") ?? "");
+          }
+          setOpen(!open);
+        }}
+      >
+        <PiMagnifyingGlassBold aria-hidden="true" />
+        Search
+      </Button>
+      {open && (
+        <Panel id="catalog-search">
+          <Form role="search" onSubmit={handleSubmit}>
+            <Input
+              ref={inputRef}
+              type="search"
+              aria-label="Search movies and series"
+              placeholder="Movies or series"
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+            />
+            <Button type="submit" aria-label="Show search results">
+              <PiMagnifyingGlassBold aria-hidden="true" />
+            </Button>
+            <Button type="button" aria-label="Close search" onClick={() => {
+              setOpen(false);
+              triggerRef.current?.focus();
+            }}>
+              <PiX aria-hidden="true" />
+            </Button>
+          </Form>
+          {suggestions.length > 0 && (
+            <Suggestions aria-label="Suggested titles">
+              {suggestions.map((item) => {
+                const movie = item.is_series === "0";
+                const title = replaceSpecialChars(item.name);
+                return (
+                  <li key={item.id}>
+                    <Link
+                      to={movie ? `/movie/play/${title}-${item.id}` : `/series/${title}-${item.screenshots}-${item.id}`}
+                      onClick={() => {
+                        setOpen(false);
+                        triggerRef.current?.focus();
+                      }}
+                    >
+                      {item.name}
+                      <span>{movie ? "Movie" : "Series"}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </Suggestions>
+          )}
+        </Panel>
       )}
-      {showSuggestions && debouncedQuery.length > 1 && suggestions.length > 0 && (
-        <Suggestions>
-          {suggestions.map((item) => (
-            <SuggestionItem key={item.id}>
-              <Link
-                to={
-                  item.is_series === "0"
-                    ? `/movie/play/${replaceSpecialChars(item.name)}-${item.id}`
-                    : `/series/${replaceSpecialChars(item.name)}-${item.screenshots}-${item.id}`
-                }
-                onClick={() => setShowSuggestions(false)}
-              >
-                <span className="type">
-                  {item.is_series === "0" ? "Movie" : "Series"}
-                </span>
-                {item.name}
-              </Link>
-            </SuggestionItem>
-          ))}
-        </Suggestions>
-      )}
-    </StyledSearch>
+    </SearchRoot>
   );
 }
 

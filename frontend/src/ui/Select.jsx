@@ -5,6 +5,8 @@ const StyledSelect = styled.select`
   color: ${({ theme }) => theme.colors.text};
   border: 1px solid ${({ theme }) => theme.colors.border};
   border-radius: ${({ theme }) => theme.radii.pill};
+  min-height: 4.4rem;
+  max-width: 100%;
   padding: 0.6rem 1.2rem;
   margin: 0;
   font-size: 1.3rem;
@@ -22,7 +24,7 @@ const StyledSelect = styled.select`
 
   @media (max-width: 600px) {
     padding: 0.5rem 1rem;
-    font-size: 1.2rem;
+    font-size: 1.6rem;
   }
 
   option {

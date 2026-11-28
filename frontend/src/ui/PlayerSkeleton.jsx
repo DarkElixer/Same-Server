@@ -3,7 +3,7 @@ import { SkeletonBlock } from "./skeletonStyles";
 
 const Screen = styled.div`
   width: 100%;
-  height: 100vh;
+  min-height: 100dvh;
   background: ${({ theme }) => theme.colors.background};
   display: flex;
   align-items: center;
@@ -18,7 +18,7 @@ const PulseCircle = styled(SkeletonBlock)`
 
 function PlayerSkeleton() {
   return (
-    <Screen>
+    <Screen role="status" aria-label="Connecting to stream">
       <PulseCircle />
     </Screen>
   );

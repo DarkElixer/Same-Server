@@ -34,8 +34,7 @@ export const getAllCategoriesChannel = async (type, categoryId, page = 1) => {
   if (
     data.status === "fail" ||
     !data.data ||
-    !data.data.data ||
-    data.data.data.length === 0 ||
+    !Array.isArray(data.data.data) ||
     (data.data.data[0] && data.data.data[0].name === "")
   ) {
     throw new Error("Failed to fetch channels");

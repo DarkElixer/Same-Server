@@ -7,22 +7,21 @@ import {
   removeProgress,
   saveProgress,
 } from "../../util/continueWatching";
+import PlaybackUnavailable from "../../ui/PlaybackUnavailable";
 import PlayerSkeleton from "../../ui/PlayerSkeleton";
 import HlsPlayer from "../player/HlsPlayer";
-
-const POSTER =
-  "https://www.tellyupdates.com/wp-content/uploads/2021/08/opinion-the-seasonal-shows-hit-formula-on-indian-tv-920x51801-1.jpg";
 
 function VodPlayer() {
   const { movieName } = useParams();
   const location = useLocation();
   const movieId = movieName.split("-").pop();
-  const { data: movieLink, isLoading } = useQuery({
+  const { data: movieLink, isLoading, refetch } = useQuery({
     queryKey: ["movieLink", movieId],
     queryFn: () => getMovieLiveLink(movieId),
   });
 
   if (isLoading) return <PlayerSkeleton />;
+  if (!movieLink) return <PlaybackUnavailable title="Couldn’t open this movie" retry={refetch} backTo="/vod/categories" backLabel="Browse movies & series" />;
 
   const resumeKey = location.pathname;
   const saved = getProgress(resumeKey);
@@ -31,7 +30,7 @@ function VodPlayer() {
   return (
     <HlsPlayer
       src={`/vod/proxy/master.m3u8?url=${encodeURIComponent(movieLink)}`}
-      poster={POSTER}
+      backTo="/vod/categories"
       title={title}
       autoPlay
       initialTime={saved?.position}
@@ -41,7 +40,6 @@ function VodPlayer() {
           position,
           duration,
           title,
-          poster: POSTER,
           type: "movie",
         })
       }

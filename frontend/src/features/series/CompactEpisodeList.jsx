@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { portal } from "../../constants/servicesConstants";
 import { preLen } from "../../util/helper";
 import Image from "../../ui/Image";
@@ -16,20 +16,19 @@ function CompactEpisodeList({
   setSelectedEpisodeRange,
   isPageLoading,
 }) {
-  const navigate = useNavigate();
-
-  if (!episodes || episodes.length === 0) return null;
+  if (!isPageLoading && !episodes?.length && !allSeasonData) return null;
 
   return (
-    <div className="compact-episode-list-container">
+    <aside className="compact-episode-list-container" aria-label="Season episodes">
       <div className="compact-list-header">
-        <h3 className="compact-list-title">Episodes</h3>
-        {isPageLoading && <MiniLoader />}
+        <h2 className="compact-list-title">Episodes</h2>
+        {isPageLoading && <span role="status" aria-label="Loading episodes"><MiniLoader /></span>}
       </div>
 
       {allSeasonData && (
         <div className="compact-pagination">
           <Group
+            allowAll={false}
             data={{ pages: [{ data: allSeasonData.data }] }}
             selectedEpisodeRange={selectedEpisodeRange}
             setSelectedEpisodeRange={setSelectedEpisodeRange}
@@ -38,23 +37,24 @@ function CompactEpisodeList({
       )}
 
       <div className="compact-episode-grid">
-        {episodes.map((episode) => {
+        {episodes?.map((episode) => {
           const isCurrent = String(episode.id) === String(currentEpisodeId);
           const episodeUrl = `/series/${seriesName}/${seasonNo}/play/episode-${episode.series_number}-${episode.id}`;
 
           return (
-            <div
+            <Link
               key={episode.id}
+              to={episodeUrl}
+              replace
+              aria-current={isCurrent ? "page" : undefined}
               className={`compact-episode-item ${isCurrent ? "active" : ""}`}
-              onClick={() => !isCurrent && navigate(episodeUrl, { replace: true })}
             >
               <div className="compact-episode-thumb">
                 <Image
                   src={`${portal}/stalker_portal/screenshots/${preLen(
                     screenshotsId
                   )}`}
-                  altText={episode.name}
-                  loading="lazy"
+                  altText=""
                 />
                 {isCurrent && <div className="now-playing-badge">Playing</div>}
               </div>
@@ -66,11 +66,11 @@ function CompactEpisodeList({
                   {episode.name}
                 </span>
               </div>
-            </div>
+            </Link>
           );
         })}
       </div>
-    </div>
+    </aside>
   );
 }
 

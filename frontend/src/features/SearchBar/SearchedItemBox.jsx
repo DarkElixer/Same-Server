@@ -1,39 +1,16 @@
+import { useSearchParams } from "react-router-dom";
 import { useInfiniteScrolling } from "../../hooks/useInfiniteScrolling";
 import { getVodItemBySearch } from "../../services/apiVod";
 import { replaceSpecialChars } from "../../util/helper";
-import { useSearchParams } from "react-router-dom";
 import { GridBox } from "../../ui/GridBox";
 import { Heading } from "../../ui/Heading";
-import NothingFound from "./NothingFound";
 import { Footer } from "../../ui/Footer";
-import { Box } from "../../ui/Box";
-import { Fragment, useState } from "react";
-import styled from "styled-components";
-
-import MiniLoader from "../../ui/MiniLoader";
 import GridSkeleton from "../../ui/GridSkeleton";
 import { portal } from "../../constants/servicesConstants";
-import Image from "../../ui/Image";
-import FavoriteButton from "../../ui/FavoriteButton";
+import CatalogCard from "../../ui/CatalogCard";
+import CatalogState from "../../ui/CatalogState";
 import PageHeader from "../../ui/PageHeader";
-import { pill, pillOn } from "../../styles/mixins";
-
-const FilterBar = styled.div`
-  display: flex;
-  gap: 0.8rem;
-  margin: 1rem 0 0;
-  overflow-x: auto;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-`;
-
-const FilterButton = styled.button`
-  ${pill}
-  ${({ $active }) => $active && pillOn}
-  flex: none;
-`;
+import { FilterBar, FilterButton, HeaderDescription, MoreButton } from "../../ui/catalogStyles";
 
 const FILTERS = [
   { key: "all", label: "All" },
@@ -48,77 +25,77 @@ function matchesFilter(item, filter) {
 }
 
 function SearchedItemBox() {
-  const [searchParams] = useSearchParams();
-  const query = searchParams.get("q");
-  const [filter, setFilter] = useState("all");
-  const { ref, data, isFetchingNextPage, status, hasNextPage } =
-    useInfiniteScrolling("vod", query, getVodItemBySearch);
-  if (status === "pending") return <GridSkeleton />;
-  const total_items = +data.pages[0].total_items;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const query = searchParams.get("q")?.trim() ?? "";
+  const filter = FILTERS.find(({ key }) => key === searchParams.get("type"))?.key ?? "all";
+  const {
+    ref, data, isFetchingNextPage, status, hasNextPage, fetchNextPage, refetch, isFetchNextPageError,
+  } = useInfiniteScrolling("vod", query, getVodItemBySearch, { enabled: Boolean(query), key: "vodSearch" });
+
+  const items = data?.pages.flatMap((page) => page.data) ?? [];
+  const matches = items.filter((item) => matchesFilter(item, filter));
+
   return (
     <>
       <PageHeader>
-        <div className="top">
-          <Heading as="h2" $type="title">
-            {`Showing Results for: ${query}`}
-          </Heading>
-        </div>
-        {total_items !== 0 && (
-          <FilterBar>
-            {FILTERS.map((f) => (
-              <FilterButton
-                key={f.key}
-                $active={filter === f.key}
-                onClick={() => setFilter(f.key)}
-              >
-                {f.label}
-              </FilterButton>
-            ))}
-          </FilterBar>
+        <Heading $type="display">{query ? `Results for “${query}”` : "Search"}</Heading>
+        {items.length > 0 && (
+          <>
+            <HeaderDescription role="status">{Number(data.pages[0].total_items) === 1 ? "1 result" : `${data.pages[0].total_items} results`}</HeaderDescription>
+            <FilterBar role="group" aria-label="Title type">
+              {FILTERS.map(({ key, label }) => (
+                <FilterButton
+                  key={key}
+                  type="button"
+                  $active={filter === key}
+                  aria-pressed={filter === key}
+                  onClick={() => {
+                    const next = new URLSearchParams(searchParams);
+                    if (key === "all") next.delete("type");
+                    else next.set("type", key);
+                    setSearchParams(next, { replace: true, preventScrollReset: true });
+                  }}
+                >
+                  {label}
+                </FilterButton>
+              ))}
+            </FilterBar>
+          </>
         )}
       </PageHeader>
-      {total_items !== 0 ? (
+
+      {!query && <CatalogState title="Find a movie or series" description="Use Search to enter a title." />}
+      {query && status === "pending" && <GridSkeleton />}
+      {query && status === "error" && !data && <CatalogState title="Search is temporarily unavailable" retry={refetch} />}
+      {data && matches.length === 0 && (
+        <CatalogState
+          title={items.length ? "No results in this filter" : "No titles found"}
+          description={hasNextPage ? "More results may be available on the next page." : "Try a different title or change the filter."}
+        />
+      )}
+      {data && (matches.length > 0 || hasNextPage) && (
         <GridBox>
-          {data.pages.map((group, i) => (
-            <Fragment key={i}>
-              {group.data
-                .filter((series) => matchesFilter(series, filter))
-                .map((series) => {
-                  const isMovie = series.is_series === "0";
-                  const url = isMovie
-                    ? `/movie/play/${replaceSpecialChars(series.name)}-${
-                        series.id
-                      }`
-                    : `/series/${replaceSpecialChars(series.name)}-${
-                        series.screenshots
-                      }-${series.id}`;
-                  const poster = `${portal}/${series.screenshot_uri}`;
-                  return (
-                    <Box key={series.id} to={url}>
-                      <Image src={poster} altText={series.name} />
-                      <p className="title">{series.name}</p>
-                      <FavoriteButton
-                        item={{
-                          id: `vod-${series.id}`,
-                          type: isMovie ? "movie" : "series",
-                          title: series.name,
-                          poster,
-                          url,
-                        }}
-                      />
-                    </Box>
-                  );
-                })}
-            </Fragment>
-          ))}
-          {hasNextPage ? (
-            <Footer>
-              <div ref={ref}>{isFetchingNextPage && <MiniLoader />}</div>
+          {matches.map((item) => {
+            const movie = item.is_series === "0";
+            const title = replaceSpecialChars(item.name);
+            return (
+              <CatalogCard key={item.id} item={{
+                id: `vod-${item.id}`,
+                type: movie ? "movie" : "series",
+                title: item.name,
+                poster: item.screenshot_uri ? `${portal}${item.screenshot_uri}` : undefined,
+                url: movie ? `/movie/play/${title}-${item.id}` : `/series/${title}-${item.screenshots}-${item.id}`,
+              }} />
+            );
+          })}
+          {hasNextPage && (
+            <Footer ref={ref}>
+              <MoreButton type="button" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
+                {isFetchingNextPage ? "Loading results…" : isFetchNextPageError ? "Retry loading results" : "Load more results"}
+              </MoreButton>
             </Footer>
-          ) : null}
+          )}
         </GridBox>
-      ) : (
-        <NothingFound message={`No results for "${query}".`} />
       )}
     </>
   );

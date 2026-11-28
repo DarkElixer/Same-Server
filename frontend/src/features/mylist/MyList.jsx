@@ -1,31 +1,11 @@
 import { useEffect, useState } from "react";
-import styled from "styled-components";
 import { getFavorites } from "../../util/favorites";
 import { GridBox } from "../../ui/GridBox";
 import { Heading } from "../../ui/Heading";
-import { Box } from "../../ui/Box";
-import Image from "../../ui/Image";
-import FavoriteButton from "../../ui/FavoriteButton";
-import NothingFound from "../SearchBar/NothingFound";
+import CatalogCard from "../../ui/CatalogCard";
+import CatalogState from "../../ui/CatalogState";
 import PageHeader from "../../ui/PageHeader";
-import { pill, pillOn } from "../../styles/mixins";
-
-const Filters = styled.div`
-  display: flex;
-  gap: 0.8rem;
-  overflow-x: auto;
-  margin-top: 1rem;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-`;
-
-const FilterPill = styled.button`
-  ${pill}
-  ${({ $active }) => $active && pillOn}
-  flex: none;
-`;
+import { FilterBar, FilterButton, HeaderDescription } from "../../ui/catalogStyles";
 
 const FILTERS = [
   { key: "all", label: "All" },
@@ -35,11 +15,15 @@ const FILTERS = [
 ];
 
 function MyList() {
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState(getFavorites);
   const [filter, setFilter] = useState("all");
 
   useEffect(() => {
-    setItems(getFavorites());
+    function refresh() {
+      setItems(getFavorites());
+    }
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
   }, []);
 
   function handleToggle() {
@@ -51,41 +35,39 @@ function MyList() {
   return (
     <>
       <PageHeader>
-        <div className="top">
-          <Heading as="h2" $type="heading">
-            My List
-          </Heading>
-        </div>
+        <Heading $type="display">My List</Heading>
         {items.length > 0 && (
-          <Filters>
-            {FILTERS.map((f) => (
-              <FilterPill key={f.key} $active={filter === f.key} onClick={() => setFilter(f.key)}>
-                {f.label}
-              </FilterPill>
-            ))}
-          </Filters>
+          <>
+            <HeaderDescription role="status">{visible.length} saved {visible.length === 1 ? "item" : "items"}</HeaderDescription>
+            <FilterBar role="group" aria-label="Saved item type">
+              {FILTERS.map(({ key, label }) => (
+                <FilterButton
+                  key={key}
+                  type="button"
+                  $active={filter === key}
+                  aria-pressed={filter === key}
+                  onClick={() => setFilter(key)}
+                >
+                  {label}
+                </FilterButton>
+              ))}
+            </FilterBar>
+          </>
         )}
       </PageHeader>
-      {visible.length === 0 ? (
-        <NothingFound message="Items you add to My List will show up here." />
-      ) : (
+      {visible.length > 0 ? (
         <GridBox>
-          {visible.map((item) => (
-            <Box
-              key={item.id}
-              to={item.url}
-              $variant={item.type === "live" ? "small" : undefined}
-            >
-              <Image
-                variant={item.type === "live" ? "small" : undefined}
-                src={item.poster}
-                altText={item.title}
-              />
-              <p>{item.title}</p>
-              <FavoriteButton item={item} onToggle={handleToggle} />
-            </Box>
-          ))}
+          {visible.map((item) => <CatalogCard key={item.id} item={item} onToggle={handleToggle} />)}
         </GridBox>
+      ) : items.length ? (
+        <CatalogState title="Nothing saved in this category" description="Choose All to see your full list." />
+      ) : (
+        <CatalogState
+          title="Your list is empty"
+          description="Save a movie, series, or channel with the heart button and it will appear here."
+          to="/vod/categories"
+          actionLabel="Browse movies & series"
+        />
       )}
     </>
   );

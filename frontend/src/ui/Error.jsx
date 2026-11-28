@@ -5,7 +5,7 @@ import { ctaButton } from "../styles/mixins";
 
 const StyledError = styled.div`
   position: relative;
-  height: calc(100dvh - 15rem);
+  min-height: 65dvh;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -20,7 +20,7 @@ const Icon = styled(PiWarningCircle)`
   color: ${({ theme }) => theme.colors.accentSoft};
 `;
 
-const Title = styled.h2`
+const Title = styled.h1`
   font: 700 2rem/1.3 "Space Grotesk", sans-serif;
   letter-spacing: -0.02em;
 `;
@@ -33,15 +33,17 @@ const Message = styled.p`
 
 const HomeLink = styled(Link)`
   ${ctaButton}
+  min-height: 4.4rem;
 `;
 
 function Error() {
   return (
     <StyledError>
-      <Icon />
-      <Title>Something went wrong</Title>
-      <Message>Please refresh the page or try again in a moment.</Message>
-      <HomeLink to="/">Back to home</HomeLink>
+      <Icon aria-hidden="true" />
+      <Title role="alert">Something went wrong</Title>
+      <Message>Try loading this page again, or return to Home.</Message>
+      <HomeLink as="button" type="button" onClick={() => window.location.reload()}>Try again</HomeLink>
+      <Link to="/">Back to Home</Link>
     </StyledError>
   );
 }

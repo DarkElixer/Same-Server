@@ -1,70 +1,62 @@
+import { useParams } from "react-router-dom";
+import { PiArrowLeft } from "react-icons/pi";
 import { useInfiniteScrolling } from "../../hooks/useInfiniteScrolling";
 import { getOrignalNmae, replaceSpecialChars } from "../../util/helper";
 import { getAllCategoriesChannel } from "../../services/apiIptv";
-import { useParams } from "react-router-dom";
 import { Heading } from "../../ui/Heading";
-import { Box } from "../../ui/Box";
+import { GridBox } from "../../ui/GridBox";
+import { Footer } from "../../ui/Footer";
 import { portal } from "../../constants/servicesConstants";
 import GridSkeleton from "../../ui/GridSkeleton";
-import Image from "../../ui/Image";
-import FavoriteButton from "../../ui/FavoriteButton";
-import VirtualizedGrid from "../../ui/VirtualizedGrid";
+import CatalogCard from "../../ui/CatalogCard";
+import CatalogState from "../../ui/CatalogState";
 import PageHeader from "../../ui/PageHeader";
+import { BackLink, MoreButton } from "../../ui/catalogStyles";
 
 function renderSeries(series) {
   const isMovie = series.is_series === "0";
-  const url = isMovie
-    ? `/movie/play/${replaceSpecialChars(series.name)}-${series.id}`
-    : `/series/${replaceSpecialChars(series.name)}-${series.screenshots}-${
-        series.id
-      }`;
-  const poster = series.screenshot_uri
-    ? `${portal}${series.screenshot_uri}`
-    : "https://cdn.pixabay.com/photo/2020/11/23/06/21/television-5768804_640.png";
+  const title = replaceSpecialChars(series.name);
+
   return (
-    <Box key={series.id} to={url}>
-      <Image src={poster} altText={series.name} />
-      <p title={series.name} aria-label={series.name}>
-        {series.name}
-      </p>
-      <FavoriteButton
-        item={{
-          id: `vod-${series.id}`,
-          type: isMovie ? "movie" : "series",
-          title: series.name,
-          poster,
-          url,
-        }}
-      />
-    </Box>
+    <CatalogCard key={series.id} item={{
+      id: `vod-${series.id}`,
+      type: isMovie ? "movie" : "series",
+      title: series.name,
+      poster: series.screenshot_uri ? `${portal}${series.screenshot_uri}` : undefined,
+      url: isMovie ? `/movie/play/${title}-${series.id}` : `/series/${title}-${series.screenshots}-${series.id}`,
+    }} />
   );
 }
 
 function VodCategoriesItem() {
   const { categoryId } = useParams();
   const categoryIdFromURL = categoryId.split("-").pop();
-  const { data, isFetchingNextPage, status, hasNextPage, fetchNextPage } =
-    useInfiniteScrolling("vod", categoryIdFromURL, getAllCategoriesChannel);
+  const {
+    ref, data, isFetchingNextPage, status, hasNextPage, fetchNextPage, refetch, isFetchNextPageError,
+  } = useInfiniteScrolling("vod", categoryIdFromURL, getAllCategoriesChannel);
+  const titles = data?.pages.flatMap((group) => group.data) ?? [];
+
   return (
     <>
       <PageHeader>
-        <div className="top">
-          <Heading as="h2" $type="heading">
-            {getOrignalNmae(categoryId)}
-          </Heading>
-        </div>
+        <BackLink to="/vod/categories">
+          <PiArrowLeft aria-hidden="true" /> Movies &amp; Series
+        </BackLink>
+        <Heading $type="display">{getOrignalNmae(categoryId)}</Heading>
       </PageHeader>
-      {status !== "pending" && status !== "error" ? (
-        <VirtualizedGrid
-          items={data.pages.flatMap((group) => group.data)}
-          renderItem={renderSeries}
-          hasNextPage={hasNextPage}
-          isFetchingNextPage={isFetchingNextPage}
-          fetchNextPage={fetchNextPage}
-        />
-      ) : (
-        <GridSkeleton />
-      )}
+      {status === "pending" ? <GridSkeleton /> :
+        status === "error" && !data ? <CatalogState title="Couldn’t load this genre" retry={refetch} /> :
+        !titles.length && !hasNextPage ? <CatalogState title="No titles in this genre" /> :
+        <GridBox>
+          {titles.map(renderSeries)}
+          {hasNextPage && (
+            <Footer ref={ref}>
+              <MoreButton type="button" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
+                {isFetchingNextPage ? "Loading titles…" : isFetchNextPageError ? "Retry loading titles" : "Load more titles"}
+              </MoreButton>
+            </Footer>
+          )}
+        </GridBox>}
     </>
   );
 }

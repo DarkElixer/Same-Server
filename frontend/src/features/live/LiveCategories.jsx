@@ -1,58 +1,30 @@
-import { getAllCategories } from "../../services/apiIptv";
-import { replaceSpecialChars } from "../../util/helper";
 import { useQuery } from "@tanstack/react-query";
-import styled from "styled-components";
+import { getAllCategories } from "../../services/apiIptv";
 import { Heading } from "../../ui/Heading";
-import { GridBox } from "../../ui/GridBox";
-import { Box } from "../../ui/Box";
-
 import GridSkeleton from "../../ui/GridSkeleton";
-import Image from "../../ui/Image";
+import CategoryList from "../../ui/CategoryList";
+import CatalogState from "../../ui/CatalogState";
 import PageHeader from "../../ui/PageHeader";
-import { eyebrow } from "../../styles/mixins";
-
-const Eyebrow = styled.span`
-  ${eyebrow}
-`;
+import { HeaderDescription } from "../../ui/catalogStyles";
 
 function LiveCategories() {
-  const { isLoading, data } = useQuery({
+  const { isLoading, isError, data, refetch } = useQuery({
     queryKey: ["liveCategories"],
     queryFn: () => getAllCategories("live"),
     staleTime: Infinity,
   });
-  if (isLoading) return <GridSkeleton />;
+  const categories = (data ?? []).filter(({ title }) => title !== "All");
+
   return (
     <>
       <PageHeader>
-        <div className="top">
-          <div>
-            <Eyebrow>LIVE TV</Eyebrow>
-            <Heading as="h2" $type="heading">
-              Categories
-            </Heading>
-          </div>
-        </div>
+        <Heading $type="display">Live TV</Heading>
+        <HeaderDescription>Choose a category to find a channel.</HeaderDescription>
       </PageHeader>
-      <GridBox>
-        {data?.map((genre) => {
-          if (genre.title === "All") return null;
-          return (
-            <Box
-              key={genre.id}
-              to={`${replaceSpecialChars(genre.title)}-${genre.id}`}
-            >
-              <Image
-                src={
-                  "https://cdn.pixabay.com/photo/2020/11/23/06/21/television-5768804_640.png"
-                }
-                altText={genre.title}
-              />
-              <p>{genre.title}</p>
-            </Box>
-          );
-        })}
-      </GridBox>
+      {isLoading ? <GridSkeleton /> :
+        isError ? <CatalogState title="Couldn’t load Live TV categories" retry={refetch} /> :
+        categories.length ? <CategoryList items={categories} live /> :
+        <CatalogState title="No categories available" />}
     </>
   );
 }

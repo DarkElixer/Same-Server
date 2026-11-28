@@ -1,73 +1,51 @@
 import styled from "styled-components";
-import { theme } from "../styles/theme";
+import { FilterButton } from "./catalogStyles";
 
 const StyledGroup = styled.div`
   display: flex;
-  gap: 0.8rem;
-  margin-top: 0.4rem;
+  gap: 0.6rem;
   overflow-x: auto;
-  padding-bottom: 0.2rem;
+  padding: 0.3rem 0.3rem 0.7rem;
 
-  &::-webkit-scrollbar {
-    display: none;
-  }
-  & span {
-    border: 1px solid ${({ theme }) => theme.colors.border};
-    background: rgba(255, 255, 255, 0.06);
-    border-radius: ${({ theme }) => theme.radii.pill};
-    padding: 0.4rem 1.2rem;
-    font-size: 1.3rem;
-    font-weight: 600;
-    color: ${({ theme }) => theme.colors.text};
-    flex: 0 0 fit-content;
-    white-space: nowrap;
-    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-
-    @media (max-width: 600px) {
-      padding: 0.35rem 1rem;
-      font-size: 1.2rem;
-    }
-    &:hover {
-      background: rgba(255, 255, 255, 0.12);
-      cursor: pointer;
-      color: #fff;
-    }
+  button {
+    flex: none;
   }
 `;
 
-function Group({ setSelectedEpisodeRange, selectedEpisodeRange, data }) {
-  const epi_arr = data.pages[0].data[0].series;
-  if (!epi_arr || epi_arr.length === 0) return null;
+function Group({ setSelectedEpisodeRange, selectedEpisodeRange, data, allowAll = true }) {
+  const episodes = data?.pages?.[0]?.data?.[0]?.series;
+  if (!episodes?.length || episodes.length <= 14) return null;
 
   const pageSize = 14;
-  const groupsCount = Math.ceil(epi_arr.length / pageSize);
-
-  // Determine which group is active
-  // If start is 1 and end is Infinity, we are viewing everything starting from page 1, so highlight group 1
-  const activePage = selectedEpisodeRange.start;
+  const groupsCount = Math.ceil(episodes.length / pageSize);
+  const showAll = selectedEpisodeRange.end === Infinity;
 
   return (
-    <StyledGroup>
-      {Array.from({ length: groupsCount }, (_, idx) => {
-        const startIdx = idx * pageSize;
-        const endIdx = Math.min((idx + 1) * pageSize - 1, epi_arr.length - 1);
-
-        const firstInGroup = epi_arr[startIdx];
-        const lastInGroup = epi_arr[endIdx];
-
-        const startLabel = Math.min(firstInGroup, lastInGroup);
-        const endLabel = Math.max(firstInGroup, lastInGroup);
-
-        const isSelected = activePage === idx + 1;
+    <StyledGroup role="group" aria-label="Episode range">
+      {allowAll && (
+        <FilterButton
+          type="button"
+          $active={showAll}
+          aria-pressed={showAll}
+          onClick={() => setSelectedEpisodeRange({ start: 1, end: Infinity })}
+        >
+          All episodes
+        </FilterButton>
+      )}
+      {Array.from({ length: groupsCount }, (_, index) => {
+        const first = episodes[index * pageSize];
+        const last = episodes[Math.min((index + 1) * pageSize, episodes.length) - 1];
+        const start = Math.min(first, last);
+        const end = Math.max(first, last);
 
         return (
           <EpisodeRange
-            key={idx}
-            start={startLabel}
-            end={endLabel}
+            key={index}
+            start={start}
+            end={end}
             setSelectedEpisodeRange={setSelectedEpisodeRange}
-            groupNo={idx + 1}
-            isSelected={isSelected}
+            groupNo={index + 1}
+            isSelected={!showAll && selectedEpisodeRange.start === index + 1}
           />
         );
       })}
@@ -75,27 +53,17 @@ function Group({ setSelectedEpisodeRange, selectedEpisodeRange, data }) {
   );
 }
 
-function EpisodeRange({
-  start,
-  end,
-  groupNo,
-  setSelectedEpisodeRange,
-  isSelected,
-}) {
-  function handleClick() {
-    setSelectedEpisodeRange({ start: groupNo, end: groupNo });
-  }
+function EpisodeRange({ start, end, groupNo, setSelectedEpisodeRange, isSelected }) {
   return (
-    <span
-      style={{
-        background: isSelected ? theme.colors.gradientBar : "transparent",
-        borderColor: isSelected ? theme.colors.accentSoft : theme.colors.border,
-        color: isSelected ? "#fff" : "inherit",
-      }}
-      onClick={handleClick}
+    <FilterButton
+      type="button"
+      onClick={() => setSelectedEpisodeRange({ start: groupNo, end: groupNo })}
+      $active={isSelected}
+      aria-pressed={isSelected}
     >
-      {start} - {end}
-    </span>
+      {start === end ? start : `${start}–${end}`}
+    </FilterButton>
   );
 }
+
 export default Group;

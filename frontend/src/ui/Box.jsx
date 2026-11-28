@@ -9,31 +9,34 @@ export const Box = styled(Link)`
   height: 100%;
   color: ${({ theme }) => theme.colors.text};
 
+  &:focus-visible {
+    outline-offset: -3px;
+  }
+
   & p {
     position: absolute;
-    width: 100%;
-    bottom: 1rem;
-    text-align: center;
-    padding: 0 0.5rem;
+    inset: auto 0 0;
+    box-sizing: content-box;
+    max-block-size: 2.8em;
+    text-align: left;
+    padding-inline: 1rem;
+    /* Space above and below the text stays outside the line clamp. */
+    border-block: 0.8rem solid transparent;
+    line-height: 1.4;
+    background: rgba(7, 7, 15, 0.8);
     font-size: clamp(1.2rem, 1vw + 0.9rem, 1.4rem);
     font-weight: 500;
-    margin: 0.5rem 0;
+    margin: 0;
     z-index: 2;
 
-    // line limit defaults to 2
+    /* Keep long names to two lines. */
     text-overflow: ellipsis;
     white-space: normal;
+    overflow-wrap: anywhere;
     overflow: hidden;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
 
-  @media (max-width: 600px) {
-    border-radius: ${({ theme }) => theme.radii.md};
-
-    & p {
-      bottom: 0.6rem;
-    }
-  }
 `;

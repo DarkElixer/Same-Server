@@ -3,12 +3,13 @@ import styled from "styled-components";
 import { tile } from "../../styles/mixins";
 
 export const Wrapper = styled.div`
-  max-width: 1800px;
+  max-width: var(--page-max);
   margin: 3.2rem auto 0;
   padding: 0 var(--page-px);
 
   h2 {
     margin: 0 0 1.2rem;
+    font: 700 clamp(1.9rem, 1.2vw + 1.5rem, 2.7rem)/1.2 "Space Grotesk", sans-serif;
   }
 `;
 
@@ -20,6 +21,11 @@ export const RowHeader = styled.div`
 `;
 
 export const ViewAllLink = styled(Link)`
+  display: inline-flex;
+  align-items: center;
+  min-height: 4.4rem;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
   font-size: 1.3rem;
   font-weight: 500;
   color: ${({ theme }) => theme.colors.muted};
@@ -34,10 +40,12 @@ export const Row = styled.div`
   display: flex;
   gap: 1.6rem;
   overflow-x: auto;
-  padding-bottom: 2rem;
+  padding: 0.35rem 0.35rem 1.2rem;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
 
-  &::-webkit-scrollbar {
-    display: none;
+  > * {
+    scroll-snap-align: start;
   }
 `;
 

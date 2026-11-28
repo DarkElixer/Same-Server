@@ -38,13 +38,13 @@ const RemoveButton = styled.button`
   color: ${({ theme }) => theme.colors.text};
   border: none;
   border-radius: ${({ theme }) => theme.radii.circle};
-  width: 2.2rem;
-  height: 2.2rem;
+  width: 4.4rem;
+  height: 4.4rem;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.2rem;
+  font-size: 1.7rem;
 `;
 
 function minutesLeft(item) {
@@ -77,7 +77,7 @@ function ContinueWatching() {
         {items.map((item) => (
           <Card key={item.url}>
             <CardLink to={item.url}>
-              <Image src={item.poster} altText={item.title} />
+              <Image src={item.poster} altText="" />
               <Scrim />
               <Title>{item.title}</Title>
               <Subtitle>{minutesLeft(item)}</Subtitle>

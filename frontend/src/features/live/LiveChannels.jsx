@@ -1,148 +1,160 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { PiArrowLeft, PiPlayFill } from "react-icons/pi";
+import styled from "styled-components";
 import { useInfiniteScrolling } from "../../hooks/useInfiniteScrolling";
-import { getLiveCmdURL, replaceSpecialChars } from "../../util/helper";
+import { useDebounce } from "../../hooks/useDebounce";
+import { getLiveCmdURL, getOrignalNmae, replaceSpecialChars } from "../../util/helper";
 import { getAllCategoriesChannel } from "../../services/apiIptv";
-import { useParams } from "react-router-dom";
 import { Heading } from "../../ui/Heading";
+import { GridBox } from "../../ui/GridBox";
+import { Footer } from "../../ui/Footer";
 import GridSkeleton from "../../ui/GridSkeleton";
-import VirtualizedGrid from "../../ui/VirtualizedGrid";
+import CatalogState from "../../ui/CatalogState";
 import { portal } from "../../constants/servicesConstants";
 import Image from "../../ui/Image";
 import FavoriteButton from "../../ui/FavoriteButton";
 import PageHeader from "../../ui/PageHeader";
+import { BackLink, HeaderDescription, MoreButton } from "../../ui/catalogStyles";
 import FilterDock from "./FilterDock";
-import styled from "styled-components";
-import { eyebrow, tile } from "../../styles/mixins";
 
-const Eyebrow = styled.span`
-  ${eyebrow}
-`;
-
-const Headline = styled(Heading)`
-  font-family: "Space Grotesk", sans-serif;
-`;
-
-const Tile = styled.div`
-  ${tile}
-  display: flex;
-  align-items: center;
-  gap: 1.4rem;
-  padding: 1.4rem;
-  color: inherit;
-`;
-
-const Mark = styled.span`
-  flex: none;
-  width: 5.4rem;
-  height: 5.4rem;
+const Tile = styled.article`
+  position: relative;
   border-radius: 1.2rem;
-  overflow: hidden;
-  background: linear-gradient(150deg, rgba(196, 181, 253, 0.32), rgba(34, 211, 238, 0.16));
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font: 700 1.5rem/1 "Space Grotesk", sans-serif;
-  color: #efecff;
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  background: ${({ theme }) => theme.colors.surface};
 
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  &:hover {
+    background: ${({ theme }) => theme.colors.surfaceRaised};
   }
 `;
 
-const Name = styled.p`
-  min-width: 0;
-  font: 600 1.4rem/1.25 "Manrope", sans-serif;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+const ChannelLink = styled(Link)`
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1.2rem;
+  min-height: 8.4rem;
+  padding: 1rem 5.7rem 1rem 1.2rem;
+  border-radius: inherit;
+  font-size: 1.45rem;
+  line-height: 1.35;
+  font-weight: 700;
+
+  > span:nth-child(2) {
+    overflow-wrap: anywhere;
+  }
+
+  > svg {
+    color: ${({ theme }) => theme.colors.accentSoft};
+  }
 `;
 
-function renderChannel(series) {
-  const url = `/live/play/${replaceSpecialChars(series.name)}-${getLiveCmdURL(
-    series.cmd
-  )}`;
-  const poster = `${portal}/stalker_portal/misc/logos/320/${series.logo}`;
+const Mark = styled.span`
+  position: relative;
+  width: 4.6rem;
+  height: 4.6rem;
+  border-radius: 0.9rem;
+`;
+
+const Save = styled.div`
+  position: absolute;
+  inset: 50% 0.6rem auto auto;
+  width: 4.4rem;
+  height: 4.4rem;
+  transform: translateY(-50%);
+
+  button {
+    inset: 0;
+  }
+`;
+
+function renderChannel(channel) {
+  const url = `/live/play/${replaceSpecialChars(channel.name)}-${getLiveCmdURL(channel.cmd)}`;
+  const poster = channel.logo ? `${portal}/stalker_portal/misc/logos/320/${channel.logo}` : undefined;
+
   return (
-    <Tile key={series.id} as="a" href={url}>
-      <Mark>
-        <Image altText={series.name} src={poster} />
-      </Mark>
-      <Name>{series.name}</Name>
-      <FavoriteButton
-        item={{
-          id: `live-${series.id}`,
-          type: "live",
-          title: series.name,
-          poster,
-          url,
-        }}
-      />
+    <Tile key={channel.id}>
+      <ChannelLink to={url}>
+        <Mark><Image variant="small" src={poster} /></Mark>
+        <span>{channel.name}</span>
+        <PiPlayFill aria-hidden="true" />
+      </ChannelLink>
+      <Save>
+        <FavoriteButton item={{ id: `live-${channel.id}`, type: "live", title: channel.name, poster, url }} />
+      </Save>
     </Tile>
   );
 }
 
 function LiveChannels() {
   const { categoryId } = useParams();
-  const categoryIdFromURL = categoryId.split("-").pop();
-  const categoryName = categoryId.slice(0, categoryId.lastIndexOf("-")).toUpperCase();
-  const { data, isFetchingNextPage, status, hasNextPage, fetchNextPage } =
-    useInfiniteScrolling("live", categoryIdFromURL, getAllCategoriesChannel);
+  return <LiveChannelCatalog key={categoryId} categoryId={categoryId} />;
+}
 
+function LiveChannelCatalog({ categoryId }) {
+  const categoryIdFromURL = categoryId.split("-").pop();
+  const categoryName = getOrignalNmae(categoryId);
   const [search, setSearch] = useState("");
   const [sortAsc, setSortAsc] = useState(false);
+  const query = search.trim().toLowerCase();
+  const debouncedQuery = useDebounce(query);
+  const isFiltering = Boolean(query) || sortAsc;
+  const {
+    ref, data, isFetchingNextPage, status, hasNextPage, fetchNextPage, refetch, isFetchNextPageError,
+  } = useInfiniteScrolling("live", categoryIdFromURL, getAllCategoriesChannel, {
+    autoLoad: !isFiltering,
+    loadAll: sortAsc || Boolean(query && debouncedQuery),
+  });
 
-  const allChannels = useMemo(
-    () => (status !== "pending" && status !== "error" ? data.pages.flatMap((group) => group.data) : []),
-    [data, status]
-  );
-  const totalCount = data?.pages?.[0]?.total_items ?? allChannels.length;
-
-  const visibleChannels = useMemo(() => {
-    const filtered = search.trim()
-      ? allChannels.filter((c) => c.name.toLowerCase().includes(search.trim().toLowerCase()))
-      : allChannels;
-    if (!sortAsc) return filtered;
-    return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
-  }, [allChannels, search, sortAsc]);
-
-  // sorting/filtering only applies to channels already fetched — infinite scroll still
-  // loads more of the unsorted backend order underneath.
-  const isFiltering = Boolean(search.trim()) || sortAsc;
+  const allChannels = data?.pages.flatMap((group) => group.data) ?? [];
+  const totalCount = data?.pages[0]?.total_items ?? allChannels.length;
+  const visibleChannels = allChannels.filter((channel) => channel.name.toLowerCase().includes(query));
+  if (sortAsc) visibleChannels.sort((first, second) => first.name.localeCompare(second.name));
+  const isScanning = isFiltering && hasNextPage && !isFetchNextPageError;
 
   return (
     <>
       <PageHeader>
-        <div className="top">
-          <div>
-            <Eyebrow>LIVE TV · {categoryName}</Eyebrow>
-            <Headline as="h2" $type="heading">
-              {totalCount} channels on air
-            </Headline>
-          </div>
-        </div>
+        <BackLink to="/live/categories"><PiArrowLeft aria-hidden="true" /> Live TV</BackLink>
+        <Heading $type="display">{categoryName}</Heading>
+        {data && <HeaderDescription>{totalCount} {Number(totalCount) === 1 ? "channel" : "channels"}</HeaderDescription>}
+        {allChannels.length > 0 && (
+          <>
+            <FilterDock search={search} onSearchChange={setSearch} sortAsc={sortAsc} onToggleSort={() => setSortAsc(!sortAsc)} />
+            {isFiltering && (
+              <HeaderDescription role="status">
+                {isScanning
+                  ? `${query ? "Searching" : "Sorting"} all channels… ${visibleChannels.length} shown so far`
+                  : `${visibleChannels.length} ${visibleChannels.length === 1 ? "channel shown" : "channels shown"}`}
+              </HeaderDescription>
+            )}
+          </>
+        )}
       </PageHeader>
-      {status !== "pending" && status !== "error" ? (
-        <>
-          <FilterDock
-            search={search}
-            onSearchChange={setSearch}
-            searchPlaceholder={`Search in ${categoryName}`}
-            sortAsc={sortAsc}
-            onToggleSort={() => setSortAsc((v) => !v)}
-          />
-          <VirtualizedGrid
-            items={visibleChannels}
-            renderItem={renderChannel}
-            hasNextPage={!isFiltering && hasNextPage}
-            isFetchingNextPage={isFetchingNextPage}
-            fetchNextPage={fetchNextPage}
-          />
-        </>
-      ) : (
-        <GridSkeleton />
+      {status === "pending" && <GridSkeleton />}
+      {status === "error" && !data && <CatalogState title="Couldn’t load channels" retry={refetch} />}
+      {data && visibleChannels.length === 0 && !hasNextPage && (
+        <CatalogState title={query ? "No matching channels" : "No channels available"} />
+      )}
+      {data && (visibleChannels.length > 0 || (hasNextPage && !isFiltering)) && (
+        <GridBox $compact>
+          {visibleChannels.map(renderChannel)}
+          {hasNextPage && !isFiltering && (
+            <Footer ref={ref}>
+              <MoreButton type="button" onClick={() => fetchNextPage({ cancelRefetch: false })} disabled={isFetchingNextPage}>
+                {isFetchingNextPage ? "Loading channels…" : isFetchNextPageError ? "Retry loading channels" : "Load more channels"}
+              </MoreButton>
+            </Footer>
+          )}
+        </GridBox>
+      )}
+      {isFiltering && isFetchNextPageError && (
+        <CatalogState
+          title="Couldn’t finish loading the category"
+          description="Results so far may be incomplete."
+          retry={() => fetchNextPage({ cancelRefetch: false })}
+        />
       )}
     </>
   );

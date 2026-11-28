@@ -35,7 +35,10 @@
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
   border-radius: 20px;
-  padding: 3.2rem 4rem;
+  padding: clamp(1.2rem, 4vw, 3.2rem);
+  width: min(100% - 2rem, 42rem);
+  max-height: calc(100% - 1.6rem);
+  overflow: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -67,46 +70,64 @@
 
 /* Circular Timer */
 .autoplay-timer-container {
-  position: relative;
-  width: 80px;
-  height: 80px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin-bottom: 1rem;
+  display: grid;
+  place-items: center;
+  inline-size: clamp(5.2rem, 9vmin, 8rem);
+  aspect-ratio: 1;
+  flex: none;
+}
+
+.autoplay-timer-container > * {
+  grid-area: 1 / 1;
+}
+
+.autoplay-timer-container svg {
+  display: block;
+  width: 100%;
+  transform: rotate(-90deg);
+}
+
+.autoplay-timer-circle-bg,
+.autoplay-timer-circle {
+  height: 100%;
+  fill: none;
+  stroke-width: 2;
 }
 
 .autoplay-timer-circle-bg {
-  width: 100%;
-  height: 100%;
-  fill: none;
   stroke: rgba(255, 255, 255, 0.2);
-  stroke-width: 2;
-  position: absolute;
 }
 
 .autoplay-timer-circle {
-  width: 100%;
-  height: 100%;
-  fill: none;
   stroke: #7c5cff;
-  stroke-width: 2;
   stroke-linecap: round;
-  transform: rotate(-90deg); /* Start from top */
-  transform-origin: center;
-  transition: stroke-dasharray 1s linear;
+  transition: stroke-dashoffset 1s linear;
 }
 
 .autoplay-seconds {
-  font-family: "Rubik", Arial, sans-serif;
+  font-family: "Space Grotesk", sans-serif;
   font-size: 2rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: #fff;
 }
 
 .autoplay-actions {
   display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
   gap: 1rem;
+}
+
+@media (max-width: 900px), (max-height: 480px) {
+  .autoplay-content {
+    gap: 0.9rem;
+  }
+
+  .autoplay-title {
+    font-size: 2rem;
+    margin-bottom: 0;
+  }
 }
 
 .autoplay-play-btn {
@@ -114,7 +135,8 @@
   color: #0a0713;
   border: none;
   padding: 0.9rem 2.2rem;
-  font-size: 1rem;
+  min-height: 4.4rem;
+  font-size: 1.4rem;
   font-weight: 700;
   border-radius: 999px;
   cursor: pointer;
@@ -132,7 +154,8 @@
   color: #cfcde4;
   border: 1px solid rgba(255, 255, 255, 0.09);
   padding: 0.9rem 2.2rem;
-  font-size: 1rem;
+  min-height: 4.4rem;
+  font-size: 1.4rem;
   font-weight: 500;
   border-radius: 999px;
   cursor: pointer;
@@ -145,6 +168,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .autoplay-timer-circle {
+    transition: none;
+  }
   .autoplay-play-btn,
   .autoplay-cancel-btn {
     transition: background 0.15s linear, color 0.15s linear;
@@ -158,7 +184,8 @@
 .compact-episode-list-container {
   padding: 1.5rem;
   background-color: #07070f;
-  display: none; /* Hide by default on desktop */
+  overflow-y: auto;
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .compact-list-header {
@@ -171,7 +198,7 @@
 .compact-list-title {
   color: #fff;
   font-family: "Space Grotesk", sans-serif;
-  font-size: 1.2rem;
+  font-size: 2rem;
   margin: 0;
   font-weight: 600;
 }
@@ -180,17 +207,6 @@
   margin-bottom: 1.5rem;
   padding-bottom: 1rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-/* Override Group styles for compact view */
-.compact-pagination > div {
-  margin: 0 !important; /* Remove external margins */
-  padding: 0.5rem 0;
-}
-
-.compact-pagination span {
-  font-size: 0.85rem !important;
-  padding: 0.2rem 0.8rem !important;
 }
 
 .compact-episode-grid {
@@ -222,8 +238,8 @@
 
 .compact-episode-thumb {
   position: relative;
-  width: 120px;
-  height: 68px;
+  width: 8rem;
+  height: 5rem;
   flex-shrink: 0;
   border-radius: 4px;
   overflow: hidden;
@@ -242,7 +258,7 @@
   right: 0;
   background: linear-gradient(90deg, #7c5cff, #22d3ee);
   color: #0a0713;
-  font-size: 0.7rem;
+  font-size: 1rem;
   font-weight: 700;
   text-align: center;
   padding: 2px 0;
@@ -257,46 +273,56 @@
 }
 
 .compact-episode-number {
-  font-size: 0.8rem;
+  font-size: 1.15rem;
   color: #c4b5fd;
   font-weight: 600;
 }
 
 .compact-episode-name {
   color: #fff;
-  font-size: 0.95rem;
+  font-size: 1.35rem;
+  line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Page Container for Player + List */
+/* Keep episodes available alongside the player on wide screens. */
 .player-page-container {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(27rem, 25vw, 36rem);
+  min-height: 100dvh;
   height: 100dvh;
-  overflow: hidden;
 }
 
-/* Responsive Visibility & Layout */
-@media screen and (max-width: 768px) {
-  .player-wrapper {
-    flex: 0 0 auto;
-    height: auto !important;
+.player-page-container > :only-child {
+  grid-column: 1 / -1;
+}
+
+.player-page-container .player {
+  height: 100%;
+}
+
+@media (max-width: 900px) {
+  .player-page-container {
+    display: flex;
+    flex-direction: column;
+    height: auto;
   }
 
-  .player {
-    height: auto !important;
-    place-content: stretch !important; /* Override GlobalStyles center */
+  .player-page-container .player-wrapper {
+    height: auto;
+  }
+
+  .player-page-container .player {
+    min-height: 25rem;
+    height: auto;
+    aspect-ratio: 16 / 9;
   }
 
   .compact-episode-list-container {
-    display: block;
-    flex: 1;
-    overflow-y: auto;
-    background-color: #07070f;
-    -webkit-overflow-scrolling: touch;
+    border-inline-start: 0;
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
   }
 }
 

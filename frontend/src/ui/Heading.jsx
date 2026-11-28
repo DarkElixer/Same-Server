@@ -4,10 +4,9 @@ import styled, { css } from "styled-components";
 // Sizes are fluid (clamp) so they scale with viewport instead of jumping at breakpoints.
 const styles = {
   display: css`
-    font-size: clamp(2rem, 1.2vw + 1.5rem, 2.8rem);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    color: ${({ theme }) => theme.colors.accent};
+    font: 700 clamp(3rem, 3vw + 1rem, 5.4rem)/1.08 "Space Grotesk", sans-serif;
+    letter-spacing: -0.035em;
+    color: ${({ theme }) => theme.colors.text};
   `,
   heading: css`
     font-size: clamp(1.4rem, 0.6vw + 1.1rem, 1.8rem);

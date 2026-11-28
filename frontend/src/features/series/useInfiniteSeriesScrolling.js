@@ -13,7 +13,7 @@ function useInfiniteSeriesScrolling(
   const { ref, inView } = useInView();
   /* eslint-disable */
   const { total_items, ...excludedQuery } = query;
-  const { data, fetchNextPage, isFetchingNextPage, status, hasNextPage } =
+  const { data, fetchNextPage, isFetchingNextPage, status, hasNextPage, refetch, isPlaceholderData, isFetchNextPageError } =
     useInfiniteQuery({
       queryKey: [type, excludedQuery, sortType, selectedEpisodeRange],
       queryFn: ({ pageParam }) =>
@@ -33,7 +33,7 @@ function useInfiniteSeriesScrolling(
       fetchNextPage();
     }
   }, [inView, hasNextPage, fetchNextPage]);
-  return { ref, data, isFetchingNextPage, status, hasNextPage };
+  return { ref, data, isFetchingNextPage, status, hasNextPage, fetchNextPage, refetch, isPlaceholderData, isFetchNextPageError };
 }
 
 export { useInfiniteSeriesScrolling };

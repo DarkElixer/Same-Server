@@ -11,9 +11,6 @@ import FavoriteButton from "../../ui/FavoriteButton";
 import VodRowSkeleton from "./VodRowSkeleton";
 import { Wrapper, RowHeader, ViewAllLink, Row } from "./homeRowStyles";
 
-const PLACEHOLDER =
-  "https://cdn.pixabay.com/photo/2020/11/23/06/21/television-5768804_640.png";
-
 const PosterCard = styled.div`
   ${tile}
   flex: 0 0 160px;
@@ -83,11 +80,11 @@ function VodRow({ title, categoryId, viewAllLink }) {
             : `/series/${replaceSpecialChars(series.name)}-${series.screenshots}-${series.id}`;
           const poster = series.screenshot_uri
             ? `${portal}${series.screenshot_uri}`
-            : PLACEHOLDER;
+            : undefined;
           return (
             <PosterCard key={series.id}>
               <PosterLink to={url}>
-                <Image src={poster} altText={series.name} />
+                <Image src={poster} altText="" />
                 <Scrim />
                 <p>{series.name}</p>
               </PosterLink>

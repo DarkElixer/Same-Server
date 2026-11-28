@@ -1,187 +1,128 @@
-import { NavLink, Outlet, useNavigation } from "react-router-dom";
-import { PiHeartFill } from "react-icons/pi";
-import { MdCast } from "react-icons/md";
-import styled, { css } from "styled-components";
-import { pill, pillOn, glassHi } from "../styles/mixins";
-import Loader from "./Loader";
+import { NavLink, Outlet, ScrollRestoration, useNavigation } from "react-router-dom";
+import styled from "styled-components";
+import { glassHi } from "../styles/mixins";
 import Search from "./Search";
 import TabBar from "./TabBar";
-import { useEffect, useState } from "react";
-import { useScrollDirection } from "../hooks/useScrollDirection";
+
+const Header = styled.header`
+  ${glassHi}
+  position: sticky;
+  top: 0;
+  padding-top: env(safe-area-inset-top, 0px);
+  z-index: 1500;
+  background-color: rgba(7, 7, 15, 0.88);
+  border-width: 0 0 1px;
+`;
+
+const HeaderInner = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: var(--app-header-height);
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-inline: var(--page-px);
+  gap: 1.6rem;
+`;
+
+const Brand = styled(NavLink)`
+  display: inline-flex;
+  align-items: center;
+  min-height: 4.4rem;
+  gap: 0.9rem;
+  font: 700 1.7rem/1 "Space Grotesk", sans-serif;
+  white-space: nowrap;
+
+  &::before {
+    content: "";
+    width: 0.9rem;
+    height: 0.9rem;
+    border-radius: 50%;
+    background: ${({ theme }) => theme.colors.gradientBar};
+  }
+`;
 
 const Nav = styled.nav`
-  ${glassHi}
-  position: fixed;
-  top: 2.6rem;
-  left: 50%;
-  transform: translateX(-50%) translateY(${({ $hidden }) => ($hidden ? "-8rem" : "0")});
-  opacity: ${({ $hidden }) => ($hidden ? 0 : 1)};
   display: flex;
   align-items: center;
-  gap: 0.8rem;
-  padding: 0.9rem 1.2rem;
-  border-radius: ${({ theme }) => theme.radii.pill};
-  z-index: 1500;
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: opacity 0.15s linear;
-  }
+  gap: clamp(0.4rem, 2vw, 2.4rem);
+  align-self: stretch;
 
   @media (max-width: 768px) {
     display: none;
   }
 `;
 
-const Brand = styled.span`
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  padding: 0 1.2rem 0 0.6rem;
-  font: 800 1.3rem/1 "Space Grotesk", sans-serif;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-`;
-
-const Dot = styled.span`
-  width: 0.9rem;
-  height: 0.9rem;
-  border-radius: 50%;
-  background: ${({ theme }) => theme.colors.gradientBar};
-  box-shadow: 0 0 12px rgba(124, 92, 255, 0.9);
-`;
-
 const NavItem = styled(NavLink)`
-  ${pill}
+  display: grid;
+  place-items: center;
+  padding-inline: 0.6rem;
+  border-bottom: 2px solid transparent;
+  font-size: 1.35rem;
+  font-weight: 700;
+  white-space: nowrap;
+
+  &:not(.active) {
+    color: ${({ theme }) => theme.colors.muted};
+  }
+
+  &:hover,
   &.active {
-    ${pillOn}
+    color: ${({ theme }) => theme.colors.text};
   }
-`;
-
-const Divider = styled.span`
-  width: 1px;
-  height: 2.2rem;
-  background: ${({ theme }) => theme.colors.border};
-  margin: 0 0.4rem;
-`;
-
-const IconPill = styled.span`
-  ${pill}
-  padding: 0.8rem;
-  font-size: 1.6rem;
-`;
-
-const Avatar = styled.span`
-  width: 3rem;
-  height: 3rem;
-  border-radius: 50%;
-  background: ${({ theme }) => theme.colors.gradientBar};
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font: 700 1.1rem/1 "Space Grotesk", sans-serif;
-  color: ${({ theme }) => theme.colors.textOnLight};
-`;
-
-const MobileHeader = styled.header`
-  display: none;
-  align-items: center;
-  gap: 1rem;
-  padding: 1.4rem var(--page-px) 1rem;
-
-  @media (max-width: 768px) {
-    display: flex;
-  }
-`;
-
-const MobileBrand = styled(Brand)`
-  padding: 0;
-`;
-
-const MobileIcons = styled.div`
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-`;
-
-const MobileHeartLink = styled(NavLink)`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 4rem;
-  height: 4rem;
-  font-size: 2.2rem;
-  color: ${({ theme }) => theme.colors.text};
 
   &.active {
-    color: ${({ theme }) => theme.colors.accentSoft};
+    border-bottom-color: ${({ theme }) => theme.colors.accentSoft};
   }
 `;
 
-const PageArea = styled.div`
+const SkipLink = styled.a`
+  position: fixed;
+  top: 0.8rem;
+  left: var(--page-px);
+  z-index: 2100;
+  padding: 1.2rem 1.6rem;
+  background: ${({ theme }) => theme.colors.background};
+  border-radius: 0.8rem;
+  transform: translateY(-200%);
+
+  &:focus {
+    transform: none;
+  }
+`;
+
+const PageArea = styled.main`
+  min-height: calc(100dvh - var(--app-header-height));
+
   @media (max-width: 768px) {
-    padding-bottom: 10.4rem;
+    padding-bottom: calc(8.8rem + env(safe-area-inset-bottom, 0px));
   }
 `;
 
 function AppLayout() {
   const navigation = useNavigation();
-  const [isMobile, setIsMobile] = useState(false);
-  const { scrollDirection, isScrolled } = useScrollDirection({ collapseThreshold: 50, threshold: 15 });
   const loading = navigation.state === "loading";
-
-  const isHidden = isScrolled && scrollDirection === "down";
-
-  useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => {
-      window.removeEventListener("resize", handleResize);
-    };
-  }, []);
-
-  useEffect(() => {
-    document.documentElement.style.setProperty("--app-header-top", isMobile ? "9rem" : "8.6rem");
-  }, [isMobile]);
 
   return (
     <>
-      <Nav $hidden={isHidden}>
-        <Brand>
-          <Dot />
-          LIVE TV
-        </Brand>
-        <NavItem to="/" end>
-          Home
-        </NavItem>
-        <NavItem to="/live/categories">Live</NavItem>
-        <NavItem to="/vod/categories">Movies &amp; Series</NavItem>
-        <NavItem to="/my-list">My List</NavItem>
-        <Divider />
-        <Search />
-        <IconPill as="span" title="Cast">
-          <MdCast />
-        </IconPill>
-        <Avatar>G</Avatar>
-      </Nav>
-      <MobileHeader>
-        <MobileBrand>
-          <Dot />
-          LIVE TV
-        </MobileBrand>
-        <MobileIcons>
+      <SkipLink href="#main-content">Skip to content</SkipLink>
+      <Header>
+        <HeaderInner>
+          <Brand to="/" aria-label="Same-Server home">Same-Server</Brand>
+          <Nav aria-label="Primary navigation">
+            <NavItem to="/" end>Home</NavItem>
+            <NavItem to="/live/categories">Live TV</NavItem>
+            <NavItem to="/vod/categories">Movies &amp; Series</NavItem>
+            <NavItem to="/my-list">My List</NavItem>
+          </Nav>
           <Search />
-          <MobileHeartLink to="/my-list" aria-label="My List">
-            <PiHeartFill />
-          </MobileHeartLink>
-        </MobileIcons>
-      </MobileHeader>
-      <PageArea>{loading ? <Loader /> : <Outlet />}</PageArea>
+        </HeaderInner>
+      </Header>
+      <PageArea id="main-content" tabIndex={-1} aria-busy={loading}>
+        <Outlet />
+      </PageArea>
       <TabBar />
+      <ScrollRestoration />
     </>
   );
 }

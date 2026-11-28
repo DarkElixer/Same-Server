@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import { PiCompassRose } from "react-icons/pi";
 import { ctaButton } from "../styles/mixins";
 
-const StyledPage = styled.div`
+const StyledPage = styled.section`
   position: relative;
-  height: 100dvh;
+  min-height: 65dvh;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -20,8 +20,8 @@ const Icon = styled(PiCompassRose)`
   color: ${({ theme }) => theme.colors.accentSoft};
 `;
 
-const Code = styled.div`
-  font: 800 clamp(4rem, 10vw, 8rem)/1 "Space Grotesk", sans-serif;
+const Code = styled.h1`
+  font: 700 clamp(3rem, 6vw, 5.4rem)/1 "Space Grotesk", sans-serif;
   letter-spacing: -0.03em;
   color: ${({ theme }) => theme.colors.text};
 `;
@@ -33,15 +33,16 @@ const Para = styled.p`
 
 const StyledLink = styled(Link)`
   ${ctaButton}
+  min-height: 4.4rem;
 `;
 
 function NotFound() {
   return (
     <StyledPage>
-      <Icon />
-      <Code>404</Code>
-      <Para>This page isn&apos;t available.</Para>
-      <StyledLink to="/">Go to homepage</StyledLink>
+      <Icon aria-hidden="true" />
+      <Code>Page not found</Code>
+      <Para>The link may have moved or expired.</Para>
+      <StyledLink to="/">Back to Home</StyledLink>
     </StyledPage>
   );
 }
