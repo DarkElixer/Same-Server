@@ -1,28 +1,52 @@
 import { NavLink, Outlet, ScrollRestoration, useNavigation } from "react-router-dom";
 import styled from "styled-components";
-import { glassHi } from "../styles/mixins";
 import Search from "./Search";
 import TabBar from "./TabBar";
 
 const Header = styled.header`
-  ${glassHi}
   position: sticky;
   top: 0;
   padding-top: env(safe-area-inset-top, 0px);
   z-index: 1500;
-  background-color: rgba(7, 7, 15, 0.88);
-  border-width: 0 0 1px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.45), transparent);
 `;
 
 const HeaderInner = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  min-height: var(--app-header-height);
+  min-height: calc(var(--app-header-height) - 1.2rem);
   max-width: var(--page-max);
-  margin-inline: auto;
-  padding-inline: var(--page-px);
+  margin: 0.6rem auto;
+  padding: 0.4rem var(--page-px);
   gap: 1.6rem;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 1.6rem;
+  box-shadow: 0 0.8rem 2.8rem rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+
+  @supports not (backdrop-filter: blur(1px)) {
+    background: rgba(18, 18, 24, 0.9);
+  }
+  transition: background 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+
+  &:hover {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
+    border-color: rgba(255, 255, 255, 0.2);
+    box-shadow: 0 1rem 3.2rem rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  @media (max-width: 768px) {
+    margin-block: 0.4rem;
+    padding-inline: 1.2rem;
+    border-radius: 1.2rem;
+  }
 `;
 
 const Brand = styled(NavLink)`
@@ -43,10 +67,59 @@ const Brand = styled(NavLink)`
 `;
 
 const Nav = styled.nav`
+  position: relative;
   display: flex;
   align-items: center;
   gap: clamp(0.4rem, 2vw, 2.4rem);
   align-self: stretch;
+  isolation: isolate;
+  overflow: hidden;
+  transition: transform 220ms ease;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      ${({ theme }) => theme.colors.accentSoft},
+      ${({ theme }) => theme.colors.accent2},
+      transparent
+    );
+    background-size: 220% 100%;
+    opacity: 0.45;
+    pointer-events: none;
+    animation: navRailSweep 4.8s ease-in-out infinite;
+  }
+
+  @keyframes navRailSweep {
+    0%,
+    100% {
+      background-position: 100% 0;
+      opacity: 0.2;
+    }
+
+    50% {
+      background-position: 0 0;
+      opacity: 0.65;
+    }
+  }
+
+  &:has(a:hover),
+  &:has(a:focus-visible) {
+    transform: translateY(-1px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &::before {
+      animation: none;
+      opacity: 0.35;
+    }
+  }
 
   @media (max-width: 768px) {
     display: none;
