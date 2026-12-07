@@ -120,7 +120,7 @@ function Search() {
 
   const { data } = useQuery({
     queryKey: ["searchSuggestions", debouncedQuery],
-    queryFn: () => getVodItemBySearch("vod", debouncedQuery, 1),
+    queryFn: ({ signal }) => getVodItemBySearch("vod", debouncedQuery, 1, signal),
     enabled: open && debouncedQuery.length > 1 && debouncedQuery === input.trim(),
   });
 

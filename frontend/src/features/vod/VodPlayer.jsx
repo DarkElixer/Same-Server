@@ -10,6 +10,7 @@ import {
 import PlaybackUnavailable from "../../ui/PlaybackUnavailable";
 import PlayerSkeleton from "../../ui/PlayerSkeleton";
 import HlsPlayer from "../player/HlsPlayer";
+import { playbackQueryOptions } from "../player/playbackQuery";
 
 function VodPlayer() {
   const { movieName } = useParams();
@@ -18,6 +19,7 @@ function VodPlayer() {
   const { data: movieLink, isLoading, refetch } = useQuery({
     queryKey: ["movieLink", movieId],
     queryFn: () => getMovieLiveLink(movieId),
+    ...playbackQueryOptions,
   });
 
   if (isLoading) return <PlayerSkeleton />;
@@ -30,6 +32,7 @@ function VodPlayer() {
   return (
     <HlsPlayer
       src={`/vod/proxy/master.m3u8?url=${encodeURIComponent(movieLink)}`}
+      onRetry={refetch}
       backTo="/vod/categories"
       title={title}
       autoPlay

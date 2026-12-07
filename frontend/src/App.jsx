@@ -16,11 +16,9 @@ import LiveChannels from "./features/live/LiveChannels";
 import Error from "./ui/Error";
 import NotFound from "./ui/NotFound";
 import SearchedItemBox from "./features/SearchBar/SearchedItemBox";
-import VodPlayer from "./features/vod/VodPlayer";
-import LivePlayer from "./features/live/LivePlayer";
 import SeriesSeasonsList from "./features/series/SeriesSeasonsList";
 import SeriesSeasonEpisodesList from "./features/series/SeriesSeasonEpisodesList";
-import SeriesPlayer from "./features/series/SeriesPlayer";
+import PlayerSkeleton from "./ui/PlayerSkeleton";
 import MyList from "./features/mylist/MyList";
 
 if (typeof window !== "undefined" && window.localStorage) {
@@ -96,17 +94,20 @@ const router = createBrowserRouter([
   },
   {
     path: "/live/play/:channelname",
-    element: <LivePlayer />,
+    hydrateFallbackElement: <PlayerSkeleton />,
+    lazy: () => import("./features/live/LivePlayer").then((m) => ({ Component: m.default })),
     errorElement: <Error />,
   },
   {
     path: "/movie/play/:movieName",
-    element: <VodPlayer />,
+    hydrateFallbackElement: <PlayerSkeleton />,
+    lazy: () => import("./features/vod/VodPlayer").then((m) => ({ Component: m.default })),
     errorElement: <Error />,
   },
   {
     path: "/series/:seriesName/:seasonNo/play/:episodeNo",
-    element: <SeriesPlayer />,
+    hydrateFallbackElement: <PlayerSkeleton />,
+    lazy: () => import("./features/series/SeriesPlayer").then((m) => ({ Component: m.default })),
     errorElement: <Error />,
   },
 ]);

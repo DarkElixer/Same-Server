@@ -549,6 +549,7 @@ function HlsPlayer(
     onPlay,
     onReady,
     onTimeUpdate,
+    onRetry,
   },
   ref
 ) {
@@ -821,7 +822,10 @@ function HlsPlayer(
 
   function handleRetry() {
     setPlaybackError(null);
-    setReloadKey((key) => key + 1);
+    // Ask the owner for a fresh playback URL first: the old one may have expired.
+    Promise.resolve(onRetry?.())
+      .catch(() => {})
+      .finally(() => setReloadKey((key) => key + 1));
   }
 
   function handleLevelChange(e) {

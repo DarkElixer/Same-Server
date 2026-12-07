@@ -16,6 +16,7 @@ import {
 } from "../../util/continueWatching";
 
 import HlsPlayer from "../player/HlsPlayer";
+import { playbackQueryOptions } from "../player/playbackQuery";
 import PlaybackUnavailable from "../../ui/PlaybackUnavailable";
 import PlayerSkeleton from "../../ui/PlayerSkeleton";
 import CompactEpisodeList from "./CompactEpisodeList";
@@ -89,7 +90,7 @@ function SeriesPlayer() {
   const { data: seriesLink, isLoading, refetch } = useQuery({
     queryKey: [
       "seriesLink",
-      { seriesIdFromURL, episodeIdFromURL, seasonIdFromURL },
+      { seriesIdFromURL, episodeIdFromURL, seasonIdFromURL, seriesNoFromURL },
     ],
     queryFn: () =>
       getSeriesLiveLink({
@@ -98,6 +99,7 @@ function SeriesPlayer() {
         episodeId: episodeIdFromURL,
         seriesNo: seriesNoFromURL,
       }),
+    ...playbackQueryOptions,
   });
 
   // Fetch all episodes for this season to find the next one
@@ -338,6 +340,7 @@ function SeriesPlayer() {
           {isLoading ? <PlayerSkeleton embedded /> : (
           <HlsPlayer
             src={`/vod/proxy/master.m3u8?url=${encodeURIComponent(seriesLink)}`}
+            onRetry={refetch}
             backTo={seasonUrl}
             poster={`${portal}/stalker_portal/screenshots/${preLen(screenshotsId)}`}
             title={displaySeriesName}

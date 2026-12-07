@@ -1,6 +1,7 @@
-export const fetchWithAuth = async (endpoint, bodyData = {}) => {
+export const fetchWithAuth = async (endpoint, bodyData = {}, signal) => {
   const res = await fetch(endpoint, {
     method: "POST",
+    signal,
     body: JSON.stringify(bodyData),
     headers: {
       "Content-type": "application/json",
@@ -18,7 +19,9 @@ export const fetchWithAuth = async (endpoint, bodyData = {}) => {
 };
 
 export const getProfile = async () => {
-  return await fetchWithAuth(`/profile`);
+  const data = await fetchWithAuth(`/profile`);
+  if (data.status === "fail") throw new Error(data.message || "Failed to fetch profile");
+  return data;
 };
 
 export const getAllCategories = async (type) => {
