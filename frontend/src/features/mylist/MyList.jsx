@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { getFavorites } from "../../util/favorites";
+import { useState } from "react";
+import { useFavorites } from "../../util/favorites";
 import { GridBox } from "../../ui/GridBox";
 import { Heading } from "../../ui/Heading";
 import CatalogCard from "../../ui/CatalogCard";
@@ -15,20 +15,8 @@ const FILTERS = [
 ];
 
 function MyList() {
-  const [items, setItems] = useState(getFavorites);
+  const items = useFavorites();
   const [filter, setFilter] = useState("all");
-
-  useEffect(() => {
-    function refresh() {
-      setItems(getFavorites());
-    }
-    window.addEventListener("storage", refresh);
-    return () => window.removeEventListener("storage", refresh);
-  }, []);
-
-  function handleToggle() {
-    setItems(getFavorites());
-  }
 
   const visible = items.filter((item) => filter === "all" || item.type === filter);
 
@@ -57,7 +45,7 @@ function MyList() {
       </PageHeader>
       {visible.length > 0 ? (
         <GridBox>
-          {visible.map((item) => <CatalogCard key={item.id} item={item} onToggle={handleToggle} />)}
+          {visible.map((item) => <CatalogCard key={item.id} item={item} />)}
         </GridBox>
       ) : items.length ? (
         <CatalogState title="Nothing saved in this category" description="Choose All to see your full list." />

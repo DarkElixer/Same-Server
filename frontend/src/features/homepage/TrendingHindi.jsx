@@ -1,7 +1,7 @@
 import { useQueries } from "@tanstack/react-query";
 import styled from "styled-components";
 import { Link } from "react-router-dom";
-import { getAllCategoriesChannel } from "../../services/apiIptv";
+import { vodRowQuery } from "./vodRowQuery";
 import { portal } from "../../constants/servicesConstants";
 import { replaceSpecialChars } from "../../util/helper";
 import { tile } from "../../styles/mixins";
@@ -11,6 +11,7 @@ import FavoriteButton from "../../ui/FavoriteButton";
 import { Row, RowHeader, Wrapper } from "./homeRowStyles";
 
 const TRENDING_LIMIT = 10;
+const TRENDING_CATEGORY_LIMIT = 8; // bounds parallel catalog requests on the home page
 // Trailers and cam rips are not watchable titles; keep them out of the ranking.
 const EXCLUDED_CATEGORY = /upcoming|cam|rhymes|music|religious/i;
 
@@ -126,16 +127,14 @@ function toCatalogItem(item) {
 function TrendingHindi({ categories: allCategories }) {
   const categories = allCategories.filter((category) => !EXCLUDED_CATEGORY.test(category.title));
   const queries = useQueries({
-    queries: categories.map((category) => ({
-      queryKey: ["vodRow", category.id],
-      queryFn: () => getAllCategoriesChannel("vod", category.id, 1),
-      staleTime: 30 * 60 * 1000,
-    })),
+    queries: categories.slice(0, TRENDING_CATEGORY_LIMIT).map((category) => vodRowQuery(category.id)),
   });
 
-  const items = queries
-    .flatMap((query) => query.data?.data ?? [])
-    .filter((item, index, allItems) => item?.id && allItems.findIndex((candidate) => candidate.id === item.id) === index)
+  const unique = new Map();
+  for (const item of queries.flatMap((query) => query.data?.data ?? [])) {
+    if (item?.id && !unique.has(item.id)) unique.set(item.id, item);
+  }
+  const items = [...unique.values()]
     .sort((first, second) => popularityScore(second) - popularityScore(first))
     .slice(0, TRENDING_LIMIT);
 

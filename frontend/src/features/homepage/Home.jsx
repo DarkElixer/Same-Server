@@ -1,12 +1,12 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { PiHeart, PiHeartFill, PiPlayFill, PiTelevisionSimple } from "react-icons/pi";
 import styled from "styled-components";
-import { getAllCategories, getAllCategoriesChannel, getProfile } from "../../services/apiIptv";
+import { getAllCategories, getProfile } from "../../services/apiIptv";
+import { vodRowQuery } from "./vodRowQuery";
 import { replaceSpecialChars } from "../../util/helper";
 import { portal } from "../../constants/servicesConstants";
-import { isFavorite, toggleFavorite } from "../../util/favorites";
+import { useIsFavorite, toggleFavorite } from "../../util/favorites";
 import { ctaButton, pill } from "../../styles/mixins";
 import CatalogState from "../../ui/CatalogState";
 import ContinueWatching from "./ContinueWatching";
@@ -162,7 +162,7 @@ const PillButton = styled.button`
 `;
 
 function HeroSection({ item }) {
-  const [favorited, setFavorited] = useState(() => (item ? isFavorite(item.favId) : false));
+  const favorited = useIsFavorite(item?.favId)
   if (!item) {
     return (
       <Hero>
@@ -182,7 +182,7 @@ function HeroSection({ item }) {
   }
 
   function handleToggleFavorite() {
-    setFavorited(toggleFavorite({ id: item.favId, type: item.type, title: item.title, poster: item.poster, url: item.url }));
+    toggleFavorite({ id: item.favId, type: item.type, title: item.title, poster: item.poster, url: item.url });
   }
 
   return (
@@ -215,11 +215,7 @@ function Home() {
     queryFn: () => getAllCategories("vod"),
     staleTime: Infinity,
   });
-  const { data: newlyAdded, isError: heroError, refetch: refetchHero } = useQuery({
-    queryKey: ["vodRow", "*"],
-    queryFn: () => getAllCategoriesChannel("vod", "*", 1),
-    staleTime: 30 * 60 * 1000,
-  });
+  const { data: newlyAdded, isError: heroError, refetch: refetchHero } = useQuery(vodRowQuery("*"));
 
   const featured = newlyAdded?.data?.[0];
   const heroItem = featured

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import styled from "styled-components";
-import { getAllCategoriesChannel } from "../../services/apiIptv";
+import { vodRowQuery } from "./vodRowQuery";
 import { replaceSpecialChars } from "../../util/helper";
 import { portal } from "../../constants/servicesConstants";
 import { tile } from "../../styles/mixins";
@@ -55,13 +55,7 @@ const PosterLink = styled(Link)`
 `;
 
 function VodRow({ title, categoryId, viewAllLink }) {
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["vodRow", categoryId],
-    queryFn: () => getAllCategoriesChannel("vod", categoryId, 1),
-    // matches the server's CACHE_TTL.listings — refetching sooner can only
-    // return the same cached bytes
-    staleTime: 30 * 60 * 1000,
-  });
+  const { data, isLoading, isError } = useQuery(vodRowQuery(categoryId));
 
   if (isLoading) return <VodRowSkeleton />;
 

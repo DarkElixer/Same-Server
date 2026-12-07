@@ -1,37 +1,72 @@
-const STORAGE_KEY = "favorites";
+import { useSyncExternalStore } from "react";
 
-function readAll() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
+const STORAGE_KEY = "favorites";
+const listeners = new Set();
+let cache = null; // parsed once; null = re-read from storage
+
+function read() {
+  if (cache === null) {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      cache = raw ? JSON.parse(raw) : [];
+    } catch {
+      cache = [];
+    }
   }
+  return cache;
 }
 
-function writeAll(items) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+function write(items) {
+  cache = items;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    // storage full/blocked: keep the in-memory list so the UI stays consistent
+  }
+  listeners.forEach((l) => l());
+}
+
+function subscribe(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+// Other tabs changed the list.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (e) => {
+    if (e.key !== STORAGE_KEY && e.key !== null) return;
+    cache = null;
+    listeners.forEach((l) => l());
+  });
 }
 
 export function getFavorites() {
-  return readAll();
+  return read();
 }
 
 export function isFavorite(id) {
-  return readAll().some((item) => item.id === id);
+  return read().some((item) => item.id === id);
+}
+
+export function useFavorites() {
+  return useSyncExternalStore(subscribe, read, () => []);
+}
+
+export function useIsFavorite(id) {
+  return useSyncExternalStore(subscribe, () => isFavorite(id), () => false);
 }
 
 export function toggleFavorite(item) {
-  const items = readAll();
+  const items = read();
   const exists = items.some((f) => f.id === item.id);
   if (exists) {
-    writeAll(items.filter((f) => f.id !== item.id));
+    write(items.filter((f) => f.id !== item.id));
     return false;
   }
-  writeAll([{ ...item, addedAt: Date.now() }, ...items]);
+  write([{ ...item, addedAt: Date.now() }, ...items]);
   return true;
 }
 
 export function removeFavorite(id) {
-  writeAll(readAll().filter((item) => item.id !== id));
+  write(read().filter((item) => item.id !== id));
 }

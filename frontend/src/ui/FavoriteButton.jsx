@@ -1,7 +1,6 @@
 import { PiHeart, PiHeartFill } from "react-icons/pi";
 import styled from "styled-components";
-import { useState } from "react";
-import { isFavorite, toggleFavorite } from "../util/favorites";
+import { useIsFavorite, toggleFavorite } from "../util/favorites";
 
 const Button = styled.button`
   position: absolute;
@@ -35,13 +34,12 @@ const Button = styled.button`
 `;
 
 function FavoriteButton({ item, onToggle }) {
-  const [favorited, setFavorited] = useState(() => isFavorite(item.id));
+  const favorited = useIsFavorite(item.id);
 
   function handleClick(e) {
     e.preventDefault();
     e.stopPropagation();
     const newState = toggleFavorite(item);
-    setFavorited(newState);
     onToggle?.(newState, item);
   }
 

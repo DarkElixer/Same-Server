@@ -1,6 +1,5 @@
 import styled from "styled-components";
-import { useEffect, useState } from "react";
-import { getFavorites } from "../../util/favorites";
+import { useFavorites } from "../../util/favorites";
 import { Heading } from "../../ui/Heading";
 import FavoriteButton from "../../ui/FavoriteButton";
 import Image from "../../ui/Image";
@@ -16,15 +15,7 @@ const Scrim = styled.div`
 `;
 
 function MyListPreview() {
-  const [items, setItems] = useState([]);
-
-  useEffect(() => {
-    setItems(getFavorites());
-  }, []);
-
-  function handleToggle() {
-    setItems(getFavorites());
-  }
+  const items = useFavorites();
 
   if (items.length === 0) return null;
 
@@ -44,7 +35,7 @@ function MyListPreview() {
               <Scrim />
               <Title>{item.title}</Title>
             </CardLink>
-            <FavoriteButton item={item} onToggle={handleToggle} />
+            <FavoriteButton item={item} />
           </Card>
         ))}
       </Row>
