@@ -1,68 +1,46 @@
-import { wait } from "../util/helper";
+export const fetchWithAuth = async (endpoint, bodyData = {}, signal) => {
+  const res = await fetch(endpoint, {
+    method: "POST",
+    signal,
+    body: JSON.stringify(bodyData),
+    headers: {
+      "Content-type": "application/json",
+    },
+  });
 
-// export const host = "https://same-server-production.up.railway.app";
-// export const host = "http://localhost:3152";
+  let data;
+  try {
+    data = await res.json();
+  } catch (err) {
+    data = { status: "fail", message: err.message };
+  }
 
-export const generateToken = async () => {
-  const res = await fetch(`/authenticate`);
-  const data = res.json();
   return data;
 };
 
 export const getProfile = async () => {
-  const res = await fetch(`/profile`, {
-    method: "POST",
-    body: JSON.stringify({ token: localStorage.token }),
-    headers: {
-      "Content-type": "application/json",
-    },
-  });
-  const data = res.json();
+  const data = await fetchWithAuth(`/profile`);
+  if (data.status === "fail") throw new Error(data.message || "Failed to fetch profile");
   return data;
 };
 
-export const getAllCategories = async (type, attempt = 1) => {
-  if (attempt >= 3) return;
-  const res = await fetch(`/${type}/categories`, {
-    method: "POST",
-    body: JSON.stringify({ token: localStorage.token }),
-    headers: {
-      "Content-type": "application/json",
-    },
-  });
-  const { data, status } = await res.json();
-  if (status === "fail") {
-    await wait(1);
-    await getProfile();
-    return getAllCategories(type, attempt + 1);
+export const getAllCategories = async (type) => {
+  const data = await fetchWithAuth(`/${type}/categories`);
+  if (data.status === "fail" || !data.data) {
+    throw new Error("Failed to fetch categories");
   }
-  return data;
+  return data.data;
 };
 
-export const getAllCategoriesChannel = async (
-  type,
-  categoryId,
-  page = 1,
-  attempt = 1
-) => {
-  if (attempt >= 3) return;
-  const res = await fetch(`/${type}/categories/${categoryId}?page=${page}`, {
-    method: "POST",
-    body: JSON.stringify({ token: localStorage.token }),
-    headers: {
-      "Content-type": "application/json",
-    },
-  });
-  const { data, status } = await res.json();
+export const getAllCategoriesChannel = async (type, categoryId, page = 1) => {
+  const data = await fetchWithAuth(`/${type}/categories/${categoryId}?page=${page}`);
   if (
-    status === "fail" ||
-    data.data[0].name === "" ||
-    data.data == undefined ||
-    data.data.length === 0
+    data.status === "fail" ||
+    !data.data ||
+    !Array.isArray(data.data.data) ||
+    (data.data.data[0] && data.data.data[0].name === "")
   ) {
-    await wait(2);
-    await getProfile();
-    return getAllCategoriesChannel(type, categoryId, page, attempt + 1);
+    throw new Error("Failed to fetch channels");
   }
-  return data;
+  return data.data;
 };

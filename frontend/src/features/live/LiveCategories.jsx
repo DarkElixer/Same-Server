@@ -1,47 +1,30 @@
-import { getAllCategories } from "../../services/apiIptv";
-import { replaceSpecialChars } from "../../util/helper";
 import { useQuery } from "@tanstack/react-query";
+import { getAllCategories } from "../../services/apiIptv";
 import { Heading } from "../../ui/Heading";
-import { GridBox } from "../../ui/GridBox";
-import { Box } from "../../ui/Box";
-
-import Loader from "../../ui/Loader";
-import Image from "../../ui/Image";
+import GridSkeleton from "../../ui/GridSkeleton";
+import CategoryList from "../../ui/CategoryList";
+import CatalogState from "../../ui/CatalogState";
+import PageHeader from "../../ui/PageHeader";
+import { HeaderDescription } from "../../ui/catalogStyles";
 
 function LiveCategories() {
-  const { isLoading, data } = useQuery({
+  const { isLoading, isError, data, refetch } = useQuery({
     queryKey: ["liveCategories"],
     queryFn: () => getAllCategories("live"),
-    retry: false,
     staleTime: Infinity,
   });
-  if (isLoading) return <Loader />;
+  const categories = (data ?? []).filter(({ title }) => title !== "All");
+
   return (
     <>
-      <div className="header">
-        <Heading as="h2" $type="secondary">
-          Live Categories
-        </Heading>
-      </div>
-      <GridBox>
-        {data?.map((genre) => {
-          if (genre.title === "All") return null;
-          return (
-            <Box
-              key={genre.id}
-              to={`${replaceSpecialChars(genre.title)}-${genre.id}`}
-            >
-              <Image
-                src={
-                  "https://cdn.pixabay.com/photo/2020/11/23/06/21/television-5768804_640.png"
-                }
-                altText={genre.title}
-              />
-              <p>{genre.title}</p>
-            </Box>
-          );
-        })}
-      </GridBox>
+      <PageHeader>
+        <Heading $type="display">Live TV</Heading>
+        <HeaderDescription>Choose a category to find a channel.</HeaderDescription>
+      </PageHeader>
+      {isLoading ? <GridSkeleton /> :
+        isError ? <CatalogState title="Couldn’t load Live TV categories" retry={refetch} /> :
+        categories.length ? <CategoryList items={categories} live /> :
+        <CatalogState title="No categories available" />}
     </>
   );
 }

@@ -1,61 +1,35 @@
 import styled, { css } from "styled-components";
 
+// Type scale per DESIGN.md: Display 32/Semibold, Heading 20/Medium, Title 16/Medium.
+// Sizes are fluid (clamp) so they scale with viewport instead of jumping at breakpoints.
 const styles = {
-  main: css`
-    font-weight: 800;
-    background-image: linear-gradient(to top left, #1e9600, #fff200, #ff0000);
-    color: transparent;
-    background-clip: text;
-    background-size: contain;
-    &:hover {
-      background-image: linear-gradient(to top left, #ffe000, #799f0c);
-    }
+  display: css`
+    font: 700 clamp(3rem, 3vw + 1rem, 5.4rem)/1.08 "Space Grotesk", sans-serif;
+    letter-spacing: -0.035em;
+    color: ${({ theme }) => theme.colors.text};
   `,
-  secondary: css`
+  heading: css`
+    font-size: clamp(1.4rem, 0.6vw + 1.1rem, 1.8rem);
     font-weight: 600;
-    background-image: linear-gradient(to top left, #1e9600, #fff200, #ff0000);
-    color: transparent;
-    background-clip: text;
-    background-size: contain;
-    top: 10rem;
-    z-index: 10;
-
-    /*  ------------  */
-    @media (max-width: 900px) {
-      font-size: 2.1vw;
-    }
-    @media (max-width: 450px) {
-      font-size: 2vw;
-    }
+    color: ${({ theme }) => theme.colors.text};
+  `,
+  title: css`
+    font-size: clamp(1.3rem, 0.4vw + 1.1rem, 1.5rem);
+    font-weight: 500;
+    color: ${({ theme }) => theme.colors.text};
   `,
   error: css`
-    color: white;
-    font-size: 4dvh;
-    font-weight: 100;
+    font-size: clamp(1.4rem, 0.6vw + 1.1rem, 1.7rem);
+    font-weight: 500;
+    color: ${({ theme }) => theme.colors.text};
     text-align: center;
   `,
 };
-const variation = {
-  large: css`
-    font-size: 8dvw;
-    @media (max-width: 500px) {
-      font-size: 4dvw;
-    }
-  `,
-  medium: css`
-    font-size: 8dvw;
-    @media (max-width: 500px) {
-      font-size: 6rem;
-    }
-  `,
-};
+
 export const Heading = styled.h1`
-  margin: 0 1rem;
+  margin: 0;
   display: inline-block;
-  line-height: 1.6;
-  background-color: black;
-  flex: 1 1 60%;
-  z-index: -1000;
+  line-height: 1.3;
+  min-width: 0;
   ${(prop) => styles[prop.$type]}
-  ${(prop) => variation[prop.$variation]}
 `;

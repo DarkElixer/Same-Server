@@ -2,30 +2,27 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useInView } from "react-intersection-observer";
 import { useEffect } from "react";
 
-function useInfiniteScrolling(type, query, callback) {
+function useInfiniteScrolling(type, query, callback, { autoLoad = true, loadAll = false, enabled = true, key = type } = {}) {
   const { ref, inView } = useInView();
-  const { data, fetchNextPage, isFetchingNextPage, status, hasNextPage } =
+  const { data, fetchNextPage, isFetching, isFetchingNextPage, status, hasNextPage, refetch, isFetchNextPageError } =
     useInfiniteQuery({
-      queryKey: [type, query],
+      queryKey: [key, query],
+      enabled,
       queryFn: ({ pageParam }) => callback(type, query, pageParam),
-      retry: false,
-      cacheTime: Infinity,
       staleTime: Infinity,
       initialPageParam: 1,
-      getNextPageParam: (lastPage, allPages, lastPageParam) => {
-        const no_of_pages = Math.ceil(lastPage.total_items / 14);
-        if (no_of_pages <= lastPageParam) {
-          return undefined;
-        }
-        return lastPageParam + 1;
+      getNextPageParam: (lastPage, _allPages, lastPageParam) => {
+        const pageSize = Number(lastPage.max_page_items) || 14;
+        const pageCount = Math.ceil(lastPage.total_items / pageSize);
+        return lastPageParam < pageCount ? lastPageParam + 1 : undefined;
       },
     });
   useEffect(() => {
-    if (inView && hasNextPage) {
-      fetchNextPage();
+    if (enabled && (loadAll || (autoLoad && inView)) && hasNextPage && !isFetching && !isFetchNextPageError) {
+      fetchNextPage({ cancelRefetch: false });
     }
-  }, [inView, hasNextPage, fetchNextPage]);
-  return { ref, data, isFetchingNextPage, status, hasNextPage };
+  }, [autoLoad, enabled, fetchNextPage, hasNextPage, inView, isFetching, isFetchNextPageError, loadAll]);
+  return { ref, data, isFetchingNextPage, status, hasNextPage, fetchNextPage, refetch, isFetchNextPageError };
 }
 
 export { useInfiniteScrolling };

@@ -1,112 +1,74 @@
-import { wait } from "../util/helper";
-import { getProfile } from "./apiIptv";
+import { fetchWithAuth } from "./apiIptv";
 
 // get item by search in vod
-export const getVodItemBySearch = async (type, query, page, attempt = 1) => {
-  if (attempt >= 3) return;
-  const res = await fetch(`/${type}/search?q=${query}&page=${page}`, {
-    method: "POST",
-    body: JSON.stringify({ token: localStorage.token }),
-    headers: {
-      "Content-type": "application/json",
-    },
-  });
-  const { data, status } = await res.json();
-  if (status === "fail") {
-    await wait(1);
-    await getProfile();
-    return getVodItemBySearch(type, query, page, attempt + 1);
+export const getVodItemBySearch = async (type, query, page, signal) => {
+  const data = await fetchWithAuth(`/${type}/search?q=${encodeURIComponent(query)}&page=${page}`, {}, signal);
+  if (data.status === "fail" || !data.data) {
+    throw new Error("Failed to search vod items");
   }
-  return data;
+  return data.data;
 };
 
-export const getSeriesOrMovie = async (
-  {
-    movieId = "",
-    seasonId = "",
-    episodeId = "",
-    total_items,
-    sortType,
-    page = 1,
-  },
-  attempt = 1
-) => {
-  if (attempt >= 3) return;
-  const res = await fetch(
+export const getSeriesOrMovie = async ({
+  movieId = "",
+  seasonId = "",
+  episodeId = "",
+  total_items,
+  sortType = "",
+  page = 1,
+}) => {
+  const data = await fetchWithAuth(
     `/vod/categories/series?movieId=${movieId}&seasonId=${seasonId}&episodeId=${episodeId}&page=${page}&sort=${sortType}`,
-    {
-      method: "POST",
-      body: JSON.stringify({
-        token: localStorage.token,
-        total_items,
-      }),
-      headers: {
-        "Content-type": "application/json",
-      },
-    }
+    { total_items }
   );
-  const { data, status } = await res.json();
-  if (status === "fail") {
-    await wait(1);
-    await getProfile();
-    return getSeriesOrMovie(
-      { movieId, seasonId, episodeId, total_items, sortType, page },
-      attempt + 1
-    );
+  if (data.status === "fail" || !data.data) {
+    throw new Error("Failed to fetch series/movie data");
   }
-  return data;
+  return data.data;
 };
 
 // get movie link
-export const getMovieLiveLink = async (movieId, attempt = 1) => {
-  if (attempt >= 3) return;
-  const movieData = await getSeriesOrMovie({ movieId });
-  const episodeId = movieData.data[0].id;
-  const res = await fetch(
-    `/vod/play?episodeId=${episodeId}&seriesNumber=${0}`,
-    {
-      method: "POST",
-      body: JSON.stringify({ token: localStorage.token }),
-      headers: {
-        "Content-type": "application/json",
-      },
-    }
-  );
-  const { data, status } = await res.json();
-  if (status === "fail") {
-    await wait(1);
-    await getProfile();
-    return getMovieLiveLink(movieId, attempt + 1);
+// NOTE: /vod/play needs the *file* id (used as /media/file_<id>.mpg), which is a
+// different id space from movieId and from the route's episodeId. Only pass
+// fileId here if it came from a listing's `id` field.
+export const getMovieLiveLink = async (movieId, fileId = null) => {
+  let targetEpisodeId = fileId;
+  if (!targetEpisodeId) {
+    const movieData = await getSeriesOrMovie({ movieId });
+    targetEpisodeId = movieData?.data?.[0]?.id;
   }
-  return data;
+  if (!targetEpisodeId) {
+    throw new Error("Failed to resolve movie file id");
+  }
+  const data = await fetchWithAuth(
+    `/vod/play?episodeId=${targetEpisodeId}&seriesNumber=${0}`
+  );
+  if (data.status === "fail" || !data.data) {
+    throw new Error("Failed to fetch movie link");
+  }
+  return data.data;
 };
 
-//get Series Link
-export const getSeriesLiveLink = async (
-  { movieId, seasonId, episodeId, seriesNo },
-  attempt = 1
-) => {
-  if (attempt >= 3) return;
+// get Series Link
+export const getSeriesLiveLink = async ({
+  movieId,
+  seasonId,
+  episodeId,
+  seriesNo,
+}) => {
+  // episodeId is the episode *record* id used to filter the list; the id that
+  // /vod/play needs is the file id on the returned item (e.g. 2972958 -> 3359771).
+  // This lookup is a translation, not a redundant fetch — do not skip it.
   const movieData = await getSeriesOrMovie({ movieId, seasonId, episodeId });
-  const finalEpisodeId = movieData.data[0].id;
-  const res = await fetch(
-    `/vod/play?episodeId=${finalEpisodeId}&seriesNumber=${seriesNo}`,
-    {
-      method: "POST",
-      body: JSON.stringify({ token: localStorage.token }),
-      headers: {
-        "Content-type": "application/json",
-      },
-    }
-  );
-  const { data, status } = await res.json();
-  if (status === "fail") {
-    await wait(2);
-    await getProfile();
-    return getSeriesLiveLink(
-      { movieId, seasonId, episodeId, seriesNo },
-      attempt + 1
-    );
+  const targetEpisodeId = movieData?.data?.[0]?.id;
+  if (!targetEpisodeId) {
+    throw new Error("Failed to resolve episode file id");
   }
-  return data;
+  const data = await fetchWithAuth(
+    `/vod/play?episodeId=${targetEpisodeId}&seriesNumber=${seriesNo}`
+  );
+  if (data.status === "fail" || !data.data) {
+    throw new Error("Failed to fetch series link");
+  }
+  return data.data;
 };

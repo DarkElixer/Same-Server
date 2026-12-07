@@ -1,66 +1,69 @@
 import styled from "styled-components";
+import { FilterButton } from "./catalogStyles";
 
 const StyledGroup = styled.div`
   display: flex;
-  gap: 1rem;
-  margin: 0 2rem;
-  padding: 0 1rem;
-  overflow: scroll;
+  gap: 0.6rem;
+  overflow-x: auto;
+  padding: 0.3rem 0.3rem 0.7rem;
 
-  &::-webkit-scrollbar {
-    display: none;
-  }
-  & span {
-    border: 1px solid #fb2;
-    border-radius: 1rem;
-    padding: 0.3rem 1.3vh;
-    font-weight: 600;
-    flex: 0 0 fit-content;
-    transition: background 0.2s cubic-bezier(0.445, 0.05, 0.55, 0.95);
-    &:hover {
-      background-color: #fb1;
-      cursor: pointer;
-      color: black;
-    }
+  button {
+    flex: none;
   }
 `;
 
-function Group({ setSelectedEpisodeRange, data }) {
-  const epi_arr = data.pages[0].data[0].series;
-  const last_epi = epi_arr[0];
-  const first_epi = epi_arr[epi_arr.length - 1];
+function Group({ setSelectedEpisodeRange, selectedEpisodeRange, data, allowAll = true }) {
+  const episodes = data?.pages?.[0]?.data?.[0]?.series;
+  if (!episodes?.length || episodes.length <= 14) return null;
+
+  const pageSize = 14;
+  const groupsCount = Math.ceil(episodes.length / pageSize);
+  const showAll = selectedEpisodeRange.end === Infinity;
 
   return (
-    <StyledGroup>
-      {Array(Math.ceil((last_epi - first_epi) / 140))
-        .fill(0)
-        .map((epi, idx) => (
+    <StyledGroup role="group" aria-label="Episode range">
+      {allowAll && (
+        <FilterButton
+          type="button"
+          $active={showAll}
+          aria-pressed={showAll}
+          onClick={() => setSelectedEpisodeRange({ start: 1, end: Infinity })}
+        >
+          All episodes
+        </FilterButton>
+      )}
+      {Array.from({ length: groupsCount }, (_, index) => {
+        const first = episodes[index * pageSize];
+        const last = episodes[Math.min((index + 1) * pageSize, episodes.length) - 1];
+        const start = Math.min(first, last);
+        const end = Math.max(first, last);
+
+        return (
           <EpisodeRange
-            key={idx}
-            start={+first_epi + 140 * idx}
+            key={index}
+            start={start}
+            end={end}
             setSelectedEpisodeRange={setSelectedEpisodeRange}
-            end={
-              last_epi >= +first_epi + 140 * (idx + 1) - 1
-                ? +first_epi + 140 * (idx + 1) - 1
-                : last_epi
-            }
-            groupNo={idx + 1}
+            groupNo={index + 1}
+            isSelected={!showAll && selectedEpisodeRange.start === index + 1}
           />
-        ))}
+        );
+      })}
     </StyledGroup>
   );
 }
 
-function EpisodeRange({ start, end, groupNo, setSelectedEpisodeRange }) {
-  function handleClick() {
-    const startPage = 10 * (groupNo - 1) + 1;
-    const endPage = startPage + Math.floor((end - start) / 14);
-    setSelectedEpisodeRange({ start: startPage, end: endPage });
-  }
+function EpisodeRange({ start, end, groupNo, setSelectedEpisodeRange, isSelected }) {
   return (
-    <span onClick={handleClick}>
-      {start} - {end}
-    </span>
+    <FilterButton
+      type="button"
+      onClick={() => setSelectedEpisodeRange({ start: groupNo, end: groupNo })}
+      $active={isSelected}
+      aria-pressed={isSelected}
+    >
+      {start === end ? start : `${start}–${end}`}
+    </FilterButton>
   );
 }
+
 export default Group;

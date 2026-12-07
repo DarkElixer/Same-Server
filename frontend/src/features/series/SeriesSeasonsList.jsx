@@ -1,102 +1,66 @@
+import { useParams } from "react-router-dom";
+import { useRef, useState } from "react";
+import { PiArrowLeft } from "react-icons/pi";
 import { useInfiniteSeriesScrolling } from "./useInfiniteSeriesScrolling";
 import { portal } from "../../constants/servicesConstants";
 import { getOrignalNmae, preLen } from "../../util/helper";
 import { getSeriesOrMovie } from "../../services/apiVod";
-import { useParams } from "react-router-dom";
 import { Heading } from "../../ui/Heading";
 import { GridBox } from "../../ui/GridBox";
 import { Footer } from "../../ui/Footer";
 import { Box } from "../../ui/Box";
-import { Fragment, useRef, useState } from "react";
-
-import MiniLoader from "../../ui/MiniLoader";
 import StyledSelect from "../../ui/Select";
-import Loader from "../../ui/Loader";
+import GridSkeleton from "../../ui/GridSkeleton";
 import Image from "../../ui/Image";
+import CatalogState from "../../ui/CatalogState";
+import PageHeader from "../../ui/PageHeader";
+import { BackLink, HeaderDescription, MoreButton } from "../../ui/catalogStyles";
 
 function SeriesSeasonsList() {
-  const total_items = useRef(0);
+  const totalItems = useRef(0);
   const [sort, setSort] = useState("name-desc");
   const { seriesName } = useParams();
-  const seriesArray = seriesName.split("-");
-  const seriesIdFromURL = seriesArray[seriesArray.length - 1];
-  const screenshotsId = seriesArray[seriesArray.length - 2];
-  seriesArray.pop();
-  const seriesNameAfter = seriesArray.join("-");
-  const { ref, data, isFetchingNextPage, status, hasNextPage } =
-    useInfiniteSeriesScrolling(
-      "series",
-      { movieId: seriesIdFromURL, total_items: total_items.current },
-      getSeriesOrMovie,
-      { sort }
-    );
-  if (status !== "pending") {
-    total_items.current = data.pages[0].total_items ?? 0;
-  }
+  const [screenshot, seriesId] = seriesName.split("-").slice(-2);
+  const seriesTitle = getOrignalNmae(seriesName.slice(0, seriesName.lastIndexOf("-")));
+  const {
+    ref, data, isFetchingNextPage, status, hasNextPage, fetchNextPage, refetch, isFetchNextPageError,
+  } = useInfiniteSeriesScrolling("series", { movieId: seriesId, total_items: totalItems.current }, getSeriesOrMovie, { sort });
+  totalItems.current = data?.pages[0]?.total_items ?? 0;
+  const seasons = data?.pages.flatMap((page) => page.data) ?? [];
+
+  if (sort === "name-asc") seasons.sort((first, second) => Number(first.season_number) - Number(second.season_number));
+
   return (
     <>
-      <div className="header">
+      <PageHeader>
+        <BackLink to="/vod/categories"><PiArrowLeft aria-hidden="true" /> Movies &amp; Series</BackLink>
+        <Heading $type="display">{seriesTitle}</Heading>
         <div className="top">
-          <Heading as="h2" $type="secondary">
-            {getOrignalNmae(seriesNameAfter)}
-          </Heading>
-          <StyledSelect
-            onChange={(e) => setSort(e.target.value)}
-            defaultValue={"name-desc"}
-          >
-            <option value="name-desc">Sort By Latest Season</option>
-            <option value="name-asc">Sort By Season Number</option>
+          <HeaderDescription>Choose a season</HeaderDescription>
+          <StyledSelect aria-label="Sort seasons" onChange={(event) => setSort(event.target.value)} value={sort}>
+            <option value="name-desc">Latest season first</option>
+            <option value="name-asc">Season number</option>
           </StyledSelect>
         </div>
-      </div>
-      {status !== "pending" && status !== "error" ? (
+      </PageHeader>
+      {status === "pending" ? <GridSkeleton /> :
+        status === "error" && !data ? <CatalogState title="Couldn’t load seasons" retry={refetch} /> :
+        seasons.length === 0 && !hasNextPage ? <CatalogState title="No seasons available" /> :
         <GridBox>
-          {data.pages.map((group, i) => (
-            <Fragment key={i}>
-              {sort === "name-desc"
-                ? group.data.map((series) => (
-                    <Box
-                      key={series.id}
-                      to={`season-${series.season_number}-${series.id}`}
-                    >
-                      <Image
-                        src={`${portal}/stalker_portal/screenshots/${preLen(
-                          screenshotsId
-                        )}`}
-                        altText={series.name}
-                      />
-                      <p className="title">{series.name}</p>
-                    </Box>
-                  ))
-                : group.data
-                    .sort((a, b) =>
-                      +a.season_number < +b.season_number ? -1 : 1
-                    )
-                    .map((series) => (
-                      <Box
-                        key={series.id}
-                        to={`season-${series.season_number}-${series.id}`}
-                      >
-                        <Image
-                          src={`${portal}/stalker_portal/screenshots/${preLen(
-                            screenshotsId
-                          )}`}
-                          altText={series.name}
-                        />
-                        <p className="title">{series.name}</p>
-                      </Box>
-                    ))}
-            </Fragment>
+          {seasons.map((season) => (
+            <Box key={season.id} to={`season-${season.season_number}-${season.id}`}>
+              <Image src={screenshot ? `${portal}/stalker_portal/screenshots/${preLen(screenshot)}` : undefined} />
+              <p>{season.name}</p>
+            </Box>
           ))}
-          {hasNextPage ? (
-            <Footer>
-              <div ref={ref}>{isFetchingNextPage && <MiniLoader />}</div>
+          {hasNextPage && (
+            <Footer ref={ref}>
+              <MoreButton type="button" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
+                {isFetchingNextPage ? "Loading seasons…" : isFetchNextPageError ? "Retry loading seasons" : "Load more seasons"}
+              </MoreButton>
             </Footer>
-          ) : null}
-        </GridBox>
-      ) : (
-        <Loader />
-      )}
+          )}
+        </GridBox>}
     </>
   );
 }

@@ -1,48 +1,32 @@
-import { getAllCategories } from "../../services/apiIptv";
-import { replaceSpecialChars } from "../../util/helper";
 import { useQuery } from "@tanstack/react-query";
-import { GridBox } from "../../ui/GridBox";
+import { getAllCategories } from "../../services/apiIptv";
 import { Heading } from "../../ui/Heading";
-import { Box } from "../../ui/Box";
-
-import Loader from "../../ui/Loader";
-import Image from "../../ui/Image";
+import GridSkeleton from "../../ui/GridSkeleton";
+import CategoryList from "../../ui/CategoryList";
+import CatalogState from "../../ui/CatalogState";
+import PageHeader from "../../ui/PageHeader";
+import { HeaderDescription } from "../../ui/catalogStyles";
 
 function VodCategories() {
-  const { isLoading, data } = useQuery({
+  const { isLoading, isError, data, refetch } = useQuery({
     queryKey: ["vodCategories"],
     queryFn: () => getAllCategories("vod"),
-    retry: false,
     staleTime: Infinity,
   });
-  if (isLoading) return <Loader />;
-  console.log(data.sort((a, b) => (a.title < b.title ? -1 : 1)));
+  const categories = (data ?? [])
+    .filter(({ title }) => title !== "All")
+    .sort((first, second) => first.title.localeCompare(second.title));
+
   return (
     <>
-      <div className="header">
-        <Heading as="h2" $type="secondary">
-          Vod Categories
-        </Heading>
-      </div>
-      <GridBox>
-        {data?.map((genre) => {
-          if (genre.title === "All") return null;
-          return (
-            <Box
-              key={genre.id}
-              to={`${replaceSpecialChars(genre.title)}-${genre.id}`}
-            >
-              <Image
-                src={
-                  "https://cdn.pixabay.com/photo/2020/11/23/06/21/television-5768804_640.png"
-                }
-                altText={genre.title}
-              />
-              <p>{genre.title}</p>
-            </Box>
-          );
-        })}
-      </GridBox>
+      <PageHeader>
+        <Heading $type="display">Movies &amp; Series</Heading>
+        <HeaderDescription>Browse the catalog by genre.</HeaderDescription>
+      </PageHeader>
+      {isLoading ? <GridSkeleton /> :
+        isError ? <CatalogState title="Couldn’t load genres" retry={refetch} /> :
+        categories.length ? <CategoryList items={categories} /> :
+        <CatalogState title="No genres available" />}
     </>
   );
 }

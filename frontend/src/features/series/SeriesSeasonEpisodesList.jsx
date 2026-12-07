@@ -1,123 +1,82 @@
+import { useParams } from "react-router-dom";
+import { useRef, useState } from "react";
+import { PiArrowLeft } from "react-icons/pi";
 import { useInfiniteSeriesScrolling } from "./useInfiniteSeriesScrolling";
 import { portal } from "../../constants/servicesConstants";
 import { getOrignalNmae, preLen } from "../../util/helper";
 import { getSeriesOrMovie } from "../../services/apiVod";
-import { Fragment, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
 import { Heading } from "../../ui/Heading";
 import { GridBox } from "../../ui/GridBox";
 import { Footer } from "../../ui/Footer";
 import { Box } from "../../ui/Box";
-
-import MiniLoader from "../../ui/MiniLoader";
 import StyledSelect from "../../ui/Select";
-import Loader from "../../ui/Loader";
 import Image from "../../ui/Image";
 import Group from "../../ui/Group";
+import GridSkeleton from "../../ui/GridSkeleton";
+import CatalogState from "../../ui/CatalogState";
+import PageHeader from "../../ui/PageHeader";
+import { BackLink, HeaderDescription, MoreButton } from "../../ui/catalogStyles";
 
 function SeriesSeasonEpisodesList() {
-  const total_items = useRef(0);
+  const totalItems = useRef(0);
   const { seriesName, seasonNo } = useParams();
   const [sort, setSort] = useState("name-desc");
-  const [selectedEpisodeRange, setSelectedEpisodeRange] = useState({
-    start: 1,
-    end: Infinity,
-  });
-  console.log(selectedEpisodeRange);
-  const seasonNoFromURL = seasonNo.split("-").pop();
-  const seriesArray = seriesName.split("-");
-  const seriesIdFromURL = seriesArray[seriesArray.length - 1];
-  const screenshotsId = seriesArray[seriesArray.length - 2];
-  seriesArray.pop();
-  const seriesNameAfter = seriesArray.join("-");
-  const { ref, data, isFetchingNextPage, status, hasNextPage } =
-    useInfiniteSeriesScrolling(
-      "series",
-      {
-        movieId: seriesIdFromURL,
-        seasonId: seasonNoFromURL,
-        total_items: total_items.current,
-      },
-      getSeriesOrMovie,
-      { sort, selectedEpisodeRange }
-    );
-  if (status !== "pending") {
-    total_items.current = data.pages[0].data[0].series.length ?? 0;
-  }
-  const categoryName =
-    getOrignalNmae(seriesNameAfter) + " " + getOrignalNmae(seasonNo);
+  const [selectedEpisodeRange, setSelectedEpisodeRange] = useState({ start: 1, end: Infinity });
+  const seasonId = seasonNo.split("-").pop();
+  const [screenshot, seriesId] = seriesName.split("-").slice(-2);
+  const seriesTitle = getOrignalNmae(seriesName.slice(0, seriesName.lastIndexOf("-")));
+  const {
+    ref, data, isFetchingNextPage, status, hasNextPage, fetchNextPage, refetch, isPlaceholderData, isFetchNextPageError,
+  } = useInfiniteSeriesScrolling(
+    "series",
+    { movieId: seriesId, seasonId, total_items: totalItems.current },
+    getSeriesOrMovie,
+    { sort, selectedEpisodeRange }
+  );
+
+  if (data && !isPlaceholderData) totalItems.current = data.pages[0]?.data?.[0]?.series?.length ?? 0;
+  const episodes = data?.pages.flatMap((page) => page.data) ?? [];
+  if (sort === "name-asc") episodes.sort((first, second) => Number(first.series_number) - Number(second.series_number));
+
   return (
     <>
-      <div className="header">
+      <PageHeader>
+        <BackLink to={`/series/${seriesName}`}><PiArrowLeft aria-hidden="true" /> All seasons</BackLink>
+        <Heading $type="display">{seriesTitle}</Heading>
         <div className="top">
-          <Heading as="h2" $type="secondary">
-            {categoryName}
-          </Heading>
+          <HeaderDescription>{getOrignalNmae(seasonNo)} episodes</HeaderDescription>
           <StyledSelect
-            onChange={(e) => {
-              setSort(e.target.value);
+            aria-label="Sort episodes"
+            onChange={(event) => {
+              setSort(event.target.value);
+              setSelectedEpisodeRange({ start: 1, end: Infinity });
             }}
             value={sort}
           >
-            <option value="name-desc">Sort By Latest Episode</option>
-            <option value="name-asc">Sort By Episode Number</option>
+            <option value="name-desc">Latest episode first</option>
+            <option value="name-asc">Episode number</option>
           </StyledSelect>
         </div>
-        {status !== "pending" && status !== "error" && (
-          <Group
-            setSelectedEpisodeRange={setSelectedEpisodeRange}
-            data={data}
-          />
-        )}
-      </div>
-      {status !== "pending" && status !== "error" ? (
+        {data && <Group data={data} selectedEpisodeRange={selectedEpisodeRange} setSelectedEpisodeRange={setSelectedEpisodeRange} />}
+      </PageHeader>
+      {status === "pending" || isPlaceholderData ? <GridSkeleton /> :
+        status === "error" && !data ? <CatalogState title="Couldn’t load episodes" retry={refetch} /> :
+        episodes.length === 0 && !hasNextPage ? <CatalogState title="No episodes available" /> :
         <GridBox>
-          {data.pages.map((group, i) => (
-            <Fragment key={i}>
-              {sort === "name-desc"
-                ? group.data.map((series) => (
-                    <Box
-                      key={series.id}
-                      to={`play/episode-${series.series_number}-${series.id}`}
-                    >
-                      <Image
-                        src={`${portal}/stalker_portal/screenshots/${preLen(
-                          screenshotsId
-                        )}`}
-                        altText={series.name}
-                      />
-                      <p title={series.name}>{series.name}</p>
-                    </Box>
-                  ))
-                : group.data
-                    .sort((a, b) =>
-                      +a.series_number < +b.series_number ? -1 : 1
-                    )
-                    .map((series) => (
-                      <Box
-                        key={series.id}
-                        to={`play/episode-${series.series_number}-${series.id}`}
-                      >
-                        <Image
-                          src={`${portal}/stalker_portal/screenshots/${preLen(
-                            screenshotsId
-                          )}`}
-                          altText={series.name}
-                        />
-                        <p title={series.name}>{series.name}</p>
-                      </Box>
-                    ))}
-            </Fragment>
+          {episodes.map((episode) => (
+            <Box key={episode.id} to={`play/episode-${episode.series_number}-${episode.id}`}>
+              <Image src={screenshot ? `${portal}/stalker_portal/screenshots/${preLen(screenshot)}` : undefined} />
+              <p>{episode.name}</p>
+            </Box>
           ))}
-          {hasNextPage ? (
-            <Footer>
-              <div ref={ref}>{isFetchingNextPage && <MiniLoader />}</div>
+          {hasNextPage && (
+            <Footer ref={ref}>
+              <MoreButton type="button" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
+                {isFetchingNextPage ? "Loading episodes…" : isFetchNextPageError ? "Retry loading episodes" : "Load more episodes"}
+              </MoreButton>
             </Footer>
-          ) : null}
-        </GridBox>
-      ) : (
-        <Loader />
-      )}
+          )}
+        </GridBox>}
     </>
   );
 }

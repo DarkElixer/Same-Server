@@ -1,0 +1,346 @@
+/* Episode Info Overlay Styles */
+.player-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%; /* Ensure it fills the parent container */
+  display: flex; /* prevents height collapse */
+  flex-direction: column;
+  overflow: hidden; /* Contains the overlays */
+}
+
+.player {
+  width: 100%;
+  flex: 1; /* Take up available space */
+}
+
+/* Auto Play Overlay Styles */
+.autoplay-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(7, 7, 15, 0.85);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 2000;
+  flex-direction: column;
+}
+
+.autoplay-content {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.045));
+  backdrop-filter: blur(26px) saturate(140%);
+  -webkit-backdrop-filter: blur(26px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  border-radius: 20px;
+  padding: clamp(1.2rem, 4vw, 3.2rem);
+  width: min(100% - 2rem, 42rem);
+  max-height: calc(100% - 1.6rem);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  text-align: center;
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .autoplay-content {
+    background: rgba(24, 24, 38, 0.94);
+  }
+}
+
+.autoplay-header {
+  font-family: "Manrope", sans-serif;
+  font-size: 1.2rem;
+  color: #9b99b5;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.autoplay-title {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 1rem;
+}
+
+/* Circular Timer */
+.autoplay-timer-container {
+  display: grid;
+  place-items: center;
+  inline-size: clamp(5.2rem, 9vmin, 8rem);
+  aspect-ratio: 1;
+  flex: none;
+}
+
+.autoplay-timer-container > * {
+  grid-area: 1 / 1;
+}
+
+.autoplay-timer-container svg {
+  display: block;
+  width: 100%;
+  transform: rotate(-90deg);
+}
+
+.autoplay-timer-circle-bg,
+.autoplay-timer-circle {
+  height: 100%;
+  fill: none;
+  stroke-width: 2;
+}
+
+.autoplay-timer-circle-bg {
+  stroke: rgba(255, 255, 255, 0.2);
+}
+
+.autoplay-timer-circle {
+  stroke: #7c5cff;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear;
+}
+
+.autoplay-seconds {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+.autoplay-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+@media (max-width: 900px), (max-height: 480px) {
+  .autoplay-content {
+    gap: 0.9rem;
+  }
+
+  .autoplay-title {
+    font-size: 2rem;
+    margin-bottom: 0;
+  }
+}
+
+.autoplay-play-btn {
+  background: linear-gradient(120deg, #c4b5fd, #7c5cff 45%, #22d3ee);
+  color: #0a0713;
+  border: none;
+  padding: 0.9rem 2.2rem;
+  min-height: 4.4rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 12px 34px rgba(124, 92, 255, 0.5);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.autoplay-play-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 16px 40px rgba(124, 92, 255, 0.6);
+}
+
+.autoplay-cancel-btn {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #cfcde4;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  padding: 0.9rem 2.2rem;
+  min-height: 4.4rem;
+  font-size: 1.4rem;
+  font-weight: 500;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.autoplay-cancel-btn:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .autoplay-timer-circle {
+    transition: none;
+  }
+  .autoplay-play-btn,
+  .autoplay-cancel-btn {
+    transition: background 0.15s linear, color 0.15s linear;
+  }
+  .autoplay-play-btn:hover {
+    transform: none;
+  }
+}
+
+/* Compact Episode List Styles (Mobile Only) */
+.compact-episode-list-container {
+  padding: 1.5rem;
+  background-color: #07070f;
+  overflow-y: auto;
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.compact-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.compact-list-title {
+  color: #fff;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 2rem;
+  margin: 0;
+  font-weight: 600;
+}
+
+.compact-pagination {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.compact-episode-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.compact-episode-item {
+  display: flex;
+  gap: 1rem;
+  padding: 0.5rem;
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.compact-episode-item:hover {
+  background-color: rgba(255, 255, 255, 0.09);
+}
+
+.compact-episode-item.active {
+  background: linear-gradient(120deg, rgba(124, 92, 255, 0.42), rgba(34, 211, 238, 0.2));
+  border: 1px solid rgba(196, 181, 253, 0.5);
+  box-shadow: 0 8px 26px rgba(124, 92, 255, 0.35);
+}
+
+.compact-episode-thumb {
+  position: relative;
+  width: 8rem;
+  height: 5rem;
+  flex-shrink: 0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.compact-episode-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.now-playing-badge {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(90deg, #7c5cff, #22d3ee);
+  color: #0a0713;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+  padding: 2px 0;
+}
+
+.compact-episode-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.3rem;
+  overflow: hidden;
+}
+
+.compact-episode-number {
+  font-size: 1.15rem;
+  color: #c4b5fd;
+  font-weight: 600;
+}
+
+.compact-episode-name {
+  color: #fff;
+  font-size: 1.35rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Keep episodes available alongside the player on wide screens. */
+.player-page-container {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(27rem, 25vw, 36rem);
+  grid-template-rows: minmax(0, 1fr); /* lets the episode list scroll inside its column */
+  min-height: 100dvh;
+  height: 100dvh;
+}
+
+.player-page-container > :only-child {
+  grid-column: 1 / -1;
+}
+
+.player-page-container .player {
+  height: 100%;
+}
+
+@media (max-width: 900px) {
+  .player-page-container {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh; /* video stays put; only the episode list scrolls */
+    overflow: hidden;
+  }
+
+  .player-page-container .player-wrapper {
+    height: auto;
+    flex-shrink: 0;
+  }
+
+  .player-page-container .player {
+    min-height: 25rem;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  .compact-episode-list-container {
+    flex: 1;
+    min-height: 0;
+    overscroll-behavior: contain;
+    border-inline-start: 0;
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  }
+}
+
+/* Hide when player is in fullscreen */
+:fullscreen .compact-episode-list-container {
+  display: none !important;
+}
+
+:-webkit-full-screen .compact-episode-list-container {
+  display: none !important;
+}
+
+:-ms-fullscreen .compact-episode-list-container {
+  display: none !important;
+}

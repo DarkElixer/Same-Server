@@ -3,7 +3,11 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "start": "node --watch server.js"
+    "build": "npm ci --include=dev --prefix frontend && npm run build --prefix frontend",
+    "test": "node --test",
+    "dev": "concurrently -k -n api,web -c blue,magenta \"NODE_ENV=development node --watch server.js\" \"npm run dev --prefix frontend\"",
+    "start": "node server.js",
+    "prod": "cd frontend && npm run build"
   },
   "author": "",
   "license": "ISC",
@@ -14,10 +18,10 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "http-proxy-middleware": "^3.0.3",
-    "m3u8-parser": "^7.2.0",
     "morgan": "^1.10.0"
   },
   "devDependencies": {
+    "concurrently": "^10.0.7",
     "nodemon": "^3.1.9"
   }
 }
