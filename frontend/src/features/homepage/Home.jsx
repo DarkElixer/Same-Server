@@ -25,6 +25,11 @@ const Hero = styled.div`
   display: flex;
   align-items: flex-end;
   overflow: hidden;
+  @media (max-width: 768px) {
+    /* stop above the floating tab bar so the CTAs clear it without dead space below */
+    min-height: max(40rem, calc(100svh - 8.8rem - env(safe-area-inset-bottom, 0px)));
+  }
+
   --hero-artwork: ${({ $img }) =>
     $img
       ? `url(${$img}) center/cover no-repeat`
@@ -69,8 +74,7 @@ const HeroContent = styled.div`
   }
 
   @media (max-width: 768px) {
-    /* bottom clears the floating tab bar (8.8rem) so the CTAs stay tappable */
-    padding-block: 9rem calc(11.6rem + env(safe-area-inset-bottom, 0px));
+    padding-block: 9rem 3.2rem;
     gap: 1.2rem;
   }
 
