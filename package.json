@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "build": "cd frontend && npm install --include=dev && npm run build",
-    "postinstall": "cd frontend && npm install --include=dev && npm run build",
+    "build": "npm ci --include=dev --prefix frontend && npm run build --prefix frontend",
+    "test": "node --test",
     "dev": "concurrently -k -n api,web -c blue,magenta \"NODE_ENV=development node --watch server.js\" \"npm run dev --prefix frontend\"",
     "start": "node server.js",
     "prod": "cd frontend && npm run build"
