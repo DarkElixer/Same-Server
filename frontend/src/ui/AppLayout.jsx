@@ -1,7 +1,8 @@
-import { NavLink, Outlet, ScrollRestoration, useNavigation } from "react-router-dom";
-import styled from "styled-components";
+import { NavLink, Outlet, ScrollRestoration, useLocation, useNavigation } from "react-router-dom";
+import styled, { keyframes } from "styled-components";
 import Search from "./Search";
 import TabBar from "./TabBar";
+import useSlidingPill from "./useSlidingPill";
 
 const Header = styled.header`
   position: sticky;
@@ -40,17 +41,6 @@ const HeaderInner = styled.div`
   @supports not (backdrop-filter: blur(1px)) {
     background: rgba(18, 18, 24, 0.9);
   }
-  transition: background 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
-
-  &:hover {
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
-    border-color: rgba(255, 255, 255, 0.2);
-    box-shadow: 0 1rem 3.2rem rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
 
   @media (max-width: 768px) {
     display: flex;
@@ -82,44 +72,65 @@ const Nav = styled.nav`
   position: relative;
   display: flex;
   align-items: center;
-  gap: clamp(0.4rem, 2vw, 2.4rem);
+  gap: clamp(0.2rem, 1vw, 0.6rem);
   align-self: stretch;
-  transition: transform 220ms ease;
-
-  &:has(a:hover),
-  &:has(a:focus-visible) {
-    transform: translateY(-1px);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
 
   @media (max-width: 768px) {
     display: none;
   }
 `;
 
+/* One pill slides between items: it follows hover/focus and rests on the active route. */
+const Pill = styled.span`
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 3.6rem;
+  border-radius: ${({ theme }) => theme.radii.pill};
+  background: ${({ theme }) => theme.colors.surfaceRaised};
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(var(--x, 0), -50%);
+  width: var(--w, 0);
+
+  &[data-ready="true"] {
+    opacity: 1;
+    transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1),
+      width 380ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease-out;
+  }
+
+  &[data-hidden="true"] {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none !important;
+  }
+`;
+
 const NavItem = styled(NavLink)`
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
   display: grid;
   place-items: center;
-  padding-inline: 1.2rem;
-  border-bottom: 2px solid transparent;
+  padding: 0.9rem 1.6rem;
   font-size: 1.35rem;
   font-weight: 700;
   white-space: nowrap;
-
-  &:not(.active) {
-    color: ${({ theme }) => theme.colors.muted};
-  }
+  color: ${({ theme }) => theme.colors.muted};
+  transition: color 200ms ease-out;
 
   &:hover,
+  &:focus-visible,
   &.active {
     color: ${({ theme }) => theme.colors.text};
   }
 
-  &.active {
-    border-bottom-color: ${({ theme }) => theme.colors.accentSoft};
+  &:focus-visible {
+    outline-offset: -2px;
+    border-radius: ${({ theme }) => theme.radii.pill};
   }
 `;
 
@@ -138,6 +149,19 @@ const SkipLink = styled.a`
   }
 `;
 
+const enter = keyframes`
+  from { opacity: 0; transform: translateY(0.8rem); }
+  to { opacity: 1; transform: none; }
+`;
+
+const Page = styled.div`
+  animation: ${enter} 320ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
 const PageArea = styled.main`
   min-height: calc(100dvh - var(--app-header-height));
 
@@ -149,6 +173,8 @@ const PageArea = styled.main`
 function AppLayout() {
   const navigation = useNavigation();
   const loading = navigation.state === "loading";
+  const { pathname } = useLocation();
+  const { navRef, pillRef, pillProps, navProps } = useSlidingPill();
 
   return (
     <>
@@ -156,7 +182,8 @@ function AppLayout() {
       <Header>
         <HeaderInner>
           <Brand to="/" aria-label="Same-Server home">Same-Server</Brand>
-          <Nav aria-label="Primary navigation">
+          <Nav ref={navRef} aria-label="Primary navigation" {...navProps}>
+            <Pill ref={pillRef} {...pillProps} />
             <NavItem to="/" end>Home</NavItem>
             <NavItem to="/live/categories">Live TV</NavItem>
             <NavItem to="/vod/categories">Movies &amp; Series</NavItem>
@@ -166,7 +193,9 @@ function AppLayout() {
         </HeaderInner>
       </Header>
       <PageArea id="main-content" tabIndex={-1} aria-busy={loading}>
-        <Outlet />
+        <Page key={pathname}>
+          <Outlet />
+        </Page>
       </PageArea>
       <TabBar />
       <ScrollRestoration />

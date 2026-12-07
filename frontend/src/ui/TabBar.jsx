@@ -1,6 +1,7 @@
 import { NavLink } from "react-router-dom";
 import { PiFilmSlateFill, PiHeartFill, PiHouseFill, PiTelevisionSimpleFill } from "react-icons/pi";
 import styled from "styled-components";
+import useSlidingPill from "./useSlidingPill";
 import { glassHi } from "../styles/mixins";
 
 const Bar = styled.nav`
@@ -21,13 +22,43 @@ const Bar = styled.nav`
   }
 `;
 
+const Pill = styled.span`
+  position: absolute;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  left: 0;
+  border-radius: 1.2rem;
+  background: ${({ theme }) => theme.colors.surfaceRaised};
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(var(--x, 0));
+  width: var(--w, 0);
+
+  &[data-ready="true"] {
+    opacity: 1;
+    transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1),
+      width 380ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease-out;
+  }
+
+  &[data-hidden="true"] {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none !important;
+  }
+`;
+
 const Item = styled(NavLink)`
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   flex: 1;
-  min-height: 4.8rem;
+  min-height: 5.6rem;
   padding: 0.4rem;
   border-radius: 1.2rem;
   text-align: center;
@@ -39,10 +70,18 @@ const Item = styled(NavLink)`
     font-size: 2rem;
   }
 
+  transition: color 200ms ease-out;
+
+  svg {
+    transition: color 200ms ease-out;
+  }
+
+  &:active {
+    color: ${({ theme }) => theme.colors.text};
+  }
+
   &.active {
     color: ${({ theme }) => theme.colors.text};
-    font-weight: 700;
-    background: ${({ theme }) => theme.colors.surfaceRaised};
 
     svg {
       color: ${({ theme }) => theme.colors.accentSoft};
@@ -51,8 +90,10 @@ const Item = styled(NavLink)`
 `;
 
 function TabBar() {
+  const { navRef, pillRef, pillProps, navProps } = useSlidingPill();
   return (
-    <Bar aria-label="Primary">
+    <Bar ref={navRef} aria-label="Primary" {...navProps}>
+      <Pill ref={pillRef} {...pillProps} />
       <Item to="/" end>
         <PiHouseFill />
         Home
