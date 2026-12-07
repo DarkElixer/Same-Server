@@ -259,9 +259,8 @@ function SeriesPlayer() {
     };
   }, [isAutoPlayActive, nextEpisodeId, playerElement]);
 
-  if (isLoading) return <PlayerSkeleton />;
   const seasonUrl = `/series/${seriesName}/${seasonNo}`;
-  if (!seriesLink) return <PlaybackUnavailable title="Couldn’t open this episode" retry={refetch} backTo={seasonUrl} backLabel="Back to episodes" />;
+  if (!isLoading && !seriesLink) return <PlaybackUnavailable title="Couldn’t open this episode" retry={refetch} backTo={seasonUrl} backLabel="Back to episodes" />;
 
   // Render Overlay Content via Portal
   const renderOverlays = () => {
@@ -336,6 +335,7 @@ function SeriesPlayer() {
     <div className="player-page-container">
       <div className="player-wrapper">
         <div className="player">
+          {isLoading ? <PlayerSkeleton embedded /> : (
           <HlsPlayer
             src={`/vod/proxy/master.m3u8?url=${encodeURIComponent(seriesLink)}`}
             backTo={seasonUrl}
@@ -367,6 +367,7 @@ function SeriesPlayer() {
             onPlay={handleCancelAutoPlay}
             onReady={setPlayerElement}
           />
+          )}
         </div>
 
         {renderOverlays()}

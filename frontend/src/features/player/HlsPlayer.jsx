@@ -139,6 +139,9 @@ const ScrubTrack = styled.div`
     outline-offset: 5px;
   }
 
+  @media (max-width: 600px) {
+    margin: 1rem 0.7rem;
+  }
 `;
 
 const ScrubInput = styled.input`
@@ -187,7 +190,8 @@ const ButtonsRow = styled.div`
   color: ${({ theme }) => theme.colors.text};
 
   @media (max-width: 600px) {
-    gap: 0.2rem;
+    gap: 0;
+    flex-wrap: nowrap;
   }
 `;
 
@@ -209,8 +213,9 @@ const IconButton = styled.button`
   }
 
   @media (max-width: 600px) {
-    font-size: 1.9rem;
-
+    font-size: 1.8rem;
+    min-width: 3.4rem;
+    min-height: 3.4rem;
   }
 `;
 
@@ -219,6 +224,11 @@ const TimeText = styled.span`
   font-variant-numeric: tabular-nums;
   color: rgba(255, 255, 255, 0.85);
   white-space: nowrap;
+
+  @media (max-width: 600px) {
+    font-size: 1.1rem;
+    margin-left: 0.4rem;
+  }
 `;
 
 const Spacer = styled.div`
@@ -255,7 +265,8 @@ const BoostButton = styled(IconButton)`
   }
 
   @media (max-width: 600px) {
-    font-size: 1.15rem;
+    font-size: 1.1rem;
+    min-width: 0;
   }
 `;
 
@@ -334,6 +345,11 @@ const TitleGroup = styled.div`
   min-width: 0;
   padding: 0.3rem 1.2rem 0.3rem 0.3rem;
   border-radius: ${({ theme }) => theme.radii.pill};
+
+  @media (max-width: 600px) {
+    gap: 0.8rem;
+    padding-right: 0.9rem;
+  }
 `;
 
 const BackButton = styled.button`
@@ -356,7 +372,8 @@ const BackButton = styled.button`
   }
 
   @media (max-width: 600px) {
-
+    width: 3.4rem;
+    height: 3.4rem;
     font-size: 1.5rem;
   }
 `;
@@ -542,6 +559,7 @@ function HlsPlayer(
   const hlsRef = useRef(null);
   const lastReportRef = useRef(0);
   const hideTimerRef = useRef(null);
+  const barPressRef = useRef(false);
 
   const [levels, setLevels] = useState([]);
   const [currentLevel, setCurrentLevel] = useState(-1);
@@ -862,6 +880,18 @@ function HlsPlayer(
     }
   }
 
+  // A drag that starts on the seek bar but ends outside it clicks the overlay; that must not toggle play.
+  function handleBarPointerDown() {
+    barPressRef.current = true;
+    window.addEventListener("pointerup", () => setTimeout(() => (barPressRef.current = false), 0), { once: true });
+  }
+
+  function handleOverlayClick() {
+    if (barPressRef.current) return;
+    if (boostOpen) setBoostOpen(false);
+    else togglePlay();
+  }
+
   function handleBack() {
     if (window.history.state?.idx > 0) navigate(-1);
     else navigate(backTo, { replace: true });
@@ -935,8 +965,9 @@ function HlsPlayer(
           </TitleGroup>
           {topBarAction}
         </TopOverlay>
-        <ControlsOverlay $visible={showControls || boostOpen} onClick={boostOpen ? () => setBoostOpen(false) : togglePlay}>
+        <ControlsOverlay $visible={showControls || boostOpen} onClick={handleOverlayClick}>
           <Bar
+            onPointerDown={handleBarPointerDown}
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(event) => {
               if (event.key === "Escape" && boostOpen) {

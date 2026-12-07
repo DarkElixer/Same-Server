@@ -291,6 +291,7 @@
 .player-page-container {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(27rem, 25vw, 36rem);
+  grid-template-rows: minmax(0, 1fr); /* lets the episode list scroll inside its column */
   min-height: 100dvh;
   height: 100dvh;
 }
@@ -307,11 +308,13 @@
   .player-page-container {
     display: flex;
     flex-direction: column;
-    height: auto;
+    height: 100dvh; /* video stays put; only the episode list scrolls */
+    overflow: hidden;
   }
 
   .player-page-container .player-wrapper {
     height: auto;
+    flex-shrink: 0;
   }
 
   .player-page-container .player {
@@ -321,6 +324,9 @@
   }
 
   .compact-episode-list-container {
+    flex: 1;
+    min-height: 0;
+    overscroll-behavior: contain;
     border-inline-start: 0;
     padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
   }
