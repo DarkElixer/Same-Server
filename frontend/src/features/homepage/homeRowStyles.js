@@ -42,7 +42,10 @@ export const Row = styled.div`
   display: flex;
   gap: 1.8rem;
   overflow-x: auto;
-  padding: 0.35rem 0.35rem 1.8rem;
+  /* overflow-x:auto makes overflow-y auto too; clip it and leave headroom for the hover lift (8px) */
+  overflow-y: hidden;
+  padding: 1.2rem 0.35rem 1.8rem;
+  margin-top: -0.85rem;
   scroll-snap-type: x proximity;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.24) transparent;

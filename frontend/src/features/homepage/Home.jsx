@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { PiHeart, PiHeartFill, PiPlayFill, PiTelevisionSimple } from "react-icons/pi";
 import styled from "styled-components";
-import { getAllCategories, getAllCategoriesChannel } from "../../services/apiIptv";
+import { getAllCategories, getAllCategoriesChannel, getProfile } from "../../services/apiIptv";
 import { replaceSpecialChars } from "../../util/helper";
 import { portal } from "../../constants/servicesConstants";
 import { isFavorite, toggleFavorite } from "../../util/favorites";
@@ -20,7 +20,8 @@ const HINDI_CATEGORY_PATTERN = /hindi/i;
 const Hero = styled.div`
   position: relative;
   margin-top: calc(-1 * (var(--app-header-height) + env(safe-area-inset-top, 0px)));
-  min-height: clamp(46rem, 67vh, 68rem);
+  min-height: max(46rem, 100vh);
+  min-height: max(46rem, 100svh);
   display: flex;
   align-items: flex-end;
   overflow: hidden;
@@ -29,9 +30,7 @@ const Hero = styled.div`
       ? `url(${$img}) center/cover no-repeat`
       : "radial-gradient(ellipse at 72% 28%, #3a1d22, transparent 58%), #111"};
 
-  @media (max-width: 768px) {
-    min-height: 48rem;
-  }
+
 `;
 
 const HeroScrim = styled.div`
@@ -70,7 +69,8 @@ const HeroContent = styled.div`
   }
 
   @media (max-width: 768px) {
-    padding-block: 9rem 4.8rem;
+    /* bottom clears the floating tab bar (8.8rem) so the CTAs stay tappable */
+    padding-block: 9rem calc(11.6rem + env(safe-area-inset-bottom, 0px));
     gap: 1.2rem;
   }
 
@@ -92,6 +92,23 @@ const HeroMeta = styled.p`
   font-size: 1.3rem;
   font-weight: 600;
 `;
+
+const ExpiryTag = styled.span`
+  ${pill}
+  padding: 0.5rem 1.2rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: ${({ $soon }) => ($soon ? "#fca5a5" : "rgba(255, 255, 255, 0.85)")};
+`;
+
+function Expiry() {
+  const { data } = useQuery({ queryKey: ["profile"], queryFn: getProfile, staleTime: 60 * 60 * 1000 });
+  const date = data?.expiry ? new Date(data.expiry) : null;
+  if (!date || isNaN(date)) return null; // portal may send free text like "Unlimited"
+  const days = Math.ceil((date - Date.now()) / 86400000);
+  const label = days < 0 ? "Expired" : `Expires ${date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
+  return <ExpiryTag $soon={days <= 7}>{label}</ExpiryTag>;
+}
 
 const Headline = styled.h1`
   max-width: 68rem;
@@ -151,6 +168,7 @@ function HeroSection({ item }) {
       <Hero>
         <HeroScrim />
         <HeroContent>
+          <Expiry />
           <HeroEyebrow>Same-Server picks</HeroEyebrow>
           <Headline>Find something to watch</Headline>
           <HeroDescription>Settle in for your next movie, series, or live moment.</HeroDescription>
@@ -171,6 +189,7 @@ function HeroSection({ item }) {
     <Hero $img={item.poster}>
       <HeroScrim />
       <HeroContent>
+        <Expiry />
         <HeroEyebrow>Featured tonight</HeroEyebrow>
         <Headline>{item.title}</Headline>
         <HeroMeta>{item.type === "series" ? "Series" : "Movie"} · Newly added</HeroMeta>

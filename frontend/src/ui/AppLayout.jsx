@@ -6,20 +6,30 @@ import TabBar from "./TabBar";
 const Header = styled.header`
   position: sticky;
   top: 0;
+  display: flow-root; /* keeps the pill's top margin inside the header instead of collapsing out above it */
   padding-top: env(safe-area-inset-top, 0px);
   z-index: 1500;
   background: linear-gradient(to bottom, rgba(0, 0, 0, 0.45), transparent);
 `;
 
 const HeaderInner = styled.div`
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  min-height: calc(var(--app-header-height) - 1.2rem);
-  max-width: var(--page-max);
-  margin: 0.6rem auto;
-  padding: 0.4rem var(--page-px);
-  gap: 1.6rem;
+  min-height: calc(var(--app-header-height) - 0.6rem);
+  max-width: calc(var(--page-max) - 2 * var(--page-px));
+  margin: 0.6rem var(--page-px) 0;
+  padding: 0.6rem 2rem;
+  gap: 2.4rem;
+
+  > :last-child {
+    justify-self: end;
+  }
+
+  @media (min-width: 1700px) {
+    margin-inline: auto;
+  }
+
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 1.6rem;
@@ -43,8 +53,10 @@ const HeaderInner = styled.div`
   }
 
   @media (max-width: 768px) {
-    margin-block: 0.4rem;
-    padding-inline: 1.2rem;
+    display: flex;
+    justify-content: space-between;
+    margin: 0.8rem 1.2rem 0;
+    padding: 0.4rem 1.2rem;
     border-radius: 1.2rem;
   }
 `;
@@ -72,40 +84,7 @@ const Nav = styled.nav`
   align-items: center;
   gap: clamp(0.4rem, 2vw, 2.4rem);
   align-self: stretch;
-  isolation: isolate;
-  overflow: hidden;
   transition: transform 220ms ease;
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: auto 0 0;
-    height: 2px;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      ${({ theme }) => theme.colors.accentSoft},
-      ${({ theme }) => theme.colors.accent2},
-      transparent
-    );
-    background-size: 220% 100%;
-    opacity: 0.45;
-    pointer-events: none;
-    animation: navRailSweep 4.8s ease-in-out infinite;
-  }
-
-  @keyframes navRailSweep {
-    0%,
-    100% {
-      background-position: 100% 0;
-      opacity: 0.2;
-    }
-
-    50% {
-      background-position: 0 0;
-      opacity: 0.65;
-    }
-  }
 
   &:has(a:hover),
   &:has(a:focus-visible) {
@@ -114,11 +93,6 @@ const Nav = styled.nav`
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
-
-    &::before {
-      animation: none;
-      opacity: 0.35;
-    }
   }
 
   @media (max-width: 768px) {
@@ -129,7 +103,7 @@ const Nav = styled.nav`
 const NavItem = styled(NavLink)`
   display: grid;
   place-items: center;
-  padding-inline: 0.6rem;
+  padding-inline: 1.2rem;
   border-bottom: 2px solid transparent;
   font-size: 1.35rem;
   font-weight: 700;

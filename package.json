@@ -5,7 +5,7 @@
   "scripts": {
     "build": "cd frontend && npm install --include=dev && npm run build",
     "postinstall": "cd frontend && npm install --include=dev && npm run build",
-    "dev": "cd frontend && npm run build && cd .. && node --watch server.js",
+    "dev": "concurrently -k -n api,web -c blue,magenta \"NODE_ENV=development node --watch server.js\" \"npm run dev --prefix frontend\"",
     "start": "node server.js",
     "prod": "cd frontend && npm run build"
   },
@@ -21,6 +21,7 @@
     "morgan": "^1.10.0"
   },
   "devDependencies": {
+    "concurrently": "^10.0.7",
     "nodemon": "^3.1.9"
   }
 }

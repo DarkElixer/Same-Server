@@ -11,6 +11,8 @@ import FavoriteButton from "../../ui/FavoriteButton";
 import { Row, RowHeader, Wrapper } from "./homeRowStyles";
 
 const TRENDING_LIMIT = 10;
+// Trailers and cam rips are not watchable titles; keep them out of the ranking.
+const EXCLUDED_CATEGORY = /upcoming|cam|rhymes|music|religious/i;
 
 const TrendingWrapper = styled(Wrapper)`
   margin-top: 3.6rem;
@@ -102,7 +104,7 @@ const Title = styled.p`
 `;
 
 function popularityScore(item) {
-  return Number(item.rating ?? item.rate ?? item.views ?? item.view_count ?? 0) || 0;
+  return Number(item.count ?? 0) || 0;
 }
 
 function toCatalogItem(item) {
@@ -121,7 +123,8 @@ function toCatalogItem(item) {
   };
 }
 
-function TrendingHindi({ categories }) {
+function TrendingHindi({ categories: allCategories }) {
+  const categories = allCategories.filter((category) => !EXCLUDED_CATEGORY.test(category.title));
   const queries = useQueries({
     queries: categories.map((category) => ({
       queryKey: ["vodRow", category.id],

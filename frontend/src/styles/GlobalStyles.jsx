@@ -51,7 +51,7 @@ a {
     max-width: var(--page-max);
     width: 100%;
     margin-inline: auto;
-    padding: clamp(2.4rem, 5vw, 5.6rem) var(--page-px) 0;
+    padding: clamp(1.2rem, 2.5vw, 2.8rem) var(--page-px) 0;
     display: flex;
     flex-direction: column;
     gap: 1.2rem;
