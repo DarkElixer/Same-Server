@@ -1,11 +1,6 @@
 const { getToken, portalFetch } = require("../services/portalSession");
-
-function statusFor(err) {
-  if (err.code === "CIRCUIT_OPEN") return 503;
-  if (err.code === "AUTH_FAILED") return 502;
-  if (err.code === "ECONNABORTED" || err.code === "ETIMEDOUT" || err.code === "ENOTFOUND" || err.code === "ECONNREFUSED") return 504;
-  return err.response?.status || 502;
-}
+const { sendError } = require("./http");
+const { portalUrl } = require("../services/portalUrl");
 
 exports.performHandshake = async (req, res, next) => {
   console.log(`[authController] Warming server session...`);
@@ -16,10 +11,7 @@ exports.performHandshake = async (req, res, next) => {
     });
   } catch (err) {
     console.error(`[authController] Session warm error:`, err.message, err.code || "");
-    res.status(statusFor(err)).json({
-      status: "fail",
-      message: err.message,
-    });
+    sendError(res, err);
   }
 };
 
@@ -39,7 +31,7 @@ exports.getProfileDetails = async (req, res, next) => {
     let expiry = profile?.js?.end_date || profile?.js?.expire_billing_date;
     if (!expiry) {
       try {
-        const info = await portalFetch(`http://${portal}/stalker_portal/server/load.php?type=account_info&action=get_main_info&JsHttpRequest=1-xml`);
+        const info = await portalFetch(portalUrl({ type: "account_info", action: "get_main_info" }));
         expiry = info?.js?.end_date || info?.js?.expire_billing_date;
       } catch (err) {
         console.warn(`[authController] Expiry lookup failed:`, err.message);
@@ -51,9 +43,6 @@ exports.getProfileDetails = async (req, res, next) => {
     });
   } catch (err) {
     console.error(`[authController] Profile details error:`, err.message, err.code || "");
-    res.status(statusFor(err)).json({
-      status: "fail",
-      message: err.message,
-    });
+    sendError(res, err);
   }
 };

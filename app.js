@@ -8,13 +8,17 @@ const vodRouter = require("./router/vodRoutes");
 const authController = require("./controllers/authController");
 const app = express();
 const isDev = process.env.NODE_ENV === "development";
-app.set("trust proxy", true);
-app.use(morgan("dev"));
+// Hops of reverse proxy in front of the app (Railway = 1). Set TRUST_PROXY_HOPS=0 when not behind one.
+app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS ?? 1));
+// Path only: query strings carry upstream media URLs and search terms.
+morgan.token("path", (req) => req.originalUrl.split("?")[0]);
+app.use(morgan(":method :path :status :response-time ms"));
 app.use(express.json());
 
 app.use(
   cors({
-    origin: "*",
+    // Comma-separated CORS_ORIGINS restricts browsers to those origins; unset keeps "*".
+    origin: process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(",").map((o) => o.trim()) : "*",
   })
 );
 
