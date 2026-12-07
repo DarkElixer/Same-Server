@@ -54,3 +54,6 @@ SKILL.md
 .switchboard/*.db-wal
 # <<< Switchboard managed exclusions <<<
 .env
+
+# local secrets
+dotenv.config

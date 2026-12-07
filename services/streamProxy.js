@@ -1,26 +1,62 @@
 const axios = require("axios");
+const dns = require("dns");
 const net = require("net");
 const { URL } = require("url");
 const { headers: defaultHeaders } = require("../constants/data");
 const { httpAgent, httpsAgent } = require("./portalClient");
 
-function isPrivateHost(hostname) {
-  if (!hostname) return true;
-  if (hostname === "localhost" || hostname === "127.0.0.1") return true;
-  const ip = net.isIP(hostname);
-  if (ip === 4) {
-    const parts = hostname.split(".").map(Number);
-    if (parts[0] === 127) return true; // 127.0.0.0/8
-    if (parts[0] === 10) return true; // 10.0.0.0/8
-    if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true; // 172.16.0.0/12
-    if (parts[0] === 192 && parts[1] === 168) return true; // 192.168.0.0/16
-    if (parts[0] === 169 && parts[1] === 254) return true; // 169.254.0.0/16
-    if (parts[0] === 0) return true;
-  } else if (ip === 6) {
-    if (hostname === "::1" || hostname === "0:0:0:0:0:0:0:1") return true;
-    if (hostname.toLowerCase().startsWith("fe80:")) return true;
+function isPrivateIp(ip) {
+  const v = net.isIP(ip);
+  if (v === 4) {
+    const [a, b] = ip.split(".").map(Number);
+    return (
+      a === 0 || a === 10 || a === 127 ||
+      (a === 100 && b >= 64 && b <= 127) || // CGNAT
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168)
+    );
+  }
+  if (v === 6) {
+    const l = ip.toLowerCase();
+    const mapped = l.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+    if (mapped) return isPrivateIp(mapped[1]);
+    const hex = l.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/); // URL parser's normalized form
+    if (hex) {
+      const n = (parseInt(hex[1], 16) << 16) | parseInt(hex[2], 16);
+      return isPrivateIp([n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255].join("."));
+    }
+    return l === "::" || l === "::1" || /^f[cd]/.test(l) || /^fe[89ab]/.test(l);
   }
   return false;
+}
+
+function isPrivateHost(hostname) {
+  if (!hostname || hostname === "localhost") return true;
+  return isPrivateIp(hostname.replace(/^\[|\]$/g, ""));
+}
+
+// Optional comma-separated suffix allowlist, e.g. "cdn.example.com,example.net".
+function isAllowedHost(hostname) {
+  const list = (process.env.PROXY_ALLOWED_HOSTS || "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+  if (!list.length || isPortalHost(hostname)) return true;
+  const h = hostname.toLowerCase();
+  return list.some((a) => h === a || h.endsWith(`.${a}`));
+}
+
+// Re-checks the resolved address at connect time, so a public-looking name that
+// resolves to a private IP (or a redirect to one) is refused.
+function safeLookup(hostname, options, cb) {
+  dns.lookup(hostname, options, (err, address, family) => {
+    if (err) return cb(err);
+    const list = Array.isArray(address) ? address : [{ address, family }];
+    if (list.some((a) => isPrivateIp(a.address))) return cb(new Error("Blocked private address"));
+    cb(null, address, family);
+  });
+}
+
+function validateUrl(u) {
+  return (u.protocol === "http:" || u.protocol === "https:") && !isPrivateHost(u.hostname) && isAllowedHost(u.hostname);
 }
 
 function parseProxyUrl(raw) {
@@ -31,17 +67,45 @@ function parseProxyUrl(raw) {
   } catch {
     return null;
   }
-  if (u.protocol !== "http:" && u.protocol !== "https:") return null;
-  if (isPrivateHost(u.hostname)) return null;
-  return u.href;
+  return validateUrl(u) ? u.href : null;
 }
 
-function getCleanProxyHeaders(req) {
-  const clean = { ...defaultHeaders };
+// The portal device cookie must only ever reach the portal itself.
+function isPortalHost(hostname) {
+  try {
+    return new URL(`http://${process.env.portal}`).hostname === hostname;
+  } catch {
+    return false;
+  }
+}
+
+function getCleanProxyHeaders(req, targetUrl) {
+  const clean = {};
+  if (isPortalHost(new URL(targetUrl).hostname)) Object.assign(clean, defaultHeaders);
   if (req.headers["range"]) clean["range"] = req.headers["range"];
   if (req.headers["accept"]) clean["accept"] = req.headers["accept"];
   if (req.headers["user-agent"]) clean["user-agent"] = req.headers["user-agent"];
   return clean;
+}
+
+// Shared axios options: guarded DNS, bounded redirects that are re-validated and
+// lose the cookie if they leave the portal host.
+function upstreamOptions(req, url, extra) {
+  return {
+    headers: getCleanProxyHeaders(req, url),
+    httpAgent,
+    httpsAgent,
+    lookup: safeLookup,
+    maxRedirects: 3,
+    timeout: 15000,
+    beforeRedirect: (opts) => {
+      if (!validateUrl(new URL(opts.href || `${opts.protocol}//${opts.hostname}${opts.path}`))) {
+        throw new Error("Blocked redirect target");
+      }
+      if (!isPortalHost(opts.hostname) && opts.headers) delete opts.headers.Cookie;
+    },
+    ...extra,
+  };
 }
 
 const ALLOWED_HEADERS = [
@@ -60,12 +124,7 @@ async function proxySegment(req, res, { isLive = false } = {}) {
   }
 
   try {
-    const response = await axios.get(segmentUrl, {
-      headers: getCleanProxyHeaders(req),
-      responseType: "stream",
-      httpAgent,
-      httpsAgent,
-    });
+    const response = await axios.get(segmentUrl, upstreamOptions(req, segmentUrl, { responseType: "stream" }));
 
     res.status(response.status);
 
@@ -121,12 +180,7 @@ async function proxyManifest(req, res, { proxyEndpoint, isTrack = false, replace
       fetchUrl = originalUrl.replace(/index.m3u8|video.m3u8/g, "tracks-v1a1/mono.m3u8");
     }
 
-    const response = await axios.get(fetchUrl, {
-      headers: getCleanProxyHeaders(req),
-      responseType: "text",
-      httpAgent,
-      httpsAgent,
-    });
+    const response = await axios.get(fetchUrl, upstreamOptions(req, fetchUrl, { responseType: "text" }));
 
     const m3u8Content = response.data;
     const rewrittenManifest = m3u8Content
@@ -170,6 +224,8 @@ async function proxyManifest(req, res, { proxyEndpoint, isTrack = false, replace
 
 module.exports = {
   parseProxyUrl,
+  isPrivateIp,
+  getCleanProxyHeaders,
   proxySegment,
   proxyManifest,
 };
