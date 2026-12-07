@@ -1,5 +1,5 @@
 const { headers: baseHeaders } = require("../constants/data");
-const { portalRequest, isAuthFailure } = require("./portalClient");
+const { portalRequest, isAuthFailure, getCached } = require("./portalClient");
 
 let session = null; // { token, expiresAt }
 let refreshing = null; // Promise<string> | null
@@ -82,32 +82,45 @@ async function getToken(nowFn = Date.now) {
   return refreshing;
 }
 
-function invalidate() {
+// Only drops the session if it is still the one that failed, so a late failure
+// from an old token cannot kill a newer, healthy session.
+function invalidate(failedToken) {
+  if (failedToken && session?.token !== failedToken) return;
   session = null; // lastToken is kept on purpose — see its declaration
 }
 
-async function portalFetch(url, opts = {}) {
-  const token = await getToken();
-  const reqHeaders = {
-    ...baseHeaders,
-    ...(opts.headers || {}),
-    Authorization: `Bearer ${token}`,
-  };
+// HTTP 401/403 from the portal is the same condition as a body-level auth failure.
+async function requestAs(url, opts, token) {
+  try {
+    return await portalRequest(url, {
+      ...opts,
+      headers: { ...baseHeaders, ...(opts.headers || {}), Authorization: `Bearer ${token}` },
+    });
+  } catch (err) {
+    const status = err.response?.status;
+    if (status === 401 || status === 403) return "Authorization failed.";
+    throw err;
+  }
+}
 
-  const data = await portalRequest(url, { ...opts, headers: reqHeaders });
+async function portalFetch(url, opts = {}) {
+  // Metadata is not per-token, so a valid cache hit must not depend on portal session health.
+  if (opts.cacheKey) {
+    const hit = getCached(opts.cacheKey);
+    if (hit !== undefined) return hit;
+  }
+
+  const token = await getToken();
+  const data = await requestAs(url, opts, token);
 
   if (isAuthFailure(data)) {
     console.warn(`[portalFetch] Auth failure detected for URL action. Invalidating session and retrying once...`);
-    invalidate();
+    invalidate(token);
     const newToken = await getToken();
-    const retryHeaders = {
-      ...baseHeaders,
-      ...(opts.headers || {}),
-      Authorization: `Bearer ${newToken}`,
-    };
-    const retryData = await portalRequest(url, { ...opts, headers: retryHeaders });
+    const retryData = await requestAs(url, opts, newToken);
 
     if (isAuthFailure(retryData)) {
+      invalidate(newToken);
       const err = new Error("Authorization failed.");
       err.code = "AUTH_FAILED";
       throw err;

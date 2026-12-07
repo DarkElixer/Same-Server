@@ -7,11 +7,11 @@ let behavior = () => Promise.resolve({ data: { js: { token: "default-token" } } 
 const originalLoad = Module._load;
 Module._load = function (request, parent, isMain) {
   if (request === "axios") {
-    return (config) => {
+    return (config, opts) => {
       const url = typeof config === "string" ? config : config.url;
       const headers = config.headers || {};
       axiosCalls.push({ url, headers, config });
-      return behavior(config);
+      return behavior(config, opts);
     };
   }
   return originalLoad(request, parent, isMain);
@@ -183,6 +183,38 @@ async function runTests() {
   );
   const handshakeCalls = axiosCalls.filter((c) => c.url.includes("action=handshake"));
   assert.strictEqual(handshakeCalls.length, 1, "empty response must not trigger a re-handshake");
+
+  // Test: cached metadata is served even when the portal session cannot be refreshed
+  _reset();
+  behavior = () => Promise.resolve({ data: { js: { token: "t", data: [1] } } });
+  const catUrl = "http://x/stalker_portal/server/load.php?type=vod&action=get_categories";
+  await portalFetch(catUrl, { cacheKey: "outage:k", ttl: 60000 });
+  _reset();
+  axiosCalls = [];
+  behavior = () => Promise.reject(new Error("portal down"));
+  const cachedData = await portalFetch(catUrl, { cacheKey: "outage:k", ttl: 60000 });
+  assert.deepStrictEqual(cachedData.js.data, [1]);
+  assert.strictEqual(axiosCalls.length, 0, "cache hit must not touch the portal");
+
+  // Test: HTTP 401 recovers like a body-level auth failure
+  _reset();
+  let n401 = 0;
+  behavior = (cfg, opts) => {
+    const url = typeof cfg === "string" ? cfg : cfg.url;
+    if (url.includes("action=handshake")) return Promise.resolve({ data: { js: { token: `t${++n401}` } } });
+    if (url.includes("action=get_profile")) return Promise.resolve({ data: { js: { ok: 1 } } });
+    const bearer = opts.headers.Authorization;
+    if (bearer === "Bearer t1") return Promise.reject(Object.assign(new Error("401"), { response: { status: 401 } }));
+    return Promise.resolve({ data: { js: { fine: true } } });
+  };
+  const recovered = await portalFetch("http://x/stalker_portal/server/load.php?type=vod&action=other");
+  assert.strictEqual(recovered.js.fine, true);
+
+  // Test: a late failure from an old token does not invalidate a newer session
+  _reset();
+  _setSession({ token: "new", expiresAt: Date.now() + 60000 });
+  invalidate("old");
+  assert.strictEqual((await getToken()), "new");
 
   console.log("portalSession self-check: all assertions passed");
 }

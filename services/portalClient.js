@@ -147,8 +147,14 @@ async function portalRequest(url, { headers, cacheKey, ttl, shouldCache, timeout
   return exec;
 }
 
+function getCached(cacheKey) {
+  const hit = cache.get(cacheKey);
+  return hit && hit.expires > Date.now() ? hit.data : undefined;
+}
+
 module.exports = {
   portalRequest,
+  getCached,
   requestWithBackoff,
   isBreakerOpen,
   isAuthFailure,

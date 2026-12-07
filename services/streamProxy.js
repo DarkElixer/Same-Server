@@ -123,8 +123,11 @@ async function proxySegment(req, res, { isLive = false } = {}) {
     return res.status(400).send("Invalid or blocked segment URL");
   }
 
+  const ac = new AbortController();
+  res.on("close", () => ac.abort());
+
   try {
-    const response = await axios.get(segmentUrl, upstreamOptions(req, segmentUrl, { responseType: "stream" }));
+    const response = await axios.get(segmentUrl, upstreamOptions(req, segmentUrl, { responseType: "stream", signal: ac.signal }));
 
     res.status(response.status);
 
@@ -137,7 +140,8 @@ async function proxySegment(req, res, { isLive = false } = {}) {
     if (isLive) {
       res.setHeader("Cache-Control", "no-store");
     } else {
-      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      // No verified stable identity for the URL, so no public/immutable caching.
+      res.setHeader("Cache-Control", "private, max-age=3600");
     }
 
     req.on("close", () => {
@@ -157,6 +161,7 @@ async function proxySegment(req, res, { isLive = false } = {}) {
 
     response.data.pipe(res);
   } catch (error) {
+    if (axios.isCancel(error)) return;
     console.error("[streamProxy] Segment fetch error:", error.message);
     if (!res.headersSent) {
       res.status(500).send("Segment proxy error");
@@ -166,13 +171,35 @@ async function proxySegment(req, res, { isLive = false } = {}) {
   }
 }
 
+const MAX_MANIFEST_BYTES = 2 * 1024 * 1024;
+
+// Rewrites every playlist reference (URI lines and URI="..." tag attributes) to
+// go through the proxy, resolved against the playlist's effective URL.
+function rewritePlaylist(text, baseUrl, { playlistEndpoint, mediaEndpoint }) {
+  const proxied = (ref) => {
+    const abs = new URL(ref, baseUrl).href;
+    const isPlaylist = new URL(abs).pathname.endsWith(".m3u8");
+    return `${isPlaylist ? playlistEndpoint : mediaEndpoint}?url=${encodeURIComponent(abs)}`;
+  };
+  return text
+    .split("\n")
+    .map((line) => {
+      const t = line.trim();
+      if (t === "") return line;
+      if (t.startsWith("#")) return line.replace(/URI="([^"]*)"/g, (m, ref) => (ref ? `URI="${proxied(ref)}"` : m));
+      return proxied(t);
+    })
+    .join("\n");
+}
+
 async function proxyManifest(req, res, { proxyEndpoint, isTrack = false, replaceTrack = false } = {}) {
   const originalUrl = parseProxyUrl(req.query.url);
   if (!originalUrl) {
     return res.status(400).send("Invalid or blocked manifest URL");
   }
 
-  const baseUrl = originalUrl.substring(0, originalUrl.lastIndexOf("/") + 1);
+  const ac = new AbortController();
+  res.on("close", () => ac.abort());
 
   try {
     let fetchUrl = originalUrl;
@@ -180,39 +207,27 @@ async function proxyManifest(req, res, { proxyEndpoint, isTrack = false, replace
       fetchUrl = originalUrl.replace(/index.m3u8|video.m3u8/g, "tracks-v1a1/mono.m3u8");
     }
 
-    const response = await axios.get(fetchUrl, upstreamOptions(req, fetchUrl, { responseType: "text" }));
-
-    const m3u8Content = response.data;
-    const rewrittenManifest = m3u8Content
-      .split("\n")
-      .map((line) => {
-        if (line.startsWith("#") || line.trim() === "") return line;
-
-        const cleanLine = line.split("?")[0];
-        const isM3u8 = cleanLine.endsWith(".m3u8");
-        const isTs = cleanLine.endsWith(".ts");
-
-        if (isM3u8 || isTs) {
-          const absoluteUrl = line.startsWith("http") ? line : new URL(line, baseUrl).href;
-          let targetProxy = proxyEndpoint;
-
-          if (isTrack && isM3u8) {
-            targetProxy = "/live/proxy/track.m3u8";
-          } else if (isTrack && isTs) {
-            targetProxy = "/live/proxy/segment";
-          }
-
-          return `${targetProxy}?url=${encodeURIComponent(absoluteUrl)}`;
-        }
-
-        return line;
+    const response = await axios.get(
+      fetchUrl,
+      upstreamOptions(req, fetchUrl, {
+        responseType: "text",
+        signal: ac.signal,
+        maxContentLength: MAX_MANIFEST_BYTES,
+        maxBodyLength: MAX_MANIFEST_BYTES,
       })
-      .join("\n");
+    );
+
+    const effectiveUrl = response.request?.res?.responseUrl || fetchUrl;
+    const rewrittenManifest = rewritePlaylist(response.data, effectiveUrl, {
+      playlistEndpoint: isTrack ? "/live/proxy/track.m3u8" : proxyEndpoint,
+      mediaEndpoint: isTrack ? "/live/proxy/segment" : proxyEndpoint,
+    });
 
     res.setHeader("Content-Type", "application/vnd.apple.mpegurl");
     res.setHeader("Cache-Control", "no-store");
     res.send(rewrittenManifest);
   } catch (error) {
+    if (axios.isCancel(error)) return;
     console.error("[streamProxy] Manifest proxy error:", error.message);
     if (!res.headersSent) {
       res.status(500).send("Manifest proxy error");
@@ -226,6 +241,7 @@ module.exports = {
   parseProxyUrl,
   isPrivateIp,
   getCleanProxyHeaders,
+  rewritePlaylist,
   proxySegment,
   proxyManifest,
 };
