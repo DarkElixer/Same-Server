@@ -14,29 +14,28 @@
 }
 
 /* Auto Play Overlay Styles */
+/* Sits over the last seconds of the video without hiding it. */
 .autoplay-overlay {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(12, 10, 9, 0.85);
+  inset: 0;
   display: flex;
-  justify-content: center;
-  align-items: center;
+  justify-content: flex-end;
+  align-items: flex-end;
+  padding: clamp(1.2rem, 3vw, 3.2rem);
+  padding-bottom: 12rem;
+  pointer-events: none;
   z-index: 2000;
-  flex-direction: column;
 }
 
 .autoplay-content {
-  background: linear-gradient(150deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.045));
-  backdrop-filter: blur(26px) saturate(140%);
-  -webkit-backdrop-filter: blur(26px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  border-radius: 20px;
+  pointer-events: auto;
+  background: rgba(28, 25, 23, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid #363230;
+  border-radius: 6px;
   padding: clamp(1.2rem, 4vw, 3.2rem);
-  width: min(100% - 2rem, 42rem);
+  width: min(100% - 2rem, 28rem);
   max-height: calc(100% - 1.6rem);
   overflow: auto;
   display: flex;
@@ -48,16 +47,17 @@
 
 @supports not (backdrop-filter: blur(1px)) {
   .autoplay-content {
-    background: rgba(24, 24, 38, 0.94);
+    background: #1c1917;
   }
 }
 
 .autoplay-header {
-  font-family: "Inter", sans-serif;
-  font-size: 1.2rem;
-  color: #9b99b5;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #a6a09b;
   text-transform: uppercase;
-  letter-spacing: 2px;
+  letter-spacing: 0.08em;
 }
 
 .autoplay-title {
@@ -95,12 +95,12 @@
 }
 
 .autoplay-timer-circle-bg {
-  stroke: rgba(255, 255, 255, 0.2);
+  stroke: #363230;
 }
 
 .autoplay-timer-circle {
-  stroke: #7c5cff;
-  stroke-linecap: round;
+  stroke: #50c47c;
+  stroke-linecap: butt;
   transition: stroke-dashoffset 1s linear;
 }
 
@@ -131,7 +131,7 @@
 }
 
 .autoplay-play-btn {
-  background: linear-gradient(120deg, #c4b5fd, #7c5cff 45%, #22d3ee);
+  background: #50c47c;
   color: #0c0a09;
   border: none;
   padding: 0.9rem 2.2rem;
@@ -145,14 +145,15 @@
 }
 
 .autoplay-play-btn:hover {
+  background: #5fca78;
   transform: translateY(-1px);
   box-shadow: none;
 }
 
 .autoplay-cancel-btn {
-  background-color: rgba(255, 255, 255, 0.06);
-  color: #cfcde4;
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background-color: transparent;
+  color: #a6a09b;
+  border: 1px solid #44403b;
   padding: 0.9rem 2.2rem;
   min-height: 4.4rem;
   font-size: 1.4rem;
@@ -163,8 +164,8 @@
 }
 
 .autoplay-cancel-btn:hover {
-  background-color: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  background-color: #292524;
+  color: #f5f5f4;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -183,7 +184,7 @@
 /* Compact Episode List Styles (Mobile Only) */
 .compact-episode-list-container {
   padding: 1.5rem;
-  background-color: #07070f;
+  background-color: #1c1917;
   overflow-y: auto;
   border-inline-start: 1px solid rgba(255, 255, 255, 0.1);
 }
@@ -256,7 +257,7 @@
   bottom: 0;
   left: 0;
   right: 0;
-  background: linear-gradient(90deg, #7c5cff, #22d3ee);
+  background: #50c47c;
   color: #0c0a09;
   font-size: 1rem;
   font-weight: 700;
@@ -274,7 +275,7 @@
 
 .compact-episode-number {
   font-size: 1.15rem;
-  color: #c4b5fd;
+  color: #95e0b1;
   font-weight: 600;
 }
 

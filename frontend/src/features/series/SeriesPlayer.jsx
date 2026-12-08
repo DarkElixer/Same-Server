@@ -3,7 +3,7 @@ import { preLen } from "../../util/helper";
 import { getSeriesLiveLink, getSeriesOrMovie } from "../../services/apiVod";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import styled from "styled-components";
 import { PiSkipForwardFill } from "react-icons/pi";
@@ -55,10 +55,10 @@ const NextEpisodeButton = styled.button`
 function SeriesPlayer() {
   const { seriesName, seasonNo, episodeNo } = useParams();
   const location = useLocation();
-  const [autoplayPath, setAutoplayPath] = useState(null);
-  const [countdown, setCountdown] = useState(AUTOPLAY_SECONDS);
+  // Both are tied to the episode path so they reset when the next episode loads.
+  const [remaining, setRemaining] = useState({ path: null, seconds: AUTOPLAY_SECONDS + 1 });
+  const [dismissedPath, setDismissedPath] = useState(null);
   const [playerElement, setPlayerElement] = useState(null);
-  const timerRef = useRef(null);
   const [selectedEpisodeRange, setSelectedEpisodeRange] = useState({
     start: 1,
     end: 1,
@@ -83,7 +83,6 @@ function SeriesPlayer() {
   const episodeNumber = episodeArray[1];
 
   const resumeKey = location.pathname;
-  const isAutoPlayActive = autoplayPath === resumeKey;
   const episodeTitle = `${displaySeriesName} - ${displaySeasonName} Episode ${episodeNumber}`;
   const savedProgress = getProgress(resumeKey);
 
@@ -217,39 +216,27 @@ function SeriesPlayer() {
 
   const handleNextEpisode = () => {
     if (nextEpisode) {
-      handleCancelAutoPlay();
       const nextEpisodeUrl = `/series/${seriesName}/${seasonNo}/play/episode-${nextEpisode.number}-${nextEpisode.id}`;
       navigate(nextEpisodeUrl, { replace: true });
     }
   };
 
-  const handleCancelAutoPlay = () => {
-    clearInterval(timerRef.current);
-    timerRef.current = null;
-    setAutoplayPath(null);
+  const handleCancelAutoPlay = () => setDismissedPath(resumeKey);
+
+  // Up Next appears for the last AUTOPLAY_SECONDS of the video and plays on when it ends.
+  const countdown = remaining.path === resumeKey ? remaining.seconds : AUTOPLAY_SECONDS + 1;
+  const isAutoPlayActive = Boolean(nextEpisode) && dismissedPath !== resumeKey && countdown <= AUTOPLAY_SECONDS;
+
+  const handleProgress = (position, duration) => {
+    const left = Number.isFinite(duration) ? Math.ceil(duration - position) : AUTOPLAY_SECONDS + 1;
+    // Clamp so state only changes once per second inside the window.
+    setRemaining({ path: resumeKey, seconds: Math.min(Math.max(left, 0), AUTOPLAY_SECONDS + 1) });
   };
 
   const handleVideoComplete = () => {
     removeProgress(resumeKey);
-    if (nextEpisode) {
-      clearInterval(timerRef.current);
-      const deadline = Date.now() + AUTOPLAY_SECONDS * 1000;
-      setCountdown(AUTOPLAY_SECONDS);
-      setAutoplayPath(resumeKey);
-      timerRef.current = setInterval(() => {
-        const secondsLeft = Math.ceil((deadline - Date.now()) / 1000);
-        if (secondsLeft <= 0) handleNextEpisode();
-        else setCountdown(secondsLeft);
-      }, 250);
-    }
+    if (isAutoPlayActive) handleNextEpisode();
   };
-
-  useEffect(() => {
-    return () => {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    };
-  }, [resumeKey]);
 
   useEffect(() => {
     if (!isAutoPlayActive || nextEpisodeId == null || !playerElement) return;
@@ -276,8 +263,7 @@ function SeriesPlayer() {
             <div
               className="autoplay-content"
               role="dialog"
-              aria-modal="true"
-              aria-labelledby="autoplay-header autoplay-title"
+                            aria-labelledby="autoplay-header autoplay-title"
               onKeyDown={(event) => {
                 if (event.key === "Escape") {
                   event.preventDefault();
@@ -367,7 +353,7 @@ function SeriesPlayer() {
               })
             }
             onComplete={handleVideoComplete}
-            onPlay={handleCancelAutoPlay}
+            onProgress={handleProgress}
             onReady={setPlayerElement}
           />
           )}

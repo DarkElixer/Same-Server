@@ -549,6 +549,7 @@ function HlsPlayer(
     onPlay,
     onReady,
     onTimeUpdate,
+    onProgress,
     onRetry,
   },
   ref
@@ -721,6 +722,7 @@ function HlsPlayer(
       if (video.buffered.length > 0) {
         setBuffered(video.buffered.end(video.buffered.length - 1));
       }
+      onProgress?.(video.currentTime, video.duration);
       if (!onTimeUpdate) return;
       const now = Date.now();
       if (now - lastReportRef.current < 5000) return;
@@ -763,7 +765,7 @@ function HlsPlayer(
       video.removeEventListener("playing", handlePlaying);
       video.removeEventListener("error", handleVideoError);
     };
-  }, [onPlay, onTimeUpdate, scheduleHide]);
+  }, [onPlay, onTimeUpdate, onProgress, scheduleHide]);
 
   useEffect(() => {
     const video = videoRef.current;

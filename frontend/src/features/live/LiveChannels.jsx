@@ -69,13 +69,13 @@ const Save = styled.div`
   }
 `;
 
-function renderChannel(channel) {
+function renderChannel(channel, category) {
   const url = `/live/play/${replaceSpecialChars(channel.name)}-${getLiveCmdURL(channel.cmd)}`;
   const poster = channel.logo ? `${portal}/stalker_portal/misc/logos/320/${channel.logo}` : undefined;
 
   return (
     <Tile key={channel.id}>
-      <ChannelLink to={url}>
+      <ChannelLink to={url} state={{ category }}>
         <Mark><Image variant="small" src={poster} /></Mark>
         <span>{channel.name}</span>
         <PiPlayFill aria-hidden="true" />
@@ -139,7 +139,7 @@ function LiveChannelCatalog({ categoryId }) {
       )}
       {data && (visibleChannels.length > 0 || (hasNextPage && !isFiltering)) && (
         <GridBox $compact>
-          {visibleChannels.map(renderChannel)}
+          {visibleChannels.map((channel) => renderChannel(channel, categoryId))}
           {hasNextPage && !isFiltering && (
             <Footer ref={ref}>
               <MoreButton type="button" onClick={() => fetchNextPage({ cancelRefetch: false })} disabled={isFetchingNextPage}>

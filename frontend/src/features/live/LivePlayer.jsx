@@ -1,32 +1,97 @@
 import { getLiveChannelLink } from "../../services/apiLive";
+import { getAllCategoriesChannel } from "../../services/apiIptv";
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "react-router-dom";
-import { getOrignalNmae } from "../../util/helper";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useState } from "react";
+import { PiListBullets } from "react-icons/pi";
+import styled from "styled-components";
+import { getLiveCmdURL, getOrignalNmae, replaceSpecialChars } from "../../util/helper";
+import { useInfiniteScrolling } from "../../hooks/useInfiniteScrolling";
+import { glassHi } from "../../styles/mixins";
 import PlaybackUnavailable from "../../ui/PlaybackUnavailable";
 import PlayerSkeleton from "../../ui/PlayerSkeleton";
 import HlsPlayer from "../player/HlsPlayer";
 import { playbackQueryOptions } from "../player/playbackQuery";
+import ChannelDrawer from "./ChannelDrawer";
+
+const Stage = styled.div`
+  position: relative;
+`;
+
+const ChannelsButton = styled.button`
+  ${glassHi}
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 4.4rem;
+  padding: 0.9rem 1.6rem;
+  border-radius: ${({ theme }) => theme.radii.pill};
+  color: ${({ theme }) => theme.colors.text};
+  font-size: 1.3rem;
+  font-weight: 600;
+  cursor: pointer;
+`;
+
+function initials(name) {
+  return name.split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
+}
 
 function LivePlayer() {
   const { channelname } = useParams();
+  const navigate = useNavigate();
+  // Set by the channel list; absent on direct links, which get no switcher.
+  const category = useLocation().state?.category;
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const channelId = channelname.split("-").pop();
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["channelLink", channelname],
     queryFn: () => getLiveChannelLink(`ffrt http://localhost/ch/${channelId}`),
     ...playbackQueryOptions,
   });
+  // Same query key as the catalog, so pages the viewer already loaded come from cache.
+  const { data: siblings } = useInfiniteScrolling("live", category?.split("-").pop(), getAllCategoriesChannel, {
+    enabled: Boolean(category),
+    loadAll: true,
+  });
   if (isLoading) return <PlayerSkeleton />;
   const channelLink = data?.data;
-  if (!channelLink) return <PlaybackUnavailable title="Couldn’t open this channel" retry={refetch} backTo="/live/categories" backLabel="Browse Live TV" />;
+  const backTo = category ? `/live/categories/${category}` : "/live/categories";
+  if (!channelLink) return <PlaybackUnavailable title="Couldn’t open this channel" retry={refetch} backTo={backTo} backLabel="Browse Live TV" />;
+
+  const channels = (siblings?.pages.flatMap((page) => page.data) ?? []).map((channel) => ({
+    id: getLiveCmdURL(channel.cmd),
+    name: channel.name,
+    mark: initials(channel.name),
+    now: "",
+  }));
+
   return (
-    <HlsPlayer
-      src={`/live/proxy/master.m3u8?url=${encodeURIComponent(channelLink)}`}
-      live
-      onRetry={refetch}
-      backTo="/live/categories"
-      title={getOrignalNmae(channelname)}
-      autoPlay
-    />
+    <Stage>
+      <HlsPlayer
+        src={`/live/proxy/master.m3u8?url=${encodeURIComponent(channelLink)}`}
+        live
+        onRetry={refetch}
+        backTo={backTo}
+        title={getOrignalNmae(channelname)}
+        topBarAction={
+          channels.length > 1 && (
+            <ChannelsButton type="button" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(!drawerOpen)}>
+              <PiListBullets aria-hidden="true" /> Channels
+            </ChannelsButton>
+          )
+        }
+        autoPlay
+      />
+      {drawerOpen && channels.length > 1 && (
+        <ChannelDrawer
+          channels={channels}
+          activeChannelId={channelId}
+          onSelect={(channel) =>
+            navigate(`/live/play/${replaceSpecialChars(channel.name)}-${channel.id}`, { replace: true, state: { category } })
+          }
+        />
+      )}
+    </Stage>
   );
 }
 

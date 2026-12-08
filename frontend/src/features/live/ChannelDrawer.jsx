@@ -119,10 +119,9 @@ const Row = styled.button`
   ${({ $active }) =>
     $active &&
     `
-    background: linear-gradient(120deg, rgba(124,92,255,.42), rgba(34,211,238,.2));
-    border-color: rgba(196,181,253,.5);
-    box-shadow: 0 8px 26px rgba(124,92,255,.35);
-    &:hover { background: linear-gradient(120deg, rgba(124,92,255,.42), rgba(34,211,238,.2)); }
+    background: rgba(80, 196, 124, 0.12);
+    border-color: #50c47c;
+    &:hover { background: rgba(80, 196, 124, 0.12); }
   `}
 `;
 
@@ -153,7 +152,7 @@ const Info = styled.div`
   }
   div:last-child {
     font: 400 1.1rem/1.25;
-    color: ${({ theme, $active }) => ($active ? "#e2dffa" : theme.colors.muted)};
+    color: ${({ theme, $active }) => ($active ? "#f5f5f4" : theme.colors.muted)};
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -161,9 +160,8 @@ const Info = styled.div`
 `;
 
 /**
- * Presentational channel switcher ("Zap"). Not wired to live keyboard
- * up/down switching — HlsPlayer binds ArrowUp/Down to volume and
- * LivePlayer has no sibling-channel data to switch between yet.
+ * Channel switcher over the live player. Keyboard ArrowUp/Down stay bound to
+ * volume in HlsPlayer, so switching is by click; the hint below is updated to match.
  */
 function ChannelDrawer({ channels = [], activeChannelId, onSelect }) {
   const [query, setQuery] = useState("");
@@ -177,7 +175,7 @@ function ChannelDrawer({ channels = [], activeChannelId, onSelect }) {
       <Head>
         <HeadRow>
           <span>Zap</span>
-          <HintLabel>&uarr; &darr; TO SWITCH</HintLabel>
+          <HintLabel>CLICK TO SWITCH</HintLabel>
         </HeadRow>
         <JumpField>
           <PiMagnifyingGlass />
