@@ -16,7 +16,7 @@ const StyledButton = styled.button`
   background: none;
   border: none;
   color: ${({ theme }) => theme.colors.text};
-  font: 500 1.3rem/1 "Manrope", sans-serif;
+  font: 500 1.3rem/1 "Inter", sans-serif;
   cursor: pointer;
   transition: background 0.2s ease;
 

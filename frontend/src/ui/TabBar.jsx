@@ -2,22 +2,22 @@ import { NavLink } from "react-router-dom";
 import { PiFilmSlateFill, PiHeartFill, PiHouseFill, PiTelevisionSimpleFill } from "react-icons/pi";
 import styled from "styled-components";
 import useSlidingPill from "./useSlidingPill";
-import { glassHi } from "../styles/mixins";
 
 const Bar = styled.nav`
   display: none;
 
   @media (max-width: 768px) {
-    ${glassHi}
     display: flex;
     justify-content: space-around;
     position: fixed;
-    left: 1.6rem;
-    right: 1.6rem;
-    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-    padding: 0.5rem;
-    background-color: rgba(7, 7, 15, 0.88);
-    border-radius: ${({ theme }) => theme.radii.xl};
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+    background: rgba(28, 25, 23, 0.8);
+    border-top: 1px solid ${({ theme }) => theme.colors.border};
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
     z-index: 1500;
   }
 `;
@@ -27,7 +27,7 @@ const Pill = styled.span`
   top: 0.5rem;
   bottom: 0.5rem;
   left: 0;
-  border-radius: 1.2rem;
+  border-radius: 0.4rem;
   background: ${({ theme }) => theme.colors.surfaceRaised};
   pointer-events: none;
   opacity: 0;
@@ -60,10 +60,10 @@ const Item = styled(NavLink)`
   flex: 1;
   min-height: 5.6rem;
   padding: 0.4rem;
-  border-radius: 1.2rem;
+  border-radius: 0.4rem;
   text-align: center;
   gap: 0.4rem;
-  font: 600 1.05rem/1.2 "Manrope", sans-serif;
+  font: 600 1.05rem/1.2 "Inter", sans-serif;
   color: ${({ theme }) => theme.colors.muted};
 
   svg {

@@ -68,7 +68,7 @@ const Scrim = styled.div`
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(0deg, rgba(7, 7, 15, 0.94), transparent 58%);
+  background: linear-gradient(0deg, rgba(12, 10, 9, 0.94), transparent 58%);
 `;
 
 const Rank = styled.span`
@@ -77,7 +77,7 @@ const Rank = styled.span`
   width: 6.8rem;
   margin-right: -1.6rem;
   color: transparent;
-  font: 800 8.8rem/0.72 "Space Grotesk", sans-serif;
+  font: 800 8.8rem/0.72 "Inter", sans-serif;
   font-style: italic;
   letter-spacing: -0.16em;
   -webkit-text-stroke: 2px rgba(255, 255, 255, 0.72);

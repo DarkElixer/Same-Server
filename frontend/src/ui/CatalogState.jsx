@@ -14,7 +14,7 @@ const State = styled.section`
   padding: 2rem var(--page-px);
 
   h2 {
-    font: 700 2rem/1.3 "Space Grotesk", sans-serif;
+    font: 700 2rem/1.3 "Inter", sans-serif;
   }
 
   p {

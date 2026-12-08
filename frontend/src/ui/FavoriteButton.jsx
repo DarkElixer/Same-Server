@@ -7,7 +7,7 @@ const Button = styled.button`
   top: 0.6rem;
   right: 0.6rem;
   z-index: 101;
-  background: rgba(7, 7, 15, 0.86);
+  background: rgba(12, 10, 9, 0.86);
   border: 1px solid ${({ theme }) => theme.colors.border};
   color: ${({ $favorited, theme }) => ($favorited ? theme.colors.accentSoft : theme.colors.text)};
   border-radius: ${({ theme }) => theme.radii.circle};

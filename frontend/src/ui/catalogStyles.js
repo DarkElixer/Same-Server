@@ -47,4 +47,9 @@ export const FilterButton = styled.button`
   ${pill}
   min-height: 4.4rem;
   ${({ $active }) => $active && pillOn}
+
+  &[aria-pressed="true"]::before {
+    content: "✓";
+    font-weight: 800;
+  }
 `;

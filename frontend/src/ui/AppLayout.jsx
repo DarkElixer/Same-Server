@@ -7,47 +7,35 @@ import useSlidingPill from "./useSlidingPill";
 const Header = styled.header`
   position: sticky;
   top: 0;
-  display: flow-root; /* keeps the pill's top margin inside the header instead of collapsing out above it */
   padding-top: env(safe-area-inset-top, 0px);
   z-index: 1500;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.45), transparent);
+  background: rgba(28, 25, 23, 0.72);
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+
+  @supports not (backdrop-filter: blur(1px)) {
+    background: ${({ theme }) => theme.colors.background};
+  }
 `;
 
 const HeaderInner = styled.div`
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  min-height: calc(var(--app-header-height) - 0.6rem);
-  max-width: calc(var(--page-max) - 2 * var(--page-px));
-  margin: 0.6rem var(--page-px) 0;
-  padding: 0.6rem 2rem;
+  min-height: var(--app-header-height);
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-inline: var(--page-px);
   gap: 2.4rem;
 
   > :last-child {
     justify-self: end;
   }
 
-  @media (min-width: 1700px) {
-    margin-inline: auto;
-  }
-
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 1.6rem;
-  box-shadow: 0 0.8rem 2.8rem rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-
-  @supports not (backdrop-filter: blur(1px)) {
-    background: rgba(18, 18, 24, 0.9);
-  }
-
   @media (max-width: 768px) {
     display: flex;
     justify-content: space-between;
-    margin: 0.8rem 1.2rem 0;
-    padding: 0.4rem 1.2rem;
-    border-radius: 1.2rem;
   }
 `;
 
@@ -56,15 +44,15 @@ const Brand = styled(NavLink)`
   align-items: center;
   min-height: 4.4rem;
   gap: 0.9rem;
-  font: 700 1.7rem/1 "Space Grotesk", sans-serif;
+  font: 700 1.7rem/1 "Inter", sans-serif;
   white-space: nowrap;
 
   &::before {
     content: "";
     width: 0.9rem;
     height: 0.9rem;
-    border-radius: 50%;
-    background: ${({ theme }) => theme.colors.gradientBar};
+    border-radius: 0;
+    background: ${({ theme }) => theme.colors.accent};
   }
 `;
 
@@ -86,9 +74,8 @@ const Pill = styled.span`
   top: 50%;
   left: 0;
   height: 3.6rem;
-  border-radius: ${({ theme }) => theme.radii.pill};
+  border-radius: ${({ theme }) => theme.radii.md};
   background: ${({ theme }) => theme.colors.surfaceRaised};
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
   pointer-events: none;
   opacity: 0;
   transform: translate(var(--x, 0), -50%);
@@ -116,8 +103,8 @@ const NavItem = styled(NavLink)`
   display: grid;
   place-items: center;
   padding: 0.9rem 1.6rem;
-  font-size: 1.35rem;
-  font-weight: 700;
+  font-size: 1.4rem;
+  font-weight: 500;
   white-space: nowrap;
   color: ${({ theme }) => theme.colors.muted};
   transition: color 200ms ease-out;

@@ -21,13 +21,13 @@ const Icon = styled(PiCompassRose)`
 `;
 
 const Code = styled.h1`
-  font: 700 clamp(3rem, 6vw, 5.4rem)/1 "Space Grotesk", sans-serif;
+  font: 700 clamp(3rem, 6vw, 5.4rem)/1 "Inter", sans-serif;
   letter-spacing: -0.03em;
   color: ${({ theme }) => theme.colors.text};
 `;
 
 const Para = styled.p`
-  font: 400 1.6rem/1.6 "Manrope", sans-serif;
+  font: 400 1.6rem/1.6 "Inter", sans-serif;
   color: ${({ theme }) => theme.colors.muted};
 `;
 

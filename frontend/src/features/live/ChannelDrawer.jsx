@@ -41,13 +41,13 @@ const HeadRow = styled.div`
   gap: 0.8rem;
 
   span:first-child {
-    font: 700 1.35rem/1 "Space Grotesk", sans-serif;
+    font: 700 1.35rem/1 "Inter", sans-serif;
   }
 `;
 
 const HintLabel = styled.span`
   margin-left: auto;
-  font: 600 1rem/1 "Manrope", sans-serif;
+  font: 600 1rem/1 "Inter", sans-serif;
   letter-spacing: 0.18em;
   color: ${({ theme }) => theme.colors.faint};
 `;
@@ -134,7 +134,7 @@ const Mark = styled.span`
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 700 1.15rem/1 "Space Grotesk", sans-serif;
+  font: 700 1.15rem/1 "Inter", sans-serif;
   background: ${({ $active }) =>
     $active ? "rgba(255,255,255,.16)" : "rgba(255,255,255,.08)"};
   border: 1px solid ${({ $active, theme }) => ($active ? "transparent" : theme.colors.border)};

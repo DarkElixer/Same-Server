@@ -21,12 +21,12 @@ const Icon = styled(PiWarningCircle)`
 `;
 
 const Title = styled.h1`
-  font: 700 2rem/1.3 "Space Grotesk", sans-serif;
+  font: 700 2rem/1.3 "Inter", sans-serif;
   letter-spacing: -0.02em;
 `;
 
 const Message = styled.p`
-  font: 400 1.5rem/1.6 "Manrope", sans-serif;
+  font: 400 1.5rem/1.6 "Inter", sans-serif;
   color: ${({ theme }) => theme.colors.muted};
   max-width: 42ch;
 `;

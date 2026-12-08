@@ -35,13 +35,13 @@ export default defineConfig({
       // /authenticate, /profile, /search, or proxied streams — those must always
       // hit the network so live channels, tokens, and playback stay correct.
       manifest: {
-        name: 'IPTV',
-        short_name: 'IPTV',
+        name: 'Same-Server',
+        short_name: 'Same-Server',
         description: 'Live TV, Movies & Series streaming',
         start_url: '/',
         display: 'standalone',
-        background_color: '#000000',
-        theme_color: '#000000',
+        background_color: '#07070F',
+        theme_color: '#07070F',
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },

@@ -116,7 +116,7 @@ function Expiry() {
 
 const Headline = styled.h1`
   max-width: 68rem;
-  font: 800 clamp(3.4rem, 5vw + 1.2rem, 7.2rem) / 0.98 "Space Grotesk", sans-serif;
+  font: 800 clamp(3.4rem, 5vw + 1.2rem, 7.2rem) / 0.98 "Inter", sans-serif;
   letter-spacing: -0.055em;
   color: #fff;
   overflow-wrap: anywhere;
@@ -243,8 +243,8 @@ function Home() {
   return (
     <>
       <HeroSection key={heroItem?.favId ?? "browse"} item={heroItem} />
-      <TrendingHindi categories={hindiGenres} />
       <ContinueWatching />
+      <TrendingHindi categories={hindiGenres} />
       <MyListPreview />
       {heroError ? (
         <CatalogState title="Couldn’t load newly added titles" retry={refetchHero} />

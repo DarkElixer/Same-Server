@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { PiMagnifyingGlassBold, PiX } from "react-icons/pi";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { Dialog } from "@base-ui/react/dialog";
 import { useQuery } from "@tanstack/react-query";
 import styled from "styled-components";
 import { useDebounce } from "../hooks/useDebounce";
@@ -33,35 +34,27 @@ const Button = styled.button`
   }
 `;
 
-const SearchRoot = styled.div`
-  @media (min-width: 769px) {
-    position: relative;
-  }
+const Backdrop = styled(Dialog.Backdrop)`
+  position: fixed;
+  inset: 0;
+  z-index: 2200;
+  background: rgba(5, 4, 12, 0.6);
 `;
 
-const Panel = styled.div`
-  position: absolute;
-  top: calc(100% + 0.8rem);
-  right: 0;
-  width: min(42rem, calc(100vw - 3.2rem));
-  max-height: min(48rem, calc(100dvh - 9rem));
+const Popup = styled(Dialog.Popup)`
+  position: fixed;
+  z-index: 2201;
+  top: 9rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(52rem, calc(100vw - 3.2rem));
+  max-height: calc(100dvh - 12rem);
   overflow: auto;
   padding: 1rem;
   border: 1px solid ${({ theme }) => theme.colors.borderStrong};
   border-radius: 1.4rem;
-  background: #171522;
+  background: #1c1917;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-
-  @media (max-width: 768px) {
-    left: var(--page-px);
-    right: var(--page-px);
-    width: auto;
-  }
-`;
-
-const Form = styled.form`
-  display: flex;
-  gap: 0.6rem;
 `;
 
 const Input = styled.input`
@@ -78,6 +71,11 @@ const Input = styled.input`
   &::placeholder {
     color: ${({ theme }) => theme.colors.muted};
   }
+`;
+
+const Form = styled.form`
+  display: flex;
+  gap: 0.6rem;
 `;
 
 const Suggestions = styled.ul`
@@ -111,9 +109,6 @@ const Suggestions = styled.ul`
 function Search() {
   const [input, setInput] = useState("");
   const [open, setOpen] = useState(false);
-  const containerRef = useRef(null);
-  const triggerRef = useRef(null);
-  const inputRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
   const debouncedQuery = useDebounce(input.trim(), 300);
@@ -124,102 +119,90 @@ function Search() {
     enabled: open && debouncedQuery.length > 1 && debouncedQuery === input.trim(),
   });
 
+  // "/" opens search on desktop unless the viewer is typing somewhere.
   useEffect(() => {
-    if (!open) return;
-    inputRef.current?.focus();
-
-    function handlePointer(event) {
-      if (!containerRef.current?.contains(event.target)) setOpen(false);
+    function onKey(event) {
+      const el = event.target;
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+      event.preventDefault();
+      openSearch();
     }
-    document.addEventListener("pointerdown", handlePointer);
-    return () => document.removeEventListener("pointerdown", handlePointer);
-  }, [open]);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  });
+
+  function openSearch() {
+    if (location.pathname === "/search") {
+      setInput(new URLSearchParams(location.search).get("q") ?? "");
+    }
+    setOpen(true);
+  }
 
   function handleSubmit(event) {
     event.preventDefault();
     const query = input.trim();
     if (!query) return;
     setOpen(false);
-    triggerRef.current?.focus();
     navigate(`/search?q=${encodeURIComponent(query)}`);
   }
 
   const suggestions = debouncedQuery === input.trim() ? data?.data?.slice(0, 6) ?? [] : [];
 
   return (
-    <SearchRoot
-      ref={containerRef}
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && open) {
-          setOpen(false);
-          triggerRef.current?.focus();
-        }
-      }}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
-      }}
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => (next ? openSearch() : setOpen(false))}
     >
-      <Button
-        ref={triggerRef}
-        type="button"
-        aria-expanded={open}
-        aria-controls={open ? "catalog-search" : undefined}
-        onClick={() => {
-          if (!open && location.pathname === "/search") {
-            setInput(new URLSearchParams(location.search).get("q") ?? "");
-          }
-          setOpen(!open);
-        }}
-      >
-        <PiMagnifyingGlassBold aria-hidden="true" />
-        Search
-      </Button>
-      {open && (
-        <Panel id="catalog-search">
-          <Form role="search" onSubmit={handleSubmit}>
-            <Input
-              ref={inputRef}
-              type="search"
-              aria-label="Search movies and series"
-              placeholder="Movies or series"
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-            />
-            <Button type="submit" aria-label="Show search results">
-              <PiMagnifyingGlassBold aria-hidden="true" />
-            </Button>
-            <Button type="button" aria-label="Close search" onClick={() => {
-              setOpen(false);
-              triggerRef.current?.focus();
-            }}>
-              <PiX aria-hidden="true" />
-            </Button>
-          </Form>
-          {suggestions.length > 0 && (
-            <Suggestions aria-label="Suggested titles">
-              {suggestions.map((item) => {
-                const movie = item.is_series === "0";
-                const title = replaceSpecialChars(item.name);
-                return (
-                  <li key={item.id}>
-                    <Link
-                      to={movie ? `/movie/play/${title}-${item.id}` : `/series/${title}-${item.screenshots}-${item.id}`}
-                      onClick={() => {
-                        setOpen(false);
-                        triggerRef.current?.focus();
-                      }}
-                    >
-                      {item.name}
-                      <span>{movie ? "Movie" : "Series"}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </Suggestions>
-          )}
-        </Panel>
-      )}
-    </SearchRoot>
+      <Dialog.Trigger
+        render={
+          <Button type="button">
+            <PiMagnifyingGlassBold aria-hidden="true" />
+            Search
+          </Button>
+        }
+      />
+      <Dialog.Portal>
+      <Backdrop />
+      <Popup>
+        <Dialog.Title style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
+          Search movies and series
+        </Dialog.Title>
+        <Form role="search" onSubmit={handleSubmit}>
+          <Input
+            type="search"
+            aria-label="Search movies and series"
+            placeholder="Movies or series"
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+          />
+          <Button type="submit" aria-label="Show search results">
+            <PiMagnifyingGlassBold aria-hidden="true" />
+          </Button>
+          <Dialog.Close render={<Button type="button" aria-label="Close search"><PiX aria-hidden="true" /></Button>} />
+        </Form>
+        {suggestions.length > 0 && (
+          <Suggestions aria-label="Suggested titles">
+            {suggestions.map((item) => {
+              const movie = item.is_series === "0";
+              const title = replaceSpecialChars(item.name);
+              return (
+                <li key={item.id}>
+                  <Link
+                    to={movie ? `/movie/play/${title}-${item.id}` : `/series/${title}-${item.screenshots}-${item.id}`}
+                    onClick={() => setOpen(false)}
+                  >
+                    {item.name}
+                    <span>{movie ? "Movie" : "Series"}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </Suggestions>
+        )}
+      </Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 

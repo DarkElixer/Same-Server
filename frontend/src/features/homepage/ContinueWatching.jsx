@@ -10,7 +10,7 @@ const Scrim = styled.div`
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(0deg, rgba(7, 7, 15, 0.88), transparent 55%);
+  background: linear-gradient(0deg, rgba(12, 10, 9, 0.88), transparent 55%);
 `;
 
 const ProgressTrack = styled.div`

@@ -179,7 +179,7 @@ const ScrubThumb = styled.div`
   height: 1.3rem;
   border-radius: ${({ theme }) => theme.radii.circle};
   background: #fff;
-  box-shadow: 0 0 16px rgba(124, 92, 255, 0.9);
+  box-shadow: none;
 `;
 
 const ButtonsRow = styled.div`
@@ -385,7 +385,7 @@ const TitleText = styled.div`
   min-width: 0;
 
   h1 {
-    font-family: "Space Grotesk", sans-serif;
+    font-family: "Inter", sans-serif;
     font-size: 1.6rem;
     font-weight: 700;
     color: white;

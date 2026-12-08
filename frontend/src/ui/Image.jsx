@@ -8,8 +8,8 @@ const Frame = styled.span`
   place-items: center;
   overflow: hidden;
   border-radius: inherit;
-  background: linear-gradient(155deg, #28233e, #14121e);
-  color: #aba2cc;
+  background: linear-gradient(155deg, #292524, #1c1917);
+  color: #79716b;
 
   svg {
     width: min(24%, 3.2rem);

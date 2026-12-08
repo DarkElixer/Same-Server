@@ -40,7 +40,7 @@ const SearchInput = styled.input`
   border: none;
   outline: none;
   color: ${({ theme }) => theme.colors.text};
-  font: 400 1.6rem/1 "Manrope", sans-serif;
+  font: 400 1.6rem/1 "Inter", sans-serif;
 
   &::placeholder {
     color: ${({ theme }) => theme.colors.muted};
@@ -52,6 +52,11 @@ const SortButton = styled.button`
   min-height: 4.4rem;
   flex: none;
   ${({ $active }) => $active && pillOn}
+
+  &[aria-pressed="true"]::before {
+    content: "✓";
+    font-weight: 800;
+  }
 `;
 
 function FilterDock({ search, onSearchChange, searchPlaceholder = "Search channels", sortAsc, onToggleSort }) {

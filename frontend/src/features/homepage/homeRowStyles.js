@@ -9,7 +9,7 @@ export const Wrapper = styled.div`
 
   h2 {
     margin: 0;
-    font: 700 clamp(1.9rem, 1.2vw + 1.5rem, 2.7rem)/1.2 "Space Grotesk", sans-serif;
+    font: 700 clamp(1.9rem, 1.2vw + 1.5rem, 2.7rem)/1.2 "Inter", sans-serif;
     letter-spacing: -0.025em;
   }
 `;

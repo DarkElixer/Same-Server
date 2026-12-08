@@ -9,7 +9,7 @@ const GlobalStyles = createGlobalStyle`
     box-sizing: inherit;
 }
 button{
-    font-family: "Manrope", sans-serif;
+    font-family: "Inter", sans-serif;
 }
 h1, h2, h3 {
     text-wrap: balance;
@@ -28,7 +28,8 @@ html {
     color-scheme: dark;
 }
 body {
-    font-family: "Manrope", sans-serif;
+    font-family: "Inter", sans-serif;
+    letter-spacing: -0.01em;
     background-color: ${({ theme }) => theme.colors.background};
     color: ${({ theme }) => theme.colors.text};
     position: relative;

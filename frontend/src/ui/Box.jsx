@@ -23,7 +23,7 @@ export const Box = styled(Link)`
     /* Space above and below the text stays outside the line clamp. */
     border-block: 0.8rem solid transparent;
     line-height: 1.4;
-    background: rgba(7, 7, 15, 0.8);
+    background: rgba(12, 10, 9, 0.8);
     font-size: clamp(1.2rem, 1vw + 0.9rem, 1.4rem);
     font-weight: 500;
     margin: 0;
