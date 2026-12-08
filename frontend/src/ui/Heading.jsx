@@ -1,6 +1,6 @@
 import styled, { css } from "styled-components";
 
-// Type scale per DESIGN.md: Display 32/Semibold, Heading 20/Medium, Title 16/Medium.
+// Type scale per docs/DESIGN.md: Display 32/Semibold, Heading 20/Medium, Title 16/Medium.
 // Sizes are fluid (clamp) so they scale with viewport instead of jumping at breakpoints.
 const styles = {
   display: css`
