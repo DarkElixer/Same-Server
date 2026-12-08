@@ -72,10 +72,12 @@ function FilterDock({ search, onSearchChange, searchPlaceholder = "Search channe
           onChange={(e) => onSearchChange(e.target.value)}
         />
       </SearchField>
-      <SortButton type="button" $active={sortAsc} onClick={onToggleSort} aria-pressed={sortAsc}>
-        <PiSortAscending />
-        A–Z
-      </SortButton>
+      {onToggleSort && (
+        <SortButton type="button" $active={sortAsc} onClick={onToggleSort} aria-pressed={sortAsc}>
+          <PiSortAscending />
+          A–Z
+        </SortButton>
+      )}
     </Dock>
   );
 }

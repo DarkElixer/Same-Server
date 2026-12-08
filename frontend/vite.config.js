@@ -34,6 +34,20 @@ export default defineConfig({
       // Only precache the app shell (JS/CSS/HTML/icons). Never cache /live, /vod,
       // /authenticate, /profile, /search, or proxied streams — those must always
       // hit the network so live channels, tokens, and playback stay correct.
+      workbox: {
+        // Posters only: cached after first view so repeat visits and scrolling back are instant.
+        runtimeCaching: [
+          {
+            urlPattern: ({ request, url }) => request.destination === 'image' && url.origin === 'https://tv.stream4k.cc',
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'posters',
+              expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 14 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
+      },
       manifest: {
         name: 'Same-Server',
         short_name: 'Same-Server',

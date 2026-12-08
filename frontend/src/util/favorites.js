@@ -70,3 +70,8 @@ export function toggleFavorite(item) {
 export function removeFavorite(id) {
   write(read().filter((item) => item.id !== id));
 }
+
+// list: custom list name, or "" to move back to the default list.
+export function setFavoriteList(id, list) {
+  write(read().map((item) => (item.id === id ? { ...item, list: list || undefined } : item)));
+}

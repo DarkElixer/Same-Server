@@ -1,3 +1,5 @@
+import { recordHistory } from "./history";
+
 const STORAGE_KEY = "continueWatching";
 const MAX_ITEMS = 20;
 const MIN_PROGRESS_SECONDS = 10;
@@ -26,6 +28,7 @@ export function getProgress(url) {
 
 export function saveProgress({ url, position, duration, title, poster, type }) {
   if (!duration || position < MIN_PROGRESS_SECONDS) return;
+  recordHistory({ url, title, poster, type });
   if (position / duration >= COMPLETE_THRESHOLD) {
     removeProgress(url);
     return;

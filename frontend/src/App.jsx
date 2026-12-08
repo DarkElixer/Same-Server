@@ -20,6 +20,7 @@ import SeriesSeasonsList from "./features/series/SeriesSeasonsList";
 import SeriesSeasonEpisodesList from "./features/series/SeriesSeasonEpisodesList";
 import PlayerSkeleton from "./ui/PlayerSkeleton";
 import MyList from "./features/mylist/MyList";
+import History from "./features/mylist/History";
 
 if (typeof window !== "undefined" && window.localStorage) {
   localStorage.removeItem("token");
@@ -57,6 +58,11 @@ const router = createBrowserRouter([
       {
         path: "/my-list",
         element: <MyList />,
+        errorElement: <Error />,
+      },
+      {
+        path: "/history",
+        element: <History />,
         errorElement: <Error />,
       },
       {

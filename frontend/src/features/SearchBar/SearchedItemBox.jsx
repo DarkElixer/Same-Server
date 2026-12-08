@@ -1,4 +1,6 @@
 import { useSearchParams } from "react-router-dom";
+import { useListControls } from "../../hooks/useListControls";
+import FilterDock from "../live/FilterDock";
 import { useInfiniteScrolling } from "../../hooks/useInfiniteScrolling";
 import { getVodItemBySearch } from "../../services/apiVod";
 import { replaceSpecialChars } from "../../util/helper";
@@ -28,12 +30,13 @@ function SearchedItemBox() {
   const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.get("q")?.trim() ?? "";
   const filter = FILTERS.find(({ key }) => key === searchParams.get("type"))?.key ?? "all";
+  const controls = useListControls();
   const {
     ref, data, isFetchingNextPage, status, hasNextPage, fetchNextPage, refetch, isFetchNextPageError,
-  } = useInfiniteScrolling("vod", query, getVodItemBySearch, { enabled: Boolean(query), key: "vodSearch" });
+  } = useInfiniteScrolling("vod", query, getVodItemBySearch, { enabled: Boolean(query), key: "vodSearch", autoLoad: !controls.isFiltering, loadAll: controls.isFiltering });
 
   const items = data?.pages.flatMap((page) => page.data) ?? [];
-  const matches = items.filter((item) => matchesFilter(item, filter));
+  const matches = controls.apply(items.filter((item) => matchesFilter(item, filter)), (item) => item.name);
 
   return (
     <>
@@ -60,6 +63,7 @@ function SearchedItemBox() {
                 </FilterButton>
               ))}
             </FilterBar>
+            <FilterDock {...controls.dockProps} searchPlaceholder="Filter results" />
           </>
         )}
       </PageHeader>

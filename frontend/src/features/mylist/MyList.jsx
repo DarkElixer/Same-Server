@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { useFavorites } from "../../util/favorites";
+import { Link } from "react-router-dom";
+import { useListControls } from "../../hooks/useListControls";
+import FilterDock from "../live/FilterDock";
+import { useFavorites, setFavoriteList } from "../../util/favorites";
 import { GridBox } from "../../ui/GridBox";
 import { Heading } from "../../ui/Heading";
 import CatalogCard from "../../ui/CatalogCard";
@@ -17,8 +20,25 @@ const FILTERS = [
 function MyList() {
   const items = useFavorites();
   const [filter, setFilter] = useState("all");
+  const controls = useListControls();
+  const [list, setList] = useState("");
 
-  const visible = items.filter((item) => filter === "all" || item.type === filter);
+  const lists = [...new Set(items.map((item) => item.list).filter(Boolean))].sort();
+  // A list emptied elsewhere falls back to showing everything.
+  const activeList = lists.includes(list) ? list : "";
+
+  function moveTo(item, value) {
+    if (value !== "__new") return setFavoriteList(item.id, value);
+    const name = window.prompt("New list name")?.trim();
+    if (name) setFavoriteList(item.id, name);
+  }
+
+  const visible = controls.apply(
+    items.filter((item) => (filter === "all" || item.type === filter) && (!activeList || item.list === activeList)),
+    (item) => item.title || "",
+  );
+  // Newest first unless A–Z is on.
+  if (!controls.sortAsc) visible.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
 
   return (
     <>
@@ -40,12 +60,42 @@ function MyList() {
                 </FilterButton>
               ))}
             </FilterBar>
+            <FilterDock {...controls.dockProps} searchPlaceholder="Search saved items" />
+            {lists.length > 0 && (
+              <FilterBar role="group" aria-label="Custom lists">
+                {["", ...lists].map((name) => (
+                  <FilterButton
+                    key={name || "all"}
+                    type="button"
+                    $active={activeList === name}
+                    aria-pressed={activeList === name}
+                    onClick={() => setList(name)}
+                  >
+                    {name || "All lists"}
+                  </FilterButton>
+                ))}
+              </FilterBar>
+            )}
           </>
         )}
+        <HeaderDescription><Link to="/history">Watch history →</Link></HeaderDescription>
       </PageHeader>
       {visible.length > 0 ? (
         <GridBox>
-          {visible.map((item) => <CatalogCard key={item.id} item={item} />)}
+          {visible.map((item) => (
+            <div key={item.id}>
+              <CatalogCard item={item} />
+              <select
+                aria-label={`List for ${item.title}`}
+                value={item.list || ""}
+                onChange={(e) => moveTo(item, e.target.value)}
+              >
+                <option value="">Saved</option>
+                {lists.map((name) => <option key={name} value={name}>{name}</option>)}
+                <option value="__new">New list…</option>
+              </select>
+            </div>
+          ))}
         </GridBox>
       ) : items.length ? (
         <CatalogState title="Nothing saved in this category" description="Choose All to see your full list." />
