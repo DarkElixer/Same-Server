@@ -4,8 +4,8 @@ import { PiArrowLeft } from "react-icons/pi";
 import { useListControls } from "../../hooks/useListControls";
 import FilterDock from "../live/FilterDock";
 import { useInfiniteSeriesScrolling } from "./useInfiniteSeriesScrolling";
-import { portal } from "../../constants/servicesConstants";
-import { getOrignalNmae, preLen } from "../../util/helper";
+import { useSeriesPoster } from "./useSeriesPoster";
+import { getOrignalNmae } from "../../util/helper";
 import { getSeriesOrMovie } from "../../services/apiVod";
 import { Heading } from "../../ui/Heading";
 import { GridBox } from "../../ui/GridBox";
@@ -24,6 +24,7 @@ function SeriesSeasonsList() {
   const [sort, setSort] = useState("name-desc");
   const { seriesName } = useParams();
   const [screenshot, seriesId] = seriesName.split("-").slice(-2);
+  const poster = useSeriesPoster(screenshot);
   const seriesTitle = getOrignalNmae(seriesName.slice(0, seriesName.lastIndexOf("-")));
   const {
     ref, data, isFetchingNextPage, status, hasNextPage, fetchNextPage, refetch, isFetchNextPageError,
@@ -56,7 +57,7 @@ function SeriesSeasonsList() {
         <GridBox>
           {seasons.map((season) => (
             <Box key={season.id} to={`season-${season.season_number}-${season.id}`}>
-              <Image src={screenshot ? `${portal}/stalker_portal/screenshots/${preLen(screenshot)}` : undefined} />
+              <Image src={poster} />
               <p>{season.name}</p>
             </Box>
           ))}

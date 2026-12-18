@@ -1,5 +1,4 @@
-import { portal } from "../../constants/servicesConstants";
-import { preLen } from "../../util/helper";
+import { useSeriesPoster } from "./useSeriesPoster";
 import { getSeriesLiveLink, getSeriesOrMovie } from "../../services/apiVod";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
@@ -68,7 +67,7 @@ function SeriesPlayer() {
 
   const seriesArray = seriesName.split("-");
   const seriesIdFromURL = seriesArray.pop();
-  const screenshotsId = seriesArray.pop();
+  const poster = useSeriesPoster(seriesArray.pop());
   const displaySeriesName = seriesArray.join(" ").replace(/%20/g, " ");
 
   const seasonIdFromURL = seasonNo.split("-").pop();
@@ -328,7 +327,7 @@ function SeriesPlayer() {
             src={`/vod/proxy/master.m3u8?url=${encodeURIComponent(seriesLink)}`}
             onRetry={refetch}
             backTo={seasonUrl}
-            poster={`${portal}/stalker_portal/screenshots/${preLen(screenshotsId)}`}
+            poster={poster}
             title={displaySeriesName}
             subtitle={`${displaySeasonName} • Episode ${episodeNumber}`}
             topBarAction={
@@ -348,7 +347,7 @@ function SeriesPlayer() {
                 position,
                 duration,
                 title: episodeTitle,
-                poster: `${portal}/stalker_portal/screenshots/${preLen(screenshotsId)}`,
+                poster,
                 type: "series",
               })
             }
@@ -367,7 +366,7 @@ function SeriesPlayer() {
         currentEpisodeId={episodeIdFromURL}
         seriesName={seriesName}
         seasonNo={seasonNo}
-        screenshotsId={screenshotsId}
+        poster={poster}
         allSeasonData={seasonData}
         selectedEpisodeRange={selectedEpisodeRange}
         setSelectedEpisodeRange={setSelectedEpisodeRange}

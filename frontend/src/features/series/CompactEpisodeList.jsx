@@ -1,6 +1,4 @@
 import { Link } from "react-router-dom";
-import { portal } from "../../constants/servicesConstants";
-import { preLen } from "../../util/helper";
 import Image from "../../ui/Image";
 import Group from "../../ui/Group";
 import MiniLoader from "../../ui/MiniLoader";
@@ -10,7 +8,7 @@ function CompactEpisodeList({
   currentEpisodeId,
   seriesName,
   seasonNo,
-  screenshotsId,
+  poster,
   allSeasonData,
   selectedEpisodeRange,
   setSelectedEpisodeRange,
@@ -50,12 +48,7 @@ function CompactEpisodeList({
               className={`compact-episode-item ${isCurrent ? "active" : ""}`}
             >
               <div className="compact-episode-thumb">
-                <Image
-                  src={`${portal}/stalker_portal/screenshots/${preLen(
-                    screenshotsId
-                  )}`}
-                  altText=""
-                />
+                <Image src={poster} />
                 {isCurrent && <div className="now-playing-badge">Playing</div>}
               </div>
               <div className="compact-episode-info">
