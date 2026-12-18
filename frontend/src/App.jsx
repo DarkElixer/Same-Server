@@ -5,21 +5,17 @@ import { ThemeProvider } from "styled-components";
 import { theme } from "./styles/theme";
 import VodCategoriesItem from "./features/vod/VodCategoriesItem";
 import LiveCategories from "./features/live/LiveCategories";
-import VodCategories from "./features/vod/VodCategories";
 import Home from "./features/homepage/Home";
 import { loader } from "./features/homepage/loader";
 import HomeSkeleton from "./features/homepage/HomeSkeleton";
-import AuroraBackdrop from "./ui/AuroraBackdrop";
+
 import GlobalStyles from "./styles/GlobalStyles";
 import AppLayout from "./ui/AppLayout";
 import LiveChannels from "./features/live/LiveChannels";
 import Error from "./ui/Error";
 import NotFound from "./ui/NotFound";
 import SearchedItemBox from "./features/SearchBar/SearchedItemBox";
-import SeriesSeasonsList from "./features/series/SeriesSeasonsList";
-import SeriesSeasonEpisodesList from "./features/series/SeriesSeasonEpisodesList";
 import PlayerSkeleton from "./ui/PlayerSkeleton";
-import MyList from "./features/mylist/MyList";
 import History from "./features/mylist/History";
 
 if (typeof window !== "undefined" && window.localStorage) {
@@ -48,6 +44,8 @@ const router = createBrowserRouter([
         element: <Home />,
         hydrateFallbackElement: <HomeSkeleton />,
         loader,
+        shouldRevalidate: ({ currentUrl, nextUrl, defaultShouldRevalidate }) =>
+          currentUrl.search === nextUrl.search && defaultShouldRevalidate,
         errorElement: <Error />,
       },
       {
@@ -57,7 +55,8 @@ const router = createBrowserRouter([
       },
       {
         path: "/my-list",
-        element: <MyList />,
+        hydrateFallbackElement: <HomeSkeleton />,
+        lazy: () => import("./features/mylist/MyList").then((m) => ({ Component: m.default })),
         errorElement: <Error />,
       },
       {
@@ -77,7 +76,8 @@ const router = createBrowserRouter([
       },
       {
         path: "/vod/categories",
-        element: <VodCategories />,
+        hydrateFallbackElement: <HomeSkeleton />,
+        lazy: () => import("./features/vod/VodCategories").then((m) => ({ Component: m.default })),
         errorElement: <Error />,
       },
       {
@@ -87,14 +87,18 @@ const router = createBrowserRouter([
       },
       {
         path: "/series/:seriesName",
-        element: <SeriesSeasonsList />,
+        hydrateFallbackElement: <HomeSkeleton />,
+        lazy: () => import("./features/series/SeriesSeasonsList").then((m) => ({ Component: m.default })),
         errorElement: <Error />,
       },
       {
         path: "/series/:seriesName/:seasonNo",
-        element: <SeriesSeasonEpisodesList />,
+        hydrateFallbackElement: <HomeSkeleton />,
+        lazy: () => import("./features/series/SeriesSeasonsList").then((m) => ({ Component: m.default })),
         errorElement: <Error />,
       },
+      { path: "/movie/:movieId", hydrateFallbackElement: <HomeSkeleton />,
+        lazy: () => import("./features/vod/TitleDetails").then((m) => ({ Component: m.default })) },
       { path: "*", element: <NotFound /> },
     ],
   },
@@ -121,10 +125,9 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider theme={theme}>
-        <ReactQueryDevtools initialIsOpen={false} />
+        {import.meta.env.DEV && import.meta.env.VITE_QUERY_TOOLS === "true" && <ReactQueryDevtools initialIsOpen={false} />}
         <GlobalStyles />
-        <AuroraBackdrop />
-        <RouterProvider router={router} />
+          <RouterProvider router={router} />
       </ThemeProvider>
     </QueryClientProvider>
   );

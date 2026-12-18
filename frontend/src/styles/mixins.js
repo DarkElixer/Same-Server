@@ -7,7 +7,7 @@ export const glass = css`
   border: 1px solid ${({ theme }) => theme.colors.border};
 
   @supports not (backdrop-filter: blur(1px)) {
-    background: rgba(28, 25, 23, 0.92);
+    background: rgba(23, 18, 28, 0.92);
   }
 `;
 
@@ -19,7 +19,7 @@ export const glassHi = css`
   box-shadow: ${({ theme }) => theme.shadows.glass};
 
   @supports not (backdrop-filter: blur(1px)) {
-    background: rgba(41, 37, 36, 0.94);
+    background: rgba(39, 30, 45, 0.94);
   }
 `;
 
@@ -69,14 +69,10 @@ export const pill = css`
 
 export const pillOn = css`
   ${pill}
-  background: ${({ theme }) => theme.colors.text};
-  border-color: ${({ theme }) => theme.colors.text};
-  color: ${({ theme }) => theme.colors.background};
-
-  &:hover {
-    background: ${({ theme }) => theme.colors.text};
-    color: ${({ theme }) => theme.colors.background};
-  }
+  color: ${({ theme }) => theme.colors.text};
+  background: #593048;
+  border-color: #915579;
+  &:hover { background: #663957; }
 `;
 
 export const ctaButton = css`

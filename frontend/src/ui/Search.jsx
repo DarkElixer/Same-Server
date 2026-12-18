@@ -1,3 +1,4 @@
+import VodRow from "../features/homepage/VodRow";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { PiMagnifyingGlassBold, PiX } from "react-icons/pi";
 import { useEffect, useState } from "react";
@@ -6,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import styled from "styled-components";
 import { useDebounce } from "../hooks/useDebounce";
 import { getVodItemBySearch } from "../services/apiVod";
-import { replaceSpecialChars } from "../util/helper";
+import { catalogItem } from "../util/catalog";
 
 const Button = styled.button`
   display: inline-flex;
@@ -17,7 +18,12 @@ const Button = styled.button`
   min-height: 4.4rem;
   padding-inline: 1.1rem;
   border: 1px solid ${({ theme }) => theme.colors.borderStrong};
-  border-radius: 1rem;
+  border-radius: 3rem;
+  @media (max-width: 1020px) {
+    span {
+      display: none;
+    }
+  }
   background: ${({ theme }) => theme.colors.surface};
   color: inherit;
   cursor: pointer;
@@ -47,13 +53,21 @@ const Popup = styled(Dialog.Popup)`
   top: 9rem;
   left: 50%;
   transform: translateX(-50%);
-  width: min(52rem, calc(100vw - 3.2rem));
+  width: min(72rem, calc(100vw - 3.2rem));
+  @media (max-width: 600px) {
+    width: 100%;
+    top: 0;
+    max-height: 100dvh;
+    min-height: 100dvh;
+    padding-top: calc(1.6rem + env(safe-area-inset-top, 0px));
+    border-radius: 0;
+  }
   max-height: calc(100dvh - 12rem);
   overflow: auto;
   padding: 1rem;
   border: 1px solid ${({ theme }) => theme.colors.borderStrong};
   border-radius: 1.4rem;
-  background: #1c1917;
+  background: #17121c;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 `;
 
@@ -80,6 +94,22 @@ const Form = styled.form`
 
 const Suggestions = styled.ul`
   list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
+  img {
+    width: 5.4rem;
+    aspect-ratio: 2/3;
+    object-fit: cover;
+    border-radius: 0.8rem;
+  }
+  div {
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  div span {
+    display: block;
+    margin-top: 0.5rem;
+  }
   margin-top: 0.8rem;
 
   a {
@@ -147,60 +177,69 @@ function Search() {
     navigate(`/search?q=${encodeURIComponent(query)}`);
   }
 
-  const suggestions = debouncedQuery === input.trim() ? data?.data?.slice(0, 6) ?? [] : [];
+  const suggestions = debouncedQuery === input.trim() ? (data?.data?.slice(0, 6) ?? []) : [];
 
   return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={(next) => (next ? openSearch() : setOpen(false))}
-    >
+    <Dialog.Root open={open} onOpenChange={(next) => (next ? openSearch() : setOpen(false))}>
       <Dialog.Trigger
         render={
-          <Button type="button">
+          <Button type="button" aria-label="Search">
             <PiMagnifyingGlassBold aria-hidden="true" />
-            Search
+            <span>Search</span>
           </Button>
         }
       />
       <Dialog.Portal>
-      <Backdrop />
-      <Popup>
-        <Dialog.Title style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
-          Search movies and series
-        </Dialog.Title>
-        <Form role="search" onSubmit={handleSubmit}>
-          <Input
-            type="search"
-            aria-label="Search movies and series"
-            placeholder="Movies or series"
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-          />
-          <Button type="submit" aria-label="Show search results">
-            <PiMagnifyingGlassBold aria-hidden="true" />
-          </Button>
-          <Dialog.Close render={<Button type="button" aria-label="Close search"><PiX aria-hidden="true" /></Button>} />
-        </Form>
-        {suggestions.length > 0 && (
-          <Suggestions aria-label="Suggested titles">
-            {suggestions.map((item) => {
-              const movie = item.is_series === "0";
-              const title = replaceSpecialChars(item.name);
-              return (
-                <li key={item.id}>
-                  <Link
-                    to={movie ? `/movie/play/${title}-${item.id}` : `/series/${title}-${item.screenshots}-${item.id}`}
-                    onClick={() => setOpen(false)}
-                  >
-                    {item.name}
-                    <span>{movie ? "Movie" : "Series"}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </Suggestions>
-        )}
-      </Popup>
+        <Backdrop />
+        <Popup
+          onClick={(event) => {
+            if (event.target.closest("a")) setOpen(false);
+          }}
+        >
+          <Dialog.Title
+            style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}
+          >
+            Search movies and series
+          </Dialog.Title>
+          <Form role="search" onSubmit={handleSubmit}>
+            <Input
+              type="search"
+              aria-label="Search movies and series"
+              placeholder="Movies or series"
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+            />
+            <Button type="submit" aria-label="Show search results">
+              <PiMagnifyingGlassBold aria-hidden="true" />
+            </Button>
+            <Dialog.Close
+              render={
+                <Button type="button" aria-label="Close search">
+                  <PiX aria-hidden="true" />
+                </Button>
+              }
+            />
+          </Form>
+          {!input.trim() && <VodRow title="Newly added" categoryId="*" />}
+          {suggestions.length > 0 && (
+            <Suggestions aria-label="Suggested titles">
+              {suggestions.map((item) => {
+                const movie = item.is_series === "0";
+                return (
+                  <li key={item.id}>
+                    <Link to={catalogItem(item).url} onClick={() => setOpen(false)}>
+                      {item.screenshot_uri && <img src={catalogItem(item).poster} alt="" />}
+                      <div>
+                        {item.name}
+                        <span>{movie ? "Movie" : "Series"}</span>
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </Suggestions>
+          )}
+        </Popup>
       </Dialog.Portal>
     </Dialog.Root>
   );

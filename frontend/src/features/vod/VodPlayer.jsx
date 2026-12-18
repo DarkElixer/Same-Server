@@ -1,3 +1,4 @@
+import { useTitle } from "./useTitle";
 import { getMovieLiveLink } from "../../services/apiVod";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useParams } from "react-router-dom";
@@ -16,6 +17,7 @@ function VodPlayer() {
   const { movieName } = useParams();
   const location = useLocation();
   const movieId = movieName.split("-").pop();
+  const metadata = useTitle(movieId, getOrignalNmae(movieName));
   const { data: movieLink, isLoading, refetch } = useQuery({
     queryKey: ["movieLink", movieId],
     queryFn: () => getMovieLiveLink(movieId),
@@ -27,13 +29,13 @@ function VodPlayer() {
 
   const resumeKey = location.pathname;
   const saved = getProgress(resumeKey);
-  const title = getOrignalNmae(movieName);
+  const title = metadata?.title || saved?.title || getOrignalNmae(movieName);
 
   return (
     <HlsPlayer
       src={`/vod/proxy/master.m3u8?url=${encodeURIComponent(movieLink)}`}
       onRetry={refetch}
-      backTo="/vod/categories"
+      backTo={metadata?.url || "/vod/categories"}
       title={title}
       autoPlay
       initialTime={saved?.position}
@@ -44,6 +46,7 @@ function VodPlayer() {
           duration,
           title,
           type: "movie",
+          poster: metadata?.poster || saved?.poster,
         })
       }
       onComplete={() => removeProgress(resumeKey)}

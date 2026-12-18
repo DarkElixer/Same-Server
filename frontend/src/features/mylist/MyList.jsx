@@ -1,11 +1,12 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { PiSquaresFour, PiList } from "react-icons/pi";
+import styled from "styled-components";
+import { useSearchParams, Link } from "react-router-dom";
 import { useListControls } from "../../hooks/useListControls";
 import FilterDock from "../live/FilterDock";
-import { useFavorites, setFavoriteList } from "../../util/favorites";
-import { GridBox } from "../../ui/GridBox";
+import { useFavorites } from "../../util/favorites";
+import MediaRow, { MediaList } from "../../ui/MediaRow";
 import { Heading } from "../../ui/Heading";
-import CatalogCard from "../../ui/CatalogCard";
+import ListActions from "./ListActions";
 import CatalogState from "../../ui/CatalogState";
 import PageHeader from "../../ui/PageHeader";
 import { FilterBar, FilterButton, HeaderDescription } from "../../ui/catalogStyles";
@@ -17,24 +18,41 @@ const FILTERS = [
   { key: "series", label: "Series" },
 ];
 
+const Library = styled(MediaList)`
+  ${({ $grid }) =>
+    $grid &&
+    `
+    grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));
+    gap:2.4rem 1.4rem;
+    article{position:relative;display:block;}
+    article a{display:block;}
+    article a>div:first-child{aspect-ratio:2/3;margin-bottom:.8rem;}
+    article strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+    article button{position:absolute;top:.6rem;right:.6rem;background:#17121cdd;border-radius:50%;}
+  `}
+`;
 function MyList() {
   const items = useFavorites();
-  const [filter, setFilter] = useState("all");
+  const [params, setParams] = useSearchParams();
+  const grid = params.get("view") === "grid";
+  const filter = params.get("type") || "all";
+  const list = params.get("list") || "";
   const controls = useListControls();
-  const [list, setList] = useState("");
+  function select(key, value) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true, preventScrollReset: true });
+  }
 
   const lists = [...new Set(items.map((item) => item.list).filter(Boolean))].sort();
   // A list emptied elsewhere falls back to showing everything.
   const activeList = lists.includes(list) ? list : "";
 
-  function moveTo(item, value) {
-    if (value !== "__new") return setFavoriteList(item.id, value);
-    const name = window.prompt("New list name")?.trim();
-    if (name) setFavoriteList(item.id, name);
-  }
-
   const visible = controls.apply(
-    items.filter((item) => (filter === "all" || item.type === filter) && (!activeList || item.list === activeList)),
+    items.filter(
+      (item) => (filter === "all" || item.type === filter) && (!activeList || item.list === activeList),
+    ),
     (item) => item.title || "",
   );
   // Newest first unless A–Z is on.
@@ -43,10 +61,25 @@ function MyList() {
   return (
     <>
       <PageHeader>
-        <Heading $type="display">My List</Heading>
+        <div className="top">
+          <Heading $type="display">My List</Heading>
+          <FilterButton as={Link} to="/history">
+            Watch history →
+          </FilterButton>
+        </div>
         {items.length > 0 && (
           <>
-            <HeaderDescription role="status">{visible.length} saved {visible.length === 1 ? "item" : "items"}</HeaderDescription>
+            <div className="top">
+              <HeaderDescription role="status">
+                {visible.length} {visible.length === 1 ? "item" : "items"} saved on this device
+              </HeaderDescription>
+              <FilterButton
+                aria-label={grid ? "List view" : "Grid view"}
+                onClick={() => select("view", grid ? "" : "grid")}
+              >
+                {grid ? <PiList size={20} /> : <PiSquaresFour size={20} />}
+              </FilterButton>
+            </div>
             <FilterBar role="group" aria-label="Saved item type">
               {FILTERS.map(({ key, label }) => (
                 <FilterButton
@@ -54,7 +87,7 @@ function MyList() {
                   type="button"
                   $active={filter === key}
                   aria-pressed={filter === key}
-                  onClick={() => setFilter(key)}
+                  onClick={() => select("type", key)}
                 >
                   {label}
                 </FilterButton>
@@ -65,11 +98,11 @@ function MyList() {
               <FilterBar role="group" aria-label="Custom lists">
                 {["", ...lists].map((name) => (
                   <FilterButton
-                    key={name || "all"}
+                    key={name}
                     type="button"
                     $active={activeList === name}
                     aria-pressed={activeList === name}
-                    onClick={() => setList(name)}
+                    onClick={() => select("list", name)}
                   >
                     {name || "All lists"}
                   </FilterButton>
@@ -78,27 +111,26 @@ function MyList() {
             )}
           </>
         )}
-        <HeaderDescription><Link to="/history">Watch history →</Link></HeaderDescription>
       </PageHeader>
       {visible.length > 0 ? (
-        <GridBox>
+        <Library $grid={grid}>
           {visible.map((item) => (
-            <div key={item.id}>
-              <CatalogCard item={item} />
-              <select
-                aria-label={`List for ${item.title}`}
-                value={item.list || ""}
-                onChange={(e) => moveTo(item, e.target.value)}
-              >
-                <option value="">Saved</option>
-                {lists.map((name) => <option key={name} value={name}>{name}</option>)}
-                <option value="__new">New list…</option>
-              </select>
-            </div>
+            <MediaRow
+              key={item.id}
+              item={item}
+              subtitle={[
+                item.type === "live" ? "Live TV" : item.type === "movie" ? "Movie" : "Series",
+                item.list,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            >
+              <ListActions item={item} lists={lists} />
+            </MediaRow>
           ))}
-        </GridBox>
+        </Library>
       ) : items.length ? (
-        <CatalogState title="Nothing saved in this category" description="Choose All to see your full list." />
+        <CatalogState title="No matching items" to="/my-list" actionLabel="Reset filters" />
       ) : (
         <CatalogState
           title="Your list is empty"

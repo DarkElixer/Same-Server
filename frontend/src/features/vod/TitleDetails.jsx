@@ -1,0 +1,101 @@
+import { Tabs } from "@base-ui/react/tabs";
+import VodRow from "../homepage/VodRow";
+import styled from "styled-components";
+import { useTitle } from "./useTitle";
+import { useParams, useSearchParams } from "react-router-dom";
+import { PiArrowLeft } from "react-icons/pi";
+import { getProgress } from "../../util/continueWatching";
+import { replaceSpecialChars } from "../../util/helper";
+import Feature from "../../ui/Feature";
+import PageHeader from "../../ui/PageHeader";
+import { HeaderDescription, BackLink } from "../../ui/catalogStyles";
+
+const TabList = styled(Tabs.List)`
+  display: flex;
+  gap: clamp(1.6rem, 4vw, 4rem);
+  max-width: var(--page-max);
+  margin: auto;
+  padding: 0 var(--page-px);
+  border-bottom: 1px solid #ffffff18;
+  button {
+    font:
+      600 clamp(1.4rem, 1.4vw, 1.7rem) "Inter",
+      sans-serif;
+    min-height: 5rem;
+    background: none;
+    color: #bfaec5;
+    cursor: pointer;
+    border: 0;
+    border-bottom: 2px solid transparent;
+  }
+  button[aria-selected="true"] {
+    color: white;
+    border-color: #f2a4d1;
+  }
+`;
+const Credits = styled.div`
+  display: grid;
+  gap: 1.2rem;
+  max-width: 80rem;
+  line-height: 1.55;
+  strong {
+    font-weight: 600;
+    color: #ffc6e6;
+  }
+`;
+export function Summary({ item, children }) {
+  return (
+    <Tabs.Root defaultValue={children ? "episodes" : "details"}>
+      <TabList aria-label="Title information">
+        {children && <Tabs.Tab value="episodes">Episodes</Tabs.Tab>}
+        <Tabs.Tab value="details">Details</Tabs.Tab>
+        <Tabs.Tab value="new">New releases</Tabs.Tab>
+      </TabList>
+      {children && <Tabs.Panel value="episodes">{children}</Tabs.Panel>}
+      <Tabs.Panel value="details">
+        <PageHeader>
+          <Credits>
+            <strong>{item.title}</strong>
+            {item.description && <p>{item.description}</p>}
+            {item.actors && (
+              <HeaderDescription>
+                <strong>Starring</strong> · {item.actors}
+              </HeaderDescription>
+            )}
+            {item.director && (
+              <HeaderDescription>
+                <strong>Director</strong> · {item.director}
+              </HeaderDescription>
+            )}
+            <BackLink to="/vod/categories">
+              <PiArrowLeft /> Browse
+            </BackLink>
+          </Credits>
+        </PageHeader>
+      </Tabs.Panel>
+      <Tabs.Panel value="new">
+        <VodRow title="Recently added" categoryId="*" excludeId={item.id.slice(4)} />
+      </Tabs.Panel>
+    </Tabs.Root>
+  );
+}
+
+export default function TitleDetails() {
+  const { movieId } = useParams();
+  const [params] = useSearchParams();
+  const title = params.get("title") || "";
+  const record = useTitle(movieId, title);
+  const item = record || {
+    id: `vod-${movieId}`,
+    type: "movie",
+    title: title || "Movie",
+    url: location.pathname + location.search,
+    play: `/movie/play/${replaceSpecialChars(title)}-${movieId}`,
+  };
+  return (
+    <>
+      <Feature item={item} play={item.play} label={getProgress(item.play) ? "Resume" : "Play now"} />
+      <Summary item={item} />
+    </>
+  );
+}

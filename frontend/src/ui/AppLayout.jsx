@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import Expiry from "./Expiry";
 import { NavLink, Outlet, ScrollRestoration, useLocation, useNavigation } from "react-router-dom";
 import styled, { keyframes } from "styled-components";
 import Search from "./Search";
@@ -9,25 +11,30 @@ const Header = styled.header`
   top: 0;
   padding-top: env(safe-area-inset-top, 0px);
   z-index: 1500;
-  background: rgba(28, 25, 23, 0.72);
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
+  background: rgba(23, 18, 28, 0.93);
+  box-shadow: inset 0 -1px ${({ theme }) => theme.colors.border};
   backdrop-filter: blur(16px) saturate(140%);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
 
-  @supports not (backdrop-filter: blur(1px)) {
-    background: ${({ theme }) => theme.colors.background};
-  }
+  ${({ $overlay }) =>
+    $overlay &&
+    `
+    background:linear-gradient(#0c0814db,transparent);
+    box-shadow:none;
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+  `}
 `;
 
 const HeaderInner = styled.div`
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
   min-height: var(--app-header-height);
   max-width: var(--page-max);
   margin-inline: auto;
   padding-inline: var(--page-px);
-  gap: 2.4rem;
+  gap: 1rem;
 
   > :last-child {
     justify-self: end;
@@ -39,20 +46,40 @@ const HeaderInner = styled.div`
   }
 `;
 
+const Tools = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  @media (max-width: 355px) {
+    span {
+      white-space: normal;
+      line-height: 1.25;
+    }
+  }
+  @media (min-width: 769px) and (max-width: 1000px) {
+    > span {
+      font-size: 1.05rem;
+      padding: 0.4rem;
+    }
+  }
+`;
+
 const Brand = styled(NavLink)`
   display: inline-flex;
   align-items: center;
   min-height: 4.4rem;
   gap: 0.9rem;
-  font: 700 1.7rem/1 "Inter", sans-serif;
+  font:
+    700 1.7rem/1 "Inter",
+    sans-serif;
   white-space: nowrap;
 
   &::before {
     content: "";
-    width: 0.9rem;
-    height: 0.9rem;
-    border-radius: 0;
-    background: ${({ theme }) => theme.colors.accent};
+    width: 2.6rem;
+    height: 2.8rem;
+    clip-path: polygon(6% 0, 100% 50%, 6% 100%, 6% 70%, 45% 50%, 6% 30%);
+    background: linear-gradient(150deg, #ffe4fa, #de78b1 65%, #864e94);
   }
 `;
 
@@ -62,6 +89,8 @@ const Nav = styled.nav`
   align-items: center;
   gap: clamp(0.2rem, 1vw, 0.6rem);
   align-self: stretch;
+  justify-self: start;
+  margin-left: clamp(1rem, 4vw, 6rem);
 
   @media (max-width: 768px) {
     display: none;
@@ -74,7 +103,7 @@ const Pill = styled.span`
   top: 50%;
   left: 0;
   height: 3.6rem;
-  border-radius: ${({ theme }) => theme.radii.md};
+  border-radius: ${({ theme }) => theme.radii.pill};
   background: ${({ theme }) => theme.colors.surfaceRaised};
   pointer-events: none;
   opacity: 0;
@@ -83,8 +112,10 @@ const Pill = styled.span`
 
   &[data-ready="true"] {
     opacity: 1;
-    transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1),
-      width 380ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease-out;
+    transition:
+      transform 380ms cubic-bezier(0.16, 1, 0.3, 1),
+      width 380ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 200ms ease-out;
   }
 
   &[data-hidden="true"] {
@@ -102,11 +133,11 @@ const NavItem = styled(NavLink)`
   user-select: none;
   display: grid;
   place-items: center;
-  padding: 0.9rem 1.6rem;
+  padding: 1.4rem clamp(0.7rem, 1vw, 1.6rem);
   font-size: 1.4rem;
   font-weight: 500;
   white-space: nowrap;
-  color: ${({ theme }) => theme.colors.muted};
+  color: #eee5f0;
   transition: color 200ms ease-out;
 
   &:hover,
@@ -161,22 +192,37 @@ function AppLayout() {
   const navigation = useNavigation();
   const loading = navigation.state === "loading";
   const { pathname } = useLocation();
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 24);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+  const immersive = pathname === "/" || pathname.startsWith("/series/") || pathname.startsWith("/movie/");
   const { navRef, pillRef, pillProps, navProps } = useSlidingPill();
 
   return (
     <>
       <SkipLink href="#main-content">Skip to content</SkipLink>
-      <Header>
+      <Header $overlay={immersive && !scrolled}>
         <HeaderInner>
-          <Brand to="/" aria-label="Same-Server home">Same-Server</Brand>
+          <Brand to="/" aria-label="Same-Server home">
+            Same-Server
+          </Brand>
           <Nav ref={navRef} aria-label="Primary navigation" {...navProps}>
             <Pill ref={pillRef} {...pillProps} />
-            <NavItem to="/" end>Home</NavItem>
+            <NavItem to="/" end>
+              Home
+            </NavItem>
             <NavItem to="/live/categories">Live TV</NavItem>
-            <NavItem to="/vod/categories">Movies &amp; Series</NavItem>
+            <NavItem to="/vod/categories">Browse</NavItem>
             <NavItem to="/my-list">My List</NavItem>
           </Nav>
-          <Search />
+          <Tools>
+            <Expiry />
+            <Search />
+          </Tools>
         </HeaderInner>
       </Header>
       <PageArea id="main-content" tabIndex={-1} aria-busy={loading}>

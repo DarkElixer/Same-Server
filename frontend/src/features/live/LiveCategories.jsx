@@ -1,13 +1,16 @@
+import { getHistory } from "../../util/history";
+import { useFavorites } from "../../util/favorites";
+import MediaRow, { MediaList } from "../../ui/MediaRow";
 import { useQuery } from "@tanstack/react-query";
-import { useListControls } from "../../hooks/useListControls";
-import FilterDock from "./FilterDock";
+import { replaceSpecialChars } from "../../util/helper";
+import ChannelLayout from "./ChannelLayout";
+import { LiveChannelCatalog } from "./LiveChannels";
 import { getAllCategories } from "../../services/apiIptv";
 import { Heading } from "../../ui/Heading";
 import GridSkeleton from "../../ui/GridSkeleton";
-import CategoryList from "../../ui/CategoryList";
+import CollectionPicker from "../../ui/CollectionPicker";
 import CatalogState from "../../ui/CatalogState";
 import PageHeader from "../../ui/PageHeader";
-import { HeaderDescription } from "../../ui/catalogStyles";
 
 function LiveCategories() {
   const { isLoading, isError, data, refetch } = useQuery({
@@ -15,21 +18,53 @@ function LiveCategories() {
     queryFn: () => getAllCategories("live"),
     staleTime: Infinity,
   });
-  const controls = useListControls();
+  const favorites = useFavorites().filter((item) => item.type === "live");
+  const recent = getHistory()
+    .filter((item) => item.type === "live")
+    .slice(0, 4);
+
   const all = (data ?? []).filter(({ title }) => title !== "All");
-  const categories = controls.apply(all, (c) => c.title);
+  const first = all[0] && `${replaceSpecialChars(all[0].title)}-${all[0].id}`;
 
   return (
     <>
       <PageHeader>
-        <Heading $type="display">Live TV</Heading>
-        <HeaderDescription>Choose a category to find a channel.</HeaderDescription>
-        {all.length > 0 && <FilterDock {...controls.dockProps} searchPlaceholder="Search categories" />}
+        <div className="top">
+          <Heading $type="display">Live TV</Heading>
+          <CollectionPicker live items={all} />
+        </div>
       </PageHeader>
-      {isLoading ? <GridSkeleton /> :
-        isError ? <CatalogState title="Couldn’t load Live TV categories" retry={refetch} /> :
-        categories.length ? <CategoryList items={categories} live /> :
-        <CatalogState title={all.length ? "No categories match your search" : "No categories available"} />}
+      {[
+        ["Favorite channels", favorites],
+        ["Recently watched", recent],
+      ].map(
+        ([title, items]) =>
+          items.length > 0 && (
+            <section key={title}>
+              <PageHeader>
+                <Heading as="h2" $type="heading">
+                  {title}
+                </Heading>
+              </PageHeader>
+              <MediaList>
+                {items.map((item) => (
+                  <MediaRow key={item.url} item={item} subtitle="Live TV" />
+                ))}
+              </MediaList>
+            </section>
+          ),
+      )}
+      {isLoading ? (
+        <GridSkeleton />
+      ) : isError ? (
+        <CatalogState title="Couldn’t load Live TV categories" retry={refetch} />
+      ) : first ? (
+        <ChannelLayout initial={first}>
+          <LiveChannelCatalog categoryId={first} embedded />
+        </ChannelLayout>
+      ) : (
+        <CatalogState title="No categories available" />
+      )}
     </>
   );
 }

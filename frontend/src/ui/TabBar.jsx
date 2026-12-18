@@ -10,12 +10,16 @@ const Bar = styled.nav`
     display: flex;
     justify-content: space-around;
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
-    background: rgba(28, 25, 23, 0.8);
-    border-top: 1px solid ${({ theme }) => theme.colors.border};
+    left: 1.2rem;
+    right: 1.2rem;
+    margin: auto;
+    max-width: 44rem;
+    bottom: calc(0.9rem + env(safe-area-inset-bottom, 0px));
+    padding: 0.5rem;
+    background: rgba(36, 26, 41, 0.92);
+    box-shadow: 0 6px 26px #0e0618aa;
+    border-radius: 3.4rem;
+    border: 1px solid ${({ theme }) => theme.colors.border};
     backdrop-filter: blur(16px) saturate(140%);
     -webkit-backdrop-filter: blur(16px) saturate(140%);
     z-index: 1500;
@@ -27,8 +31,8 @@ const Pill = styled.span`
   top: 0.5rem;
   bottom: 0.5rem;
   left: 0;
-  border-radius: 0.4rem;
-  background: ${({ theme }) => theme.colors.surfaceRaised};
+  border-radius: 3rem;
+  background: #49283f;
   pointer-events: none;
   opacity: 0;
   transform: translateX(var(--x, 0));
@@ -36,8 +40,10 @@ const Pill = styled.span`
 
   &[data-ready="true"] {
     opacity: 1;
-    transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1),
-      width 380ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease-out;
+    transition:
+      transform 380ms cubic-bezier(0.16, 1, 0.3, 1),
+      width 380ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 200ms ease-out;
   }
 
   &[data-hidden="true"] {
@@ -60,10 +66,12 @@ const Item = styled(NavLink)`
   flex: 1;
   min-height: 5.6rem;
   padding: 0.4rem;
-  border-radius: 0.4rem;
+  border-radius: 3rem;
   text-align: center;
   gap: 0.4rem;
-  font: 600 1.05rem/1.2 "Inter", sans-serif;
+  font:
+    600 1.15rem/1.2 "Inter",
+    sans-serif;
   color: ${({ theme }) => theme.colors.muted};
 
   svg {
@@ -104,7 +112,7 @@ function TabBar() {
       </Item>
       <Item to="/vod/categories">
         <PiFilmSlateFill />
-        Movies &amp; Series
+        Browse
       </Item>
       <Item to="/my-list">
         <PiHeartFill />

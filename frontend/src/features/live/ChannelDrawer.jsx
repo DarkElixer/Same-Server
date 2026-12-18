@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { PiMagnifyingGlass, PiPlayFill } from "react-icons/pi";
 import styled from "styled-components";
-import { glassHi, pill, pillOn } from "../../styles/mixins";
+import { glassHi } from "../../styles/mixins";
 
 const Drawer = styled.aside`
   ${glassHi}
   position: absolute;
+  background: #211727f5;
   top: 9.6rem;
   bottom: 15rem;
   right: 2.6rem;
@@ -56,7 +57,7 @@ const JumpField = styled.div`
   display: flex;
   align-items: center;
   gap: 0.8rem;
-  height: 3.4rem;
+  height: 4.4rem;
   padding: 0 1.2rem;
   border-radius: ${({ theme }) => theme.radii.pill};
   background: rgba(255, 255, 255, 0.06);
@@ -77,18 +78,6 @@ const JumpField = styled.div`
       color: ${({ theme }) => theme.colors.muted};
     }
   }
-`;
-
-const Tabs = styled.div`
-  display: flex;
-  gap: 0.7rem;
-`;
-
-const Tab = styled.span`
-  ${pill}
-  padding: 0.6rem 1.1rem;
-  font-size: 1.15rem;
-  ${({ $active }) => $active && pillOn}
 `;
 
 const List = styled.div`
@@ -119,9 +108,9 @@ const Row = styled.button`
   ${({ $active }) =>
     $active &&
     `
-    background: rgba(80, 196, 124, 0.12);
-    border-color: #50c47c;
-    &:hover { background: rgba(80, 196, 124, 0.12); }
+    background: rgba(242, 164, 209, 0.12);
+    border-color: #f2a4d1;
+    &:hover { background: rgba(242, 164, 209, 0.12); }
   `}
 `;
 
@@ -152,7 +141,7 @@ const Info = styled.div`
   }
   div:last-child {
     font: 400 1.1rem/1.25;
-    color: ${({ theme, $active }) => ($active ? "#f5f5f4" : theme.colors.muted)};
+    color: ${({ theme, $active }) => ($active ? "#faf6fc" : theme.colors.muted)};
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -174,22 +163,20 @@ function ChannelDrawer({ channels = [], activeChannelId, onSelect }) {
     <Drawer aria-label="Channel switcher">
       <Head>
         <HeadRow>
-          <span>Zap</span>
-          <HintLabel>CLICK TO SWITCH</HintLabel>
+          <span>Channels</span>
+          <HintLabel>LIVE TV</HintLabel>
         </HeadRow>
         <JumpField>
           <PiMagnifyingGlass />
           <input
-            placeholder="Jump to channel"
+            aria-label="Find channel" placeholder="Find channel"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </JumpField>
-        <Tabs>
-          <Tab $active>All</Tab>
-        </Tabs>
       </Head>
       <List>
+        {!filtered.length && <p>No matching channels</p>}
         {filtered.map((channel) => {
           const active = channel.id === activeChannelId;
           return (

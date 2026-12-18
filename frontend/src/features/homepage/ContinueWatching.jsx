@@ -1,17 +1,39 @@
-import { PiX } from "react-icons/pi";
+import Rail from "./Rail";
+import { Link } from "react-router-dom";
+import { PiInfo, PiX } from "react-icons/pi";
 import styled from "styled-components";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { getContinueWatching, removeProgress } from "../../util/continueWatching";
 import { Heading } from "../../ui/Heading";
 import Image from "../../ui/Image";
-import { Wrapper, Row, Card, CardLink, Title, Subtitle } from "./homeRowStyles";
+import { Wrapper, Card, CardLink, Title, Subtitle } from "./homeRowStyles";
 
 const Scrim = styled.div`
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(0deg, rgba(12, 10, 9, 0.88), transparent 55%);
+  background: linear-gradient(0deg, rgba(23, 14, 27, 1), #170e1bbb 36%, transparent 82%);
 `;
+
+const Info = styled(Link)`
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 4.4rem;
+  height: 4.4rem;
+  svg {
+    background: #170e1bbb;
+    border-radius: 50%;
+    font-size: 2.4rem;
+  }
+`;
+function details(item) {
+  if (item.url.startsWith("/series/")) return item.url.split("/").slice(0, 3).join("/");
+  return `/movie/${item.url.split("-").pop()}?title=${encodeURIComponent(item.title)}`;
+}
 
 const ProgressTrack = styled.div`
   position: relative;
@@ -52,12 +74,8 @@ function minutesLeft(item) {
   return remaining >= 1 ? `${Math.round(remaining)} min left` : "Almost done";
 }
 
-function ContinueWatching() {
-  const [items, setItems] = useState([]);
-
-  useEffect(() => {
-    setItems(getContinueWatching());
-  }, []);
+function ContinueWatching({ mode }) {
+  const [items, setItems] = useState(getContinueWatching);
 
   function handleRemove(e, url) {
     e.preventDefault();
@@ -66,15 +84,16 @@ function ContinueWatching() {
     setItems(getContinueWatching());
   }
 
-  if (items.length === 0) return null;
+  const visible = items.filter((item) => mode === "all" || item.type === mode);
+  if (!visible.length) return null;
 
   return (
     <Wrapper>
       <Heading as="h2" $type="title">
         Continue Watching
       </Heading>
-      <Row>
-        {items.map((item) => (
+      <Rail title="Continue Watching">
+        {visible.map((item) => (
           <Card key={item.url}>
             <CardLink to={item.url}>
               <Image src={item.poster} altText="" />
@@ -85,6 +104,9 @@ function ContinueWatching() {
                 <ProgressFill $pct={Math.min(100, (item.position / item.duration) * 100)} />
               </ProgressTrack>
             </CardLink>
+            <Info aria-label={`About ${item.title}`} to={details(item)}>
+              <PiInfo />
+            </Info>
             <RemoveButton
               onClick={(e) => handleRemove(e, item.url)}
               aria-label="Remove from Continue Watching"
@@ -93,7 +115,7 @@ function ContinueWatching() {
             </RemoveButton>
           </Card>
         ))}
-      </Row>
+      </Rail>
     </Wrapper>
   );
 }

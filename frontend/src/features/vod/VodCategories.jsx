@@ -1,38 +1,107 @@
 import { useQuery } from "@tanstack/react-query";
-import { useListControls } from "../../hooks/useListControls";
-import FilterDock from "../live/FilterDock";
+import { useSearchParams } from "react-router-dom";
 import { getAllCategories } from "../../services/apiIptv";
+import { replaceSpecialChars } from "../../util/helper";
 import { Heading } from "../../ui/Heading";
-import GridSkeleton from "../../ui/GridSkeleton";
-import CategoryList from "../../ui/CategoryList";
+import CollectionPicker from "../../ui/CollectionPicker";
 import CatalogState from "../../ui/CatalogState";
 import PageHeader from "../../ui/PageHeader";
-import { HeaderDescription } from "../../ui/catalogStyles";
+import { FilterBar, FilterButton, MoreButton } from "../../ui/catalogStyles";
+import VodRow from "../homepage/VodRow";
+import VodRowSkeleton from "../homepage/VodRowSkeleton";
+import styled from "styled-components";
 
-function VodCategories() {
-  const { isLoading, isError, data, refetch } = useQuery({
-    queryKey: ["vodCategories"],
-    queryFn: () => getAllCategories("vod"),
-    staleTime: Infinity,
-  });
-  const controls = useListControls();
-  const all = (data ?? []).filter(({ title }) => title !== "All");
-  // Genres are A–Z by default; the toggle is kept for consistency with other lists.
-  const categories = controls.apply(all, (c) => c.title).sort((a, b) => a.title.localeCompare(b.title));
-
+const Languages = styled(FilterBar)`
+  flex-wrap: nowrap;
+  overflow: auto;
+  scrollbar-width: none;
+  padding: 0.4rem;
+  button {
+    text-transform: capitalize;
+  }
+`;
+const More = styled.div`
+  text-align: center;
+  padding: 3rem;
+`;
+export default function VodCategories() {
+  const {
+    data = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({ queryKey: ["vodCategories"], queryFn: () => getAllCategories("vod") });
+  const [params, setParams] = useSearchParams();
+  const all = data.filter((item) => item.title !== "All");
+  const language = (item) =>
+    item.title.includes("|") ? item.title.split("|")[0].trim().toLowerCase() : "other";
+  const languages = [...new Set(all.map(language))];
+  const selected = params.get("language");
+  const count = Math.min(all.length, Math.max(4, Number(params.get("rows")) || 4));
+  const categories = all.filter(
+    (g) => !/upcoming|latest cam/i.test(g.title) && (!selected || language(g) === selected),
+  );
+  const rows = selected
+    ? categories
+    : languages.flatMap((name) => categories.filter((g) => language(g) === name).slice(0, 1));
+  function update(name, limit) {
+    const next = new URLSearchParams();
+    if (name) next.set("language", name);
+    if (limit) next.set("rows", limit);
+    setParams(next, { replace: true, preventScrollReset: true });
+  }
   return (
     <>
       <PageHeader>
-        <Heading $type="display">Movies &amp; Series</Heading>
-        <HeaderDescription>Browse the catalog by genre.</HeaderDescription>
-        {all.length > 0 && <FilterDock {...controls.dockProps} searchPlaceholder="Search genres" />}
+        <div className="top">
+          <Heading $type="display">Browse</Heading>
+          <CollectionPicker items={all} />
+        </div>
+        <Languages role="group" aria-label="Collections">
+          <FilterButton $active={!selected} aria-pressed={!selected} onClick={() => update(null)}>
+            Discover
+          </FilterButton>
+          {languages.map((name) => (
+            <FilterButton
+              key={name}
+              $active={selected === name}
+              aria-pressed={selected === name}
+              onClick={() => update(name)}
+            >
+              {name}
+            </FilterButton>
+          ))}
+        </Languages>
       </PageHeader>
-      {isLoading ? <GridSkeleton /> :
-        isError ? <CatalogState title="Couldn’t load genres" retry={refetch} /> :
-        categories.length ? <CategoryList items={categories} /> :
-        <CatalogState title={all.length ? "No genres match your search" : "No genres available"} />}
+      {isLoading ? (
+        <VodRowSkeleton />
+      ) : isError ? (
+        <CatalogState title="Couldn’t load genres" retry={refetch} />
+      ) : (
+        <>
+          {!selected && <VodRow title="Newly added" categoryId="*" />}
+          {rows.slice(0, count).map((item) => (
+            <VodRow
+              key={item.id}
+              categoryId={item.id}
+              title={item.title}
+              viewAllLink={`/vod/categories/${replaceSpecialChars(item.title)}-${item.id}`}
+            />
+          ))}
+          {rows.length > count && (
+            <More>
+              <MoreButton onClick={() => update(selected, count + 4)}>Show more collections</MoreButton>
+            </More>
+          )}
+          {selected && !rows.length && (
+            <CatalogState
+              title="No collections available"
+              to="/vod/categories"
+              actionLabel="Discover titles"
+            />
+          )}
+        </>
+      )}
     </>
   );
 }
-
-export default VodCategories;

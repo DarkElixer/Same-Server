@@ -1,3 +1,4 @@
+import QuickPlay from "./QuickPlay";
 import { Link } from "react-router-dom";
 import styled from "styled-components";
 import { Box } from "./Box";
@@ -18,13 +19,10 @@ export default function CatalogCard({ item, onToggle }) {
   return (
     <Box as="article" $variant={item.type === "live" ? "small" : undefined}>
       <Target to={item.url}>
-        <Image
-          variant={item.type === "live" ? "small" : undefined}
-          src={item.poster}
-          altText=""
-        />
+        <Image variant={item.type === "live" ? "small" : undefined} src={item.poster} altText="" />
         <p>{item.title}</p>
       </Target>
+      <QuickPlay item={item} grid />
       <FavoriteButton item={item} onToggle={onToggle} />
     </Box>
   );

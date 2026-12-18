@@ -1,3 +1,5 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { portal } from "../constants/servicesConstants";
 import { Link } from "react-router-dom";
 import { PiCaretRight, PiFilmSlate, PiTelevisionSimple } from "react-icons/pi";
 import styled from "styled-components";
@@ -22,11 +24,32 @@ const Category = styled(Link)`
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 1.2rem;
-  min-height: 6rem;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  img {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 50%;
+    height: 100%;
+    object-fit: cover;
+    z-index: -1;
+    opacity: 0.48;
+    mask-image: linear-gradient(90deg, transparent, #000);
+  }
+  min-height: 8rem;
+  overflow-wrap: anywhere;
+  background: linear-gradient(110deg, #382338, #251c30);
+  li:nth-child(3n + 2) & {
+    background: linear-gradient(115deg, #352844, #24202e);
+  }
+  li:nth-child(3n) & {
+    background: linear-gradient(115deg, #44263a, #261d29);
+  }
   padding: 1rem 1.4rem;
   border: 1px solid ${({ theme }) => theme.colors.border};
   border-radius: 1.2rem;
-  background: ${({ theme }) => theme.colors.surface};
+
   font-size: 1.5rem;
   font-weight: 700;
   line-height: 1.3;
@@ -46,6 +69,13 @@ const Category = styled(Link)`
 `;
 
 export default function CategoryList({ items, live }) {
+  const client = useQueryClient();
+  function artwork(id) {
+    if (live) return null;
+    const row = client.getQueryData(["vodRow", id]) || client.getQueryData(["vod", id])?.pages?.[0];
+    const image = row?.data?.find((item) => item.screenshot_uri)?.screenshot_uri;
+    return image ? <img alt="" loading="lazy" src={portal + image} /> : null;
+  }
   const Icon = live ? PiTelevisionSimple : PiFilmSlate;
 
   return (
@@ -55,6 +85,7 @@ export default function CategoryList({ items, live }) {
           <Category to={`${replaceSpecialChars(title)}-${id}`}>
             <Icon aria-hidden="true" />
             <span>{title}</span>
+            {artwork(id)}
             <PiCaretRight aria-hidden="true" />
           </Category>
         </li>

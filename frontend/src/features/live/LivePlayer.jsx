@@ -1,3 +1,4 @@
+import { recordHistory } from "../../util/history";
 import { getLiveChannelLink } from "../../services/apiLive";
 import { getAllCategoriesChannel } from "../../services/apiIptv";
 import { useQuery } from "@tanstack/react-query";
@@ -70,6 +71,7 @@ function LivePlayer() {
       <HlsPlayer
         src={`/live/proxy/master.m3u8?url=${encodeURIComponent(channelLink)}`}
         live
+        onPlay={() => recordHistory({ url: `/live/play/${channelname}`, title: getOrignalNmae(channelname), type: "live" })}
         onRetry={refetch}
         backTo={backTo}
         title={getOrignalNmae(channelname)}
@@ -86,9 +88,10 @@ function LivePlayer() {
         <ChannelDrawer
           channels={channels}
           activeChannelId={channelId}
-          onSelect={(channel) =>
-            navigate(`/live/play/${replaceSpecialChars(channel.name)}-${channel.id}`, { replace: true, state: { category } })
-          }
+          onSelect={(channel) => {
+            setDrawerOpen(false);
+            navigate(`/live/play/${replaceSpecialChars(channel.name)}-${channel.id}`, { replace: true, state: { category } });
+          }}
         />
       )}
     </Stage>

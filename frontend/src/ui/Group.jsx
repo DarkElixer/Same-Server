@@ -12,7 +12,7 @@ const StyledGroup = styled.div`
   }
 `;
 
-function Group({ setSelectedEpisodeRange, selectedEpisodeRange, data, allowAll = true }) {
+function Group({ setSelectedEpisodeRange, selectedEpisodeRange, data, allowAll = true, ascending = false }) {
   const episodes = data?.pages?.[0]?.data?.[0]?.series;
   if (!episodes?.length || episodes.length <= 14) return null;
 
@@ -33,8 +33,9 @@ function Group({ setSelectedEpisodeRange, selectedEpisodeRange, data, allowAll =
         </FilterButton>
       )}
       {Array.from({ length: groupsCount }, (_, index) => {
-        const first = episodes[index * pageSize];
-        const last = episodes[Math.min((index + 1) * pageSize, episodes.length) - 1];
+        const page = ascending ? groupsCount - 1 - index : index;
+        const first = episodes[page * pageSize];
+        const last = episodes[Math.min((page + 1) * pageSize, episodes.length) - 1];
         const start = Math.min(first, last);
         const end = Math.max(first, last);
 

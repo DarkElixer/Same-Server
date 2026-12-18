@@ -1,14 +1,16 @@
+import QuickPlay from "../../ui/QuickPlay";
+import CatalogState from "../../ui/CatalogState";
+import Rail from "./Rail";
 import { useQueries } from "@tanstack/react-query";
 import styled from "styled-components";
 import { Link } from "react-router-dom";
 import { vodRowQuery } from "./vodRowQuery";
-import { portal } from "../../constants/servicesConstants";
-import { replaceSpecialChars } from "../../util/helper";
+import { catalogItem as toCatalogItem } from "../../util/catalog";
 import { tile } from "../../styles/mixins";
 import { Heading } from "../../ui/Heading";
 import Image from "../../ui/Image";
 import FavoriteButton from "../../ui/FavoriteButton";
-import { Row, RowHeader, Wrapper } from "./homeRowStyles";
+import { RowHeader, Wrapper } from "./homeRowStyles";
 
 const TRENDING_LIMIT = 10;
 const TRENDING_CATEGORY_LIMIT = 8; // bounds parallel catalog requests on the home page
@@ -16,79 +18,42 @@ const TRENDING_CATEGORY_LIMIT = 8; // bounds parallel catalog requests on the ho
 const EXCLUDED_CATEGORY = /upcoming|cam|rhymes|music|religious/i;
 
 const TrendingWrapper = styled(Wrapper)`
-  margin-top: 3.6rem;
-`;
-
-const Intro = styled.p`
-  margin-top: 0.5rem;
-  color: ${({ theme }) => theme.colors.muted};
-  font-size: 1.3rem;
+  margin-top: 2rem;
 `;
 
 const RankedCard = styled.article`
   position: relative;
-  display: flex;
-  align-items: flex-end;
-  flex: 0 0 236px;
-  height: 286px;
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-
-  &:hover {
-    transform: translateY(-6px);
-  }
-
-  @media (max-width: 600px) {
-    flex-basis: 182px;
-    height: 216px;
-  }
+  flex: 0 0 clamp(14rem, 14vw, 21rem);
+  aspect-ratio: 2/3;
 `;
-
 const PosterFrame = styled.div`
-  ${tile}
-  position: relative;
-  z-index: 1;
-  flex: 0 0 176px;
-  height: 264px;
-
-  @media (max-width: 600px) {
-    flex-basis: 132px;
-    height: 198px;
-  }
+  ${tile} height:100%;
 `;
-
 const PosterLink = styled(Link)`
   display: block;
   position: relative;
-  width: 100%;
   height: 100%;
-  color: ${({ theme }) => theme.colors.text};
 `;
-
 const Scrim = styled.div`
   position: absolute;
   inset: 0;
-  z-index: 1;
-  background: linear-gradient(0deg, rgba(12, 10, 9, 0.94), transparent 58%);
+  background: linear-gradient(0deg, #150d1b, transparent 42%);
 `;
-
 const Rank = styled.span`
-  position: relative;
-  z-index: 0;
-  width: 6.8rem;
-  margin-right: -1.6rem;
-  color: transparent;
-  font: 800 8.8rem/0.72 "Inter", sans-serif;
-  font-style: italic;
-  letter-spacing: -0.16em;
-  -webkit-text-stroke: 2px rgba(255, 255, 255, 0.72);
-  text-shadow: 0 0.8rem 1.6rem rgba(0, 0, 0, 0.42);
-
-  @media (max-width: 600px) {
-    width: 5rem;
-    margin-right: -1.1rem;
-    font-size: 6.4rem;
-    -webkit-text-stroke-width: 1.5px;
-  }
+  position: absolute;
+  top: 0;
+  left: 1rem;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 3.2rem;
+  height: 4rem;
+  background: linear-gradient(150deg, #ffdaf1, #de88bf);
+  color: #291627;
+  font-size: 1.8rem;
+  font-weight: 800;
+  border-radius: 0 0 1rem 1rem;
+  box-shadow: 0 3px 12px #10091e45;
 `;
 
 const Title = styled.p`
@@ -108,22 +73,6 @@ function popularityScore(item) {
   return Number(item.count ?? 0) || 0;
 }
 
-function toCatalogItem(item) {
-  const isMovie = item.is_series === "0";
-  const url = isMovie
-    ? `/movie/play/${replaceSpecialChars(item.name)}-${item.id}`
-    : `/series/${replaceSpecialChars(item.name)}-${item.screenshots}-${item.id}`;
-  const poster = item.screenshot_uri ? `${portal}${item.screenshot_uri}` : undefined;
-
-  return {
-    id: `vod-${item.id}`,
-    type: isMovie ? "movie" : "series",
-    title: item.name,
-    poster,
-    url,
-  };
-}
-
 function TrendingHindi({ categories: allCategories }) {
   const categories = allCategories.filter((category) => !EXCLUDED_CATEGORY.test(category.title));
   const queries = useQueries({
@@ -138,17 +87,27 @@ function TrendingHindi({ categories: allCategories }) {
     .sort((first, second) => popularityScore(second) - popularityScore(first))
     .slice(0, TRENDING_LIMIT);
 
-  if (queries.some((query) => query.isLoading) || items.length === 0) return null;
+  if (queries.some((query) => query.isLoading)) return null;
+  if (!items.length) {
+    const failed = queries.filter((query) => query.isError);
+    return failed.length ? (
+      <CatalogState
+        title="Couldn’t load Trending Hindi"
+        retry={() => failed.forEach((query) => query.refetch())}
+      />
+    ) : null;
+  }
 
   return (
     <TrendingWrapper>
       <RowHeader>
         <div>
-          <Heading as="h2" $type="title">Trending Hindi This Week</Heading>
-          <Intro>Popular picks from your Hindi catalog</Intro>
+          <Heading as="h2" $type="title">
+            Trending Hindi
+          </Heading>
         </div>
       </RowHeader>
-      <Row>
+      <Rail title="Trending Hindi">
         {items.map((item, index) => {
           const catalogItem = toCatalogItem(item);
           return (
@@ -160,12 +119,13 @@ function TrendingHindi({ categories: allCategories }) {
                   <Scrim />
                   <Title>{catalogItem.title}</Title>
                 </PosterLink>
+                <QuickPlay item={catalogItem} />
                 <FavoriteButton item={catalogItem} />
               </PosterFrame>
             </RankedCard>
           );
         })}
-      </Row>
+      </Rail>
     </TrendingWrapper>
   );
 }

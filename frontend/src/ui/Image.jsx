@@ -1,4 +1,5 @@
 import { PiFilmSlate, PiTelevisionSimple } from "react-icons/pi";
+import { useInView } from "react-intersection-observer";
 import { useState } from "react";
 import styled from "styled-components";
 
@@ -9,8 +10,8 @@ const Frame = styled.span`
   place-items: center;
   overflow: hidden;
   border-radius: inherit;
-  background: linear-gradient(155deg, #292524, #1c1917);
-  color: #79716b;
+  background: linear-gradient(155deg, #312235, #17121c);
+  color: #ad9bb4;
 
   svg {
     width: min(24%, 3.2rem);
@@ -24,6 +25,7 @@ const StyledImage = styled.img`
   width: 100%;
   height: 100%;
   object-fit: ${({ $variant }) => $variant === "small" ? "contain" : "cover"};
+  background:#271e2d;
   opacity: ${({ $loaded }) => $loaded ? 1 : 0};
   transition: opacity 0.25s ease;
 
@@ -52,11 +54,12 @@ function Poster({ variant, src, altText }) {
 }
 
 function Image({ variant, src, altText = "" }) {
+  const { ref, inView } = useInView({ rootMargin: "350px 200px", triggerOnce: true, fallbackInView: true });
   const Icon = variant === "small" ? PiTelevisionSimple : PiFilmSlate;
   return (
-    <Frame>
+    <Frame ref={ref}>
       <Icon aria-hidden="true" />
-      {src && <Poster key={src} variant={variant} src={src} altText={altText} />}
+      {src && inView && <Poster key={src} variant={variant} src={src} altText={altText} />}
     </Frame>
   );
 }

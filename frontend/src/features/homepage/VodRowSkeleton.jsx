@@ -9,13 +9,13 @@ const TitleSkeleton = styled(SkeletonBlock)`
 `;
 
 const CardSkeleton = styled(SkeletonBlock)`
-  flex: 0 0 160px;
-  height: 230px;
+  flex: 0 0 176px;
+  height: 264px;
   border-radius: ${({ theme }) => theme.radii.md};
 
   @media (max-width: 600px) {
-    flex-basis: 120px;
-    height: 175px;
+    flex-basis: 132px;
+    height: 198px;
   }
 `;
 

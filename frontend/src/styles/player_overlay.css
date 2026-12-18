@@ -29,11 +29,11 @@
 
 .autoplay-content {
   pointer-events: auto;
-  background: rgba(28, 25, 23, 0.92);
+  background: rgba(23, 18, 28, 0.92);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid #363230;
-  border-radius: 6px;
+  border-radius: 20px;
   padding: clamp(1.2rem, 4vw, 3.2rem);
   width: min(100% - 2rem, 28rem);
   max-height: calc(100% - 1.6rem);
@@ -47,7 +47,7 @@
 
 @supports not (backdrop-filter: blur(1px)) {
   .autoplay-content {
-    background: #1c1917;
+    background: #17121c;
   }
 }
 
@@ -55,7 +55,7 @@
   font-family: "JetBrains Mono", monospace;
   font-size: 1.1rem;
   font-weight: 600;
-  color: #a6a09b;
+  color: #c2b6c7;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -99,7 +99,7 @@
 }
 
 .autoplay-timer-circle {
-  stroke: #50c47c;
+  stroke: #f2a4d1;
   stroke-linecap: butt;
   transition: stroke-dashoffset 1s linear;
 }
@@ -131,41 +131,41 @@
 }
 
 .autoplay-play-btn {
-  background: #50c47c;
-  color: #0c0a09;
+  background: #f2a4d1;
+  color: #1d1120;
   border: none;
   padding: 0.9rem 2.2rem;
   min-height: 4.4rem;
   font-size: 1.4rem;
   font-weight: 700;
-  border-radius: 4px;
+  border-radius: 16px;
   cursor: pointer;
   box-shadow: none;
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .autoplay-play-btn:hover {
-  background: #5fca78;
+  background: #ffbde1;
   transform: translateY(-1px);
   box-shadow: none;
 }
 
 .autoplay-cancel-btn {
   background-color: transparent;
-  color: #a6a09b;
+  color: #c2b6c7;
   border: 1px solid #44403b;
   padding: 0.9rem 2.2rem;
   min-height: 4.4rem;
   font-size: 1.4rem;
   font-weight: 500;
-  border-radius: 4px;
+  border-radius: 16px;
   cursor: pointer;
   transition: background 0.2s ease, color 0.2s ease;
 }
 
 .autoplay-cancel-btn:hover {
-  background-color: #292524;
-  color: #f5f5f4;
+  background-color: #312235;
+  color: #faf6fc;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -184,7 +184,7 @@
 /* Compact Episode List Styles (Mobile Only) */
 .compact-episode-list-container {
   padding: 1.5rem;
-  background-color: #1c1917;
+  background-color: #17121c;
   overflow-y: auto;
   border-inline-start: 1px solid rgba(255, 255, 255, 0.1);
 }
@@ -232,8 +232,8 @@
 }
 
 .compact-episode-item.active {
-  background: rgba(80, 196, 124, 0.12);
-  border: 1px solid #50c47c;
+  background: rgba(242, 164, 209, 0.12);
+  border: 1px solid #f2a4d1;
   box-shadow: none;
 }
 
@@ -242,7 +242,7 @@
   width: 8rem;
   height: 5rem;
   flex-shrink: 0;
-  border-radius: 4px;
+  border-radius: 16px;
   overflow: hidden;
 }
 
@@ -257,8 +257,8 @@
   bottom: 0;
   left: 0;
   right: 0;
-  background: #50c47c;
-  color: #0c0a09;
+  background: #f2a4d1;
+  color: #1d1120;
   font-size: 1rem;
   font-weight: 700;
   text-align: center;
@@ -275,7 +275,7 @@
 
 .compact-episode-number {
   font-size: 1.15rem;
-  color: #95e0b1;
+  color: #ffc6e6;
   font-weight: 600;
 }
 

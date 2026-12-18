@@ -11,6 +11,7 @@ export const GridBox = styled.div`
   > :not(footer) {
     min-width: 0;
     min-height: 0;
+    ${({ $compact }) => !$compact && "box-sizing:content-box; height:auto; padding-bottom:4.8rem;"}
     aspect-ratio: ${({ $compact }) => $compact ? "auto" : "2 / 3"};
   }
 

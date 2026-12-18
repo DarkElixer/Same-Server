@@ -1,4 +1,5 @@
-import { useState } from "react";
+import ChannelLayout from "./ChannelLayout";
+import { useListControls } from "../../hooks/useListControls";
 import { Link, useParams } from "react-router-dom";
 import { PiArrowLeft, PiPlayFill } from "react-icons/pi";
 import styled from "styled-components";
@@ -45,6 +46,12 @@ const ChannelLink = styled(Link)`
     overflow-wrap: anywhere;
   }
 
+  small {
+    display: block;
+    margin-top: 0.4rem;
+    font-size: 1.1rem;
+    color: ${({ theme }) => theme.colors.live};
+  }
   > svg {
     color: ${({ theme }) => theme.colors.accentSoft};
   }
@@ -76,12 +83,19 @@ function renderChannel(channel, category) {
   return (
     <Tile key={channel.id}>
       <ChannelLink to={url} state={{ category }}>
-        <Mark><Image variant="small" src={poster} /></Mark>
-        <span>{channel.name}</span>
+        <Mark>
+          <Image variant="small" src={poster} />
+        </Mark>
+        <span>
+          {channel.name}
+          <small>● Live</small>
+        </span>
         <PiPlayFill aria-hidden="true" />
       </ChannelLink>
       <Save>
-        <FavoriteButton item={{ id: `live-${channel.id}`, type: "live", title: channel.name, poster, url }} />
+        <FavoriteButton
+          item={{ id: `live-${channel.id}`, type: "live", title: channel.name, poster, url, category }}
+        />
       </Save>
     </Tile>
   );
@@ -89,23 +103,24 @@ function renderChannel(channel, category) {
 
 function LiveChannels() {
   const { categoryId } = useParams();
-  return <LiveChannelCatalog key={categoryId} categoryId={categoryId} />;
+  return (
+    <ChannelLayout>
+      <LiveChannelCatalog key={categoryId} categoryId={categoryId} />
+    </ChannelLayout>
+  );
 }
 
-function LiveChannelCatalog({ categoryId }) {
+export function LiveChannelCatalog({ categoryId, embedded = false }) {
   const categoryIdFromURL = categoryId.split("-").pop();
   const categoryName = getOrignalNmae(categoryId);
-  const [search, setSearch] = useState("");
-  const [sortAsc, setSortAsc] = useState(false);
-  const query = search.trim().toLowerCase();
+  const { query, sortAsc, dockProps } = useListControls();
   const debouncedQuery = useDebounce(query);
   const isFiltering = Boolean(query) || sortAsc;
-  const {
-    ref, data, isFetchingNextPage, status, hasNextPage, fetchNextPage, refetch, isFetchNextPageError,
-  } = useInfiniteScrolling("live", categoryIdFromURL, getAllCategoriesChannel, {
-    autoLoad: !isFiltering,
-    loadAll: sortAsc || Boolean(query && debouncedQuery),
-  });
+  const { ref, data, isFetchingNextPage, status, hasNextPage, fetchNextPage, refetch, isFetchNextPageError } =
+    useInfiniteScrolling("live", categoryIdFromURL, getAllCategoriesChannel, {
+      autoLoad: !isFiltering,
+      loadAll: sortAsc || Boolean(query && debouncedQuery),
+    });
 
   const allChannels = data?.pages.flatMap((group) => group.data) ?? [];
   const totalCount = data?.pages[0]?.total_items ?? allChannels.length;
@@ -116,12 +131,22 @@ function LiveChannelCatalog({ categoryId }) {
   return (
     <>
       <PageHeader>
-        <BackLink to="/live/categories"><PiArrowLeft aria-hidden="true" /> Live TV</BackLink>
-        <Heading $type="display">{categoryName}</Heading>
-        {data && <HeaderDescription>{totalCount} {Number(totalCount) === 1 ? "channel" : "channels"}</HeaderDescription>}
+        {!embedded && (
+          <BackLink to="/live/categories">
+            <PiArrowLeft aria-hidden="true" /> Live TV
+          </BackLink>
+        )}
+        <Heading as={embedded ? "h2" : "h1"} $type={embedded ? "heading" : "display"}>
+          {categoryName}
+        </Heading>
+        {data && (
+          <HeaderDescription>
+            {totalCount} {Number(totalCount) === 1 ? "channel" : "channels"}
+          </HeaderDescription>
+        )}
         {allChannels.length > 0 && (
           <>
-            <FilterDock search={search} onSearchChange={setSearch} sortAsc={sortAsc} onToggleSort={() => setSortAsc(!sortAsc)} />
+            <FilterDock {...dockProps} />
             {isFiltering && (
               <HeaderDescription role="status">
                 {isScanning
@@ -132,7 +157,7 @@ function LiveChannelCatalog({ categoryId }) {
           </>
         )}
       </PageHeader>
-      {status === "pending" && <GridSkeleton />}
+      {status === "pending" && <GridSkeleton compact />}
       {status === "error" && !data && <CatalogState title="Couldn’t load channels" retry={refetch} />}
       {data && visibleChannels.length === 0 && !hasNextPage && (
         <CatalogState title={query ? "No matching channels" : "No channels available"} />
@@ -142,8 +167,16 @@ function LiveChannelCatalog({ categoryId }) {
           {visibleChannels.map((channel) => renderChannel(channel, categoryId))}
           {hasNextPage && !isFiltering && (
             <Footer ref={ref}>
-              <MoreButton type="button" onClick={() => fetchNextPage({ cancelRefetch: false })} disabled={isFetchingNextPage}>
-                {isFetchingNextPage ? "Loading channels…" : isFetchNextPageError ? "Retry loading channels" : "Load more channels"}
+              <MoreButton
+                type="button"
+                onClick={() => fetchNextPage({ cancelRefetch: false })}
+                disabled={isFetchingNextPage}
+              >
+                {isFetchingNextPage
+                  ? "Loading channels…"
+                  : isFetchNextPageError
+                    ? "Retry loading channels"
+                    : "Load more channels"}
               </MoreButton>
             </Footer>
           )}

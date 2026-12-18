@@ -44,7 +44,7 @@ const PlayerContainer = styled.div`
   position: relative;
   width: 100%;
   height: ${({ $fullscreen }) => ($fullscreen ? "100dvh" : "100%")};
-  background: ${({ theme }) => theme.colors.background};
+  background: #000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -61,7 +61,7 @@ const FullscreenFrame = styled.div`
 
   &:fullscreen {
     display: block;
-    background: ${({ theme }) => theme.colors.background};
+    background: #000;
 
     > ${PlayerContainer} {
       height: 100%;
@@ -87,7 +87,7 @@ const Video = styled.video`
   width: 100%;
   height: 100%;
   object-fit: contain;
-  background: ${({ theme }) => theme.colors.background};
+  background: #000;
 `;
 
 const ControlsOverlay = styled.div`
@@ -470,7 +470,7 @@ const ErrorOverlay = styled.div`
   align-items: center;
   justify-content: center;
   gap: 1.2rem;
-  background: ${({ theme }) => theme.colors.background};
+  background: #000;
   color: ${({ theme }) => theme.colors.text};
   text-align: center;
   padding: 2rem;

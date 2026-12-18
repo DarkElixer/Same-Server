@@ -1,15 +1,17 @@
+import QuickPlay from "../../ui/QuickPlay";
+import Rail from "./Rail";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import styled from "styled-components";
 import { vodRowQuery } from "./vodRowQuery";
-import { replaceSpecialChars } from "../../util/helper";
-import { portal } from "../../constants/servicesConstants";
+import { catalogItem } from "../../util/catalog";
+import { MoreButton } from "../../ui/catalogStyles";
 import { tile } from "../../styles/mixins";
 import { Heading } from "../../ui/Heading";
 import Image from "../../ui/Image";
 import FavoriteButton from "../../ui/FavoriteButton";
 import VodRowSkeleton from "./VodRowSkeleton";
-import { Wrapper, RowHeader, ViewAllLink, Row } from "./homeRowStyles";
+import { Wrapper, RowHeader, ViewAllLink } from "./homeRowStyles";
 
 const PosterCard = styled.div`
   ${tile}
@@ -43,7 +45,7 @@ const Scrim = styled.div`
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(0deg, rgba(12, 10, 9, 0.85), transparent 55%);
+  background: linear-gradient(0deg, rgba(23, 14, 27, 0.85), transparent 55%);
 `;
 
 const PosterLink = styled(Link)`
@@ -54,51 +56,57 @@ const PosterLink = styled(Link)`
   color: ${({ theme }) => theme.colors.text};
 `;
 
-function VodRow({ title, categoryId, viewAllLink }) {
-  const { data, isLoading, isError } = useQuery(vodRowQuery(categoryId));
+function VodRow({ title, categoryId, viewAllLink, mode = "all", excludeId }) {
+  const { data, isLoading, isError, refetch } = useQuery(vodRowQuery(categoryId));
 
   if (isLoading) return <VodRowSkeleton />;
 
-  const items = data?.data ?? [];
-  if (isError || items.length === 0) return null;
+  const items = (data?.data ?? []).filter(
+    (record) =>
+      String(record.id) !== excludeId &&
+      (mode === "all" || (mode === "movie") === (String(record.is_series) === "0")),
+  );
+  if (isError)
+    return (
+      <Wrapper>
+        <h2>{title}</h2>
+        <MoreButton onClick={() => refetch()}>Retry</MoreButton>
+      </Wrapper>
+    );
+  if (items.length === 0) return null;
 
   return (
     <Wrapper>
       <RowHeader>
         <Heading as="h2" $type="title">
-          {title}
+          {title
+            .split(" | ")
+            .map((part) =>
+              part
+                .toLowerCase()
+                .replace(/\b\w/g, (c) => c.toUpperCase())
+                .replace(/\b(4k|uhd|tv)\b/gi, (c) => c.toUpperCase()),
+            )
+            .join(" · ")}
         </Heading>
-        {viewAllLink && <ViewAllLink to={viewAllLink}>View All</ViewAllLink>}
+        {viewAllLink && <ViewAllLink to={viewAllLink}>See all</ViewAllLink>}
       </RowHeader>
-      <Row>
+      <Rail title={title}>
         {items.map((series) => {
-          const isMovie = series.is_series === "0";
-          const url = isMovie
-            ? `/movie/play/${replaceSpecialChars(series.name)}-${series.id}`
-            : `/series/${replaceSpecialChars(series.name)}-${series.screenshots}-${series.id}`;
-          const poster = series.screenshot_uri
-            ? `${portal}${series.screenshot_uri}`
-            : undefined;
+          const item = catalogItem(series);
           return (
             <PosterCard key={series.id}>
-              <PosterLink to={url}>
-                <Image src={poster} altText="" />
+              <PosterLink to={item.url}>
+                <Image src={item.poster} altText="" />
                 <Scrim />
                 <p>{series.name}</p>
               </PosterLink>
-              <FavoriteButton
-                item={{
-                  id: `vod-${series.id}`,
-                  type: isMovie ? "movie" : "series",
-                  title: series.name,
-                  poster,
-                  url,
-                }}
-              />
+              <QuickPlay item={item} />
+              <FavoriteButton item={item} />
             </PosterCard>
           );
         })}
-      </Row>
+      </Rail>
     </Wrapper>
   );
 }

@@ -3,12 +3,12 @@ import { PiArrowLeft } from "react-icons/pi";
 import { useListControls } from "../../hooks/useListControls";
 import FilterDock from "../live/FilterDock";
 import { useInfiniteScrolling } from "../../hooks/useInfiniteScrolling";
-import { getOrignalNmae, replaceSpecialChars } from "../../util/helper";
+import { getOrignalNmae } from "../../util/helper";
 import { getAllCategoriesChannel } from "../../services/apiIptv";
 import { Heading } from "../../ui/Heading";
 import { GridBox } from "../../ui/GridBox";
 import { Footer } from "../../ui/Footer";
-import { portal } from "../../constants/servicesConstants";
+import { catalogItem } from "../../util/catalog";
 import GridSkeleton from "../../ui/GridSkeleton";
 import CatalogCard from "../../ui/CatalogCard";
 import CatalogState from "../../ui/CatalogState";
@@ -16,18 +16,7 @@ import PageHeader from "../../ui/PageHeader";
 import { BackLink, MoreButton } from "../../ui/catalogStyles";
 
 function renderSeries(series) {
-  const isMovie = series.is_series === "0";
-  const title = replaceSpecialChars(series.name);
-
-  return (
-    <CatalogCard key={series.id} item={{
-      id: `vod-${series.id}`,
-      type: isMovie ? "movie" : "series",
-      title: series.name,
-      poster: series.screenshot_uri ? `${portal}${series.screenshot_uri}` : undefined,
-      url: isMovie ? `/movie/play/${title}-${series.id}` : `/series/${title}-${series.screenshots}-${series.id}`,
-    }} />
-  );
+  return <CatalogCard key={series.id} item={catalogItem(series)} />;
 }
 
 function VodCategoriesItem() {

@@ -3,12 +3,11 @@ import { useListControls } from "../../hooks/useListControls";
 import FilterDock from "../live/FilterDock";
 import { useInfiniteScrolling } from "../../hooks/useInfiniteScrolling";
 import { getVodItemBySearch } from "../../services/apiVod";
-import { replaceSpecialChars } from "../../util/helper";
 import { GridBox } from "../../ui/GridBox";
 import { Heading } from "../../ui/Heading";
 import { Footer } from "../../ui/Footer";
 import GridSkeleton from "../../ui/GridSkeleton";
-import { portal } from "../../constants/servicesConstants";
+import { catalogItem } from "../../util/catalog";
 import CatalogCard from "../../ui/CatalogCard";
 import CatalogState from "../../ui/CatalogState";
 import PageHeader from "../../ui/PageHeader";
@@ -79,19 +78,7 @@ function SearchedItemBox() {
       )}
       {data && (matches.length > 0 || hasNextPage) && (
         <GridBox>
-          {matches.map((item) => {
-            const movie = item.is_series === "0";
-            const title = replaceSpecialChars(item.name);
-            return (
-              <CatalogCard key={item.id} item={{
-                id: `vod-${item.id}`,
-                type: movie ? "movie" : "series",
-                title: item.name,
-                poster: item.screenshot_uri ? `${portal}${item.screenshot_uri}` : undefined,
-                url: movie ? `/movie/play/${title}-${item.id}` : `/series/${title}-${item.screenshots}-${item.id}`,
-              }} />
-            );
-          })}
+          {matches.map(item => <CatalogCard key={item.id} item={catalogItem(item)} />)}
           {hasNextPage && (
             <Footer ref={ref}>
               <MoreButton type="button" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
