@@ -49,18 +49,26 @@ const HeaderInner = styled.div`
 const Tools = styled.div`
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  @media (max-width: 355px) {
-    span {
-      white-space: normal;
-      line-height: 1.25;
-    }
+  gap: 0.4rem;
+
+  > button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 4.4rem;
+    height: 4.4rem;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: white;
+    cursor: pointer;
+    font-size: 2.4rem;
+    filter: drop-shadow(0 1px 3px #10091699);
   }
-  @media (min-width: 769px) and (max-width: 1000px) {
-    > span {
-      font-size: 1.05rem;
-      padding: 0.4rem;
-    }
+
+  > button:hover, > button[aria-expanded="true"] {
+    background: rgba(28, 17, 33, 0.65);
+    color: ${({ theme }) => theme.colors.accentSoft};
   }
 `;
 
@@ -225,8 +233,8 @@ function AppLayout() {
             <NavItem to="/my-list">My List</NavItem>
           </Nav>
           <Tools>
-            <Expiry />
             <Search />
+            <Expiry />
           </Tools>
         </HeaderInner>
       </Header>

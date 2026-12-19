@@ -181,14 +181,9 @@ function Search() {
 
   return (
     <Dialog.Root open={open} onOpenChange={(next) => (next ? openSearch() : setOpen(false))}>
-      <Dialog.Trigger
-        render={
-          <Button type="button" aria-label="Search">
-            <PiMagnifyingGlassBold aria-hidden="true" />
-            <span>Search</span>
-          </Button>
-        }
-      />
+      <Dialog.Trigger aria-label="Search" title="Search (/)">
+        <PiMagnifyingGlassBold aria-hidden="true" />
+      </Dialog.Trigger>
       <Dialog.Portal>
         <Backdrop />
         <Popup
