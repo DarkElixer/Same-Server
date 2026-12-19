@@ -74,12 +74,16 @@ const Brand = styled(NavLink)`
     sans-serif;
   white-space: nowrap;
 
-  &::before {
-    content: "";
-    width: 2.6rem;
-    height: 2.8rem;
-    clip-path: polygon(6% 0, 100% 50%, 6% 100%, 6% 70%, 45% 50%, 6% 30%);
-    background: linear-gradient(150deg, #ffe4fa, #de78b1 65%, #864e94);
+  img {
+    width: 3.6rem;
+    height: 3.6rem;
+    border-radius: 25%;
+  }
+
+  @media (max-width: 380px) {
+    gap: 0.5rem;
+    font-size: 1.5rem;
+    img { width: 3rem; height: 3rem; }
   }
 `;
 
@@ -207,8 +211,9 @@ function AppLayout() {
       <SkipLink href="#main-content">Skip to content</SkipLink>
       <Header $overlay={immersive && !scrolled}>
         <HeaderInner>
-          <Brand to="/" aria-label="Same-Server home">
-            Same-Server
+          <Brand to="/" aria-label="Same Server home">
+            <img src="/icons/icon-192.webp" width="36" height="36" alt="" />
+            Same Server
           </Brand>
           <Nav ref={navRef} aria-label="Primary navigation" {...navProps}>
             <Pill ref={pillRef} {...pillProps} />

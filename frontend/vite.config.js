@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import manifest from './app-manifest.json'
 
 const API_TARGET = 'http://127.0.0.1:3152'
 
@@ -48,19 +49,8 @@ export default defineConfig({
           },
         ],
       },
-      manifest: {
-        name: 'Same-Server',
-        short_name: 'Same-Server',
-        description: 'Live TV, Movies & Series streaming',
-        start_url: '/',
-        display: 'standalone',
-        background_color: '#17121c',
-        theme_color: '#17121c',
-        icons: [
-          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
-        ],
-      },
+      includeAssets: ['apple-touch-icon.png', 'favicon.ico', 'favicon-*.png'],
+      manifest,
     }),
   ],
   server: {
