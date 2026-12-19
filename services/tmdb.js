@@ -1,4 +1,5 @@
 const axios = require("axios");
+const { catalogTitle, titleKey } = require("./catalogTitle");
 const cache = new Map();
 
 // Some dual-stack networks reset the IPv4 connection before TLS completes.
@@ -48,44 +49,32 @@ function lookup(path, token, request) {
   return value;
 }
 
-const normalize = (name) => name?.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-
 async function matchTitle({ title, year, type }, token, request) {
   if (!token || typeof title !== "string" || title.length > 200 || !["movie", "series"].includes(type))
     return null;
   const tv = type === "series";
-  // Remove provider labels without cutting real names such as The English Patient.
-  const source = tv
-    ? title.replace(/^sony sab hindi\s*:?\s+/i, "").replace(/\s+hindi tv serials$/i, "")
-    : title;
-  const query = source
-    .replace(/^(?:colors(?: tv)?|zee(?: tv)?|sony(?: tv)?|star plus|sab tv)\s*(?:hindi)?\s*:\s*/i, "")
-    .replace(/\s+-\s+[^|]+\|.*$/, "")
-    .replace(
-      /[([](?:english|hindi|tamil|telugu|malayalam|kannada|bangla|bengali|punjabi|marathi|dubbed|netflix|prime video|hotstar|4k|uhd)\b.*$/i,
-      "",
-    )
-    .trim()
-    .replace(
-      /\s+(?:english|hindi|tamil|telugu|malayalam|kannada|bangla|bengali|punjabi|marathi)(?:[ -]+(?:netflix|prime video|hotstar|dubbed|4k|uhd))*$/i,
-      "",
-    )
-    .replace(/\s*\(\d{4}\)$/, "")
-    .trim();
-  if (!normalize(query)) return null;
-  const params = new URLSearchParams({ query, language: "en-US" });
-  const dated = Number.isInteger(year) && year > 1800 && year < 2200;
-  if (dated) params.set(tv ? "first_air_date_year" : "primary_release_year", year);
-  const { results } = await lookup("search/" + (tv ? "tv" : "movie") + "?" + params, token, request);
-  const matches = results.filter((result) => {
-    const names = tv ? [result.name, result.original_name] : [result.title, result.original_title];
-    const date = tv ? result.first_air_date : result.release_date;
-    return (
-      names.some((name) => normalize(name) === normalize(query)) &&
-      (!dated || date?.slice(0, 4) === String(year))
-    );
-  });
-  return matches.length === 1 && Number.isInteger(matches[0].id) ? matches[0] : null;
+  const parsed = catalogTitle(title, type);
+  const expectedYear = Number.isInteger(year) && year > 1800 && year < 2200 ? year : parsed.year;
+
+  for (const query of parsed.candidates) {
+    const key = titleKey(query);
+    if (!key) continue;
+    const params = new URLSearchParams({ query, language: "en-US" });
+    if (expectedYear) params.set(tv ? "first_air_date_year" : "primary_release_year", expectedYear);
+    const { results } = await lookup("search/" + (tv ? "tv" : "movie") + "?" + params, token, request);
+    const matches = results.filter((result) => {
+      const names = tv ? [result.name, result.original_name] : [result.title, result.original_title];
+      return names.some((name) => titleKey(name) === key);
+    });
+    if (!matches.length) continue;
+    const eligible = matches.filter((result) => {
+      const date = tv ? result.first_air_date : result.release_date;
+      return !expectedYear || date?.slice(0, 4) === String(expectedYear);
+    });
+    // Never resolve an ambiguous title by falling through to a shorter name.
+    return eligible.length === 1 && Number.isInteger(eligible[0].id) ? eligible[0] : null;
+  }
+  return null;
 }
 
 function art(path, size) {
@@ -127,6 +116,14 @@ async function titleMetadata(input, token, request = tmdbRequest) {
     genre: record.genres?.map((genre) => genre.name).join(" | "),
     runtime: tv ? undefined : record.runtime || undefined,
     seasons: tv ? record.number_of_seasons : undefined,
+    episodeCounts:
+      tv && record.seasons
+        ? Object.fromEntries(
+            record.seasons
+              .filter((s) => s.season_number > 0 && Number.isInteger(s.episode_count))
+              .map((s) => [s.season_number, s.episode_count]),
+          )
+        : undefined,
     actors: names(record.credits?.cast),
     director: names(creators),
     languages: record.spoken_languages?.map((language) => language.english_name).join(", "),

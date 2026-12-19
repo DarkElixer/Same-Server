@@ -1,5 +1,6 @@
 import { MediaList } from "../../ui/MediaRow";
 import { portal } from "../../constants/servicesConstants";
+import { episodeNumbering } from "./episodeNumbering";
 import { useTmdb } from "../vod/useTmdb";
 import { useQuery } from "@tanstack/react-query";
 import { fetchWithAuth } from "../../services/apiIptv";
@@ -276,9 +277,8 @@ function SeriesSeasonEpisodesList({ selected: seasonNo, picker, switching, poste
   const loaded = data?.pages.flatMap((page) => page.data) ?? [];
   const numbers = loaded[0]?.series ?? [];
   const show = useTmdb(series, true);
-  // Some daily serials are split into catalog seasons of 100 continuously numbered episodes.
   const continuous = season > 1 && numbers.length > 0 && numbers.every((n) => Number(n) > 1);
-  const tmdbSeason = continuous && show?.seasons === 1 ? 1 : season;
+  const { season: tmdbSeason, offset } = episodeNumbering(season, numbers, show);
   const { data: metadata } = useQuery({
     queryKey: ["tmdb-season", title, year, tmdbSeason],
     enabled:
@@ -295,7 +295,7 @@ function SeriesSeasonEpisodesList({ selected: seasonNo, picker, switching, poste
     },
   });
   const enriched = loaded.map((episode) => {
-    const details = metadata?.episodes?.[episode.series_number];
+    const details = metadata?.episodes?.[Number(episode.series_number) - offset];
     if (!details) return episode;
     return {
       ...episode,
