@@ -17,7 +17,6 @@ import {
 import HlsPlayer from "../player/HlsPlayer";
 import { playbackQueryOptions } from "../player/playbackQuery";
 import PlaybackUnavailable from "../../ui/PlaybackUnavailable";
-import PlayerSkeleton from "../../ui/PlayerSkeleton";
 import CompactEpisodeList from "./CompactEpisodeList";
 
 const AUTOPLAY_SECONDS = 10;
@@ -216,7 +215,7 @@ function SeriesPlayer() {
   const handleNextEpisode = () => {
     if (nextEpisode) {
       const nextEpisodeUrl = `/series/${seriesName}/${seasonNo}/play/episode-${nextEpisode.number}-${nextEpisode.id}`;
-      navigate(nextEpisodeUrl, { replace: true });
+      navigate(nextEpisodeUrl, { replace: true, viewTransition: true, preventScrollReset: true });
     }
   };
 
@@ -322,8 +321,9 @@ function SeriesPlayer() {
     <div className="player-page-container">
       <div className="player-wrapper">
         <div className="player">
-          {isLoading ? <PlayerSkeleton embedded /> : (
           <HlsPlayer
+            loading={isLoading}
+            streamKey={episodeNo}
             src={`/vod/proxy/master.m3u8?url=${encodeURIComponent(seriesLink)}`}
             onRetry={refetch}
             backTo={seasonUrl}
@@ -355,7 +355,6 @@ function SeriesPlayer() {
             onProgress={handleProgress}
             onReady={setPlayerElement}
           />
-          )}
         </div>
 
         {renderOverlays()}

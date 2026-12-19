@@ -1,3 +1,4 @@
+import Artwork from "../../ui/Artwork";
 import { MediaList } from "../../ui/MediaRow";
 import { portal } from "../../constants/servicesConstants";
 import { episodeNumbering } from "./episodeNumbering";
@@ -17,7 +18,7 @@ import StyledSelect from "../../ui/Select";
 import styled from "styled-components";
 import { PiPlayFill } from "react-icons/pi";
 import { getProgress } from "../../util/continueWatching";
-import GridSkeleton from "../../ui/GridSkeleton";
+import { ListSkeleton } from "../../ui/PageSkeletons";
 import CatalogState from "../../ui/CatalogState";
 
 import { MoreButton } from "../../ui/catalogStyles";
@@ -186,13 +187,15 @@ function EpisodeCard({ episode, url, poster, season }) {
   const still = episode.screenshot_uri;
   const src = still && (/^https?:\/\//i.test(still) ? still : portal + still);
   return (
-    <Card to={url} aria-label={title === label ? label : `${label} · ${title}`}>
+    <Card viewTransition to={url} aria-label={title === label ? label : `${label} · ${title}`}>
       <Still>
-        {src && src !== failedSrc && src !== poster ? (
-          <img alt="" loading="lazy" src={src} onError={() => setFailedSrc(src)} />
-        ) : (
-          <Image src={poster} />
-        )}
+        <Artwork key={url} src={episode.tmdbStill} loading="lazy">
+          {src && src !== failedSrc && src !== poster ? (
+            <img alt="" loading="lazy" src={src} onError={() => setFailedSrc(src)} />
+          ) : (
+            <Image src={poster} />
+          )}
+        </Artwork>
         <PiPlayFill aria-hidden="true" />
         {progress && <progress aria-label="Watched" value={progress.position} max={progress.duration} />}
       </Still>
@@ -301,7 +304,7 @@ function SeriesSeasonEpisodesList({ selected: seasonNo, picker, switching, poste
       ...episode,
       series_name: details.title || episode.series_name,
       description: details.description || episode.description,
-      screenshot_uri: details.still || episode.screenshot_uri,
+      tmdbStill: details.still,
     };
   });
   const episodes = apply(enriched, (e) =>
@@ -375,7 +378,7 @@ function SeriesSeasonEpisodesList({ selected: seasonNo, picker, switching, poste
         />
       </Toolbar>
       {status === "pending" || isPlaceholderData ? (
-        <GridSkeleton compact />
+        <ListSkeleton layout={Episodes} />
       ) : status === "error" && !data ? (
         <CatalogState title="Couldn’t load episodes" retry={refetch} />
       ) : episodes.length === 0 && !hasNextPage ? (

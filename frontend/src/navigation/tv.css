@@ -91,7 +91,7 @@ html[data-tv] [data-account] :is(a, button, p) {
 }
 
 /* Place the collection switcher over the artwork only when a feature is present. */
-html[data-tv] [aria-label="Featured titles"] + [data-collections] {
+html[data-tv] :is([aria-label="Featured titles"], [data-loading-feature]) + [data-collections] {
   position: absolute;
   top: 2rem;
   z-index: 1;

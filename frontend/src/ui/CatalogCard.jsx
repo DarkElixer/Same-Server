@@ -18,7 +18,7 @@ const Target = styled(Link)`
 export default function CatalogCard({ item, onToggle }) {
   return (
     <Box data-poster as="article" $variant={item.type === "live" ? "small" : undefined}>
-      <Target to={item.url}>
+      <Target viewTransition to={item.url}>
         <TitlePoster item={item} />
         <p>{item.title}</p>
       </Target>

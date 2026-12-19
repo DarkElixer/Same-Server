@@ -1,3 +1,4 @@
+import Artwork from "./Artwork";
 import { useTitleDetails } from "../features/vod/useTmdb";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -212,18 +213,25 @@ export default function Feature({ item: original, play, label, featured = false 
   }
   return (
     <Panel data-feature $art={art} $featured={featured}>
-      {art && (
-        <img
-          key={art}
-          fetchPriority="high"
-          src={art}
-          alt=""
-          onError={() => setBroken((previous) => [...previous, art])}
-        />
-      )}
+      <Artwork
+        key={item.id}
+        src={art !== item.poster ? art : null}
+        fetchPriority="high"
+        onError={() => setBroken((previous) => [...previous, art])}
+      >
+        {item.poster && !broken.includes(item.poster) && (
+          <img
+            key={item.poster}
+            fetchPriority="high"
+            src={item.poster}
+            alt=""
+            onError={() => setBroken((previous) => [...previous, item.poster])}
+          />
+        )}
+      </Artwork>
       <article aria-live="polite">
         {featured && <small>Newly added</small>}
-        <h1>{featured ? <Link to={item.url}>{title}</Link> : title}</h1>
+        <h1>{featured ? <Link viewTransition to={item.url}>{title}</Link> : title}</h1>
         <p>
           {rating && (
             <span className="rating" aria-label={`TMDB rating ${rating} out of 10`}>
@@ -238,7 +246,7 @@ export default function Feature({ item: original, play, label, featured = false 
         {item.description && <p className="summary">{item.description}</p>}
         <nav aria-label="Title actions">
           {play && (
-            <Primary data-start to={play}>
+            <Primary data-start to={play} viewTransition>
               <PiPlayFill />
               {label}
             </Primary>

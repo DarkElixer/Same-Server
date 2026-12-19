@@ -9,19 +9,19 @@ export default function TvNavigation({ toggleLayout }) {
       <img src="/icons/icon-192.webp" alt="Same Server" />
       <nav aria-label="Primary navigation">
         <Search />
-        <NavLink to="/" end>
+        <NavLink viewTransition to="/" end>
           <PiHouse />
           Home
         </NavLink>
-        <NavLink to="/live/categories">
+        <NavLink viewTransition to="/live/categories">
           <PiTelevision />
           Live TV
         </NavLink>
-        <NavLink to="/vod/categories">
+        <NavLink viewTransition to="/vod/categories">
           <PiSquaresFour />
           Browse
         </NavLink>
-        <NavLink to="/my-list">
+        <NavLink viewTransition to="/my-list">
           <PiHeart />
           My List
         </NavLink>

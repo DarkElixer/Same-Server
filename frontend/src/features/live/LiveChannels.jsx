@@ -1,3 +1,4 @@
+import { FilterSkeleton } from "../../ui/PageSkeletons";
 import ChannelLayout from "./ChannelLayout";
 import { useListControls } from "../../hooks/useListControls";
 import { Link, useParams } from "react-router-dom";
@@ -82,7 +83,7 @@ function renderChannel(channel, category) {
 
   return (
     <Tile key={channel.id}>
-      <ChannelLink to={url} state={{ category }}>
+      <ChannelLink viewTransition to={url} state={{ category }}>
         <Mark>
           <Image variant="small" src={poster} />
         </Mark>
@@ -144,6 +145,7 @@ export function LiveChannelCatalog({ categoryId, embedded = false }) {
             {totalCount} {Number(totalCount) === 1 ? "channel" : "channels"}
           </HeaderDescription>
         )}
+        {status === "pending" && <FilterSkeleton count />}
         {allChannels.length > 0 && (
           <>
             <FilterDock {...dockProps} />

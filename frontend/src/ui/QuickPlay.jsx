@@ -38,7 +38,7 @@ export default function QuickPlay({ item, grid = false }) {
   const url = progress?.url || item.play;
   if (!url) return null;
   return (
-    <Play $grid={grid} to={url} aria-label={`${progress ? "Resume" : "Play"} ${item.title}`}>
+    <Play viewTransition $grid={grid} to={url} aria-label={`${progress ? "Resume" : "Play"} ${item.title}`}>
       <PiPlayFill />
     </Play>
   );

@@ -96,7 +96,7 @@ function VodRow({ title, categoryId, viewAllLink, mode = "all", excludeId }) {
           const item = catalogItem(series);
           return (
             <PosterCard key={series.id}>
-              <PosterLink to={item.url}>
+              <PosterLink viewTransition to={item.url}>
                 <TitlePoster item={item} />
                 <Scrim />
                 <p>{series.name}</p>

@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import styled from "styled-components";
-import { useTitle } from "../vod/useTitle";
+import { useTitleQuery } from "../vod/useTitle";
 import { Summary } from "../vod/TitleDetails";
 import { getContinueWatching } from "../../util/continueWatching";
 import Feature from "../../ui/Feature";
@@ -17,7 +17,7 @@ import { getOrignalNmae } from "../../util/helper";
 import { getSeriesOrMovie } from "../../services/apiVod";
 import { Footer } from "../../ui/Footer";
 import StyledSelect from "../../ui/Select";
-import GridSkeleton from "../../ui/GridSkeleton";
+import { BannerSkeleton, ListSkeleton } from "../../ui/PageSkeletons";
 import CatalogState from "../../ui/CatalogState";
 
 import { MoreButton } from "../../ui/catalogStyles";
@@ -102,7 +102,7 @@ function SeriesSeasonsList() {
   if (sort === "name-asc" && !sortAsc)
     seasons.sort((first, second) => Number(first.season_number) - Number(second.season_number));
 
-  const title = useTitle(seriesId, seriesTitle);
+  const { data: title, isLoading: loadingTitle } = useTitleQuery(seriesId, seriesTitle);
   const root = `/series/${seriesName}`;
   const item = title || { id: `vod-${seriesId}`, title: seriesTitle, type: "series", poster, url: root };
   const resume = getContinueWatching().find((entry) => entry.url.startsWith(root + "/"));
@@ -185,9 +185,11 @@ function SeriesSeasonsList() {
 
   return (
     <>
-      <Feature item={item} play={play} label={resume ? "Resume" : "Play S1 E1"} />
+      {loadingTitle && !poster ? <BannerSkeleton /> : (
+        <Feature item={item} play={play} label={resume ? "Resume" : "Play S1 E1"} />
+      )}
       <Summary item={item}>
-        {status === "pending" && !selected && <GridSkeleton />}
+        {status === "pending" && !selected && <ListSkeleton label="Loading seasons" />}
         {status === "error" && !data && <CatalogState title="Couldn’t load seasons" retry={refetch} />}
         {selected ? (
           <SeriesSeasonEpisodesList

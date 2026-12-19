@@ -1,3 +1,4 @@
+import VodRowSkeleton from "./VodRowSkeleton";
 import QuickPlay from "../../ui/QuickPlay";
 import CatalogState from "../../ui/CatalogState";
 import Rail from "./Rail";
@@ -87,7 +88,7 @@ function TrendingHindi({ categories: allCategories }) {
     .sort((first, second) => popularityScore(second) - popularityScore(first))
     .slice(0, TRENDING_LIMIT);
 
-  if (queries.some((query) => query.isLoading)) return null;
+  if (queries.some((query) => query.isLoading)) return <VodRowSkeleton ranked />;
   if (!items.length) {
     const failed = queries.filter((query) => query.isError);
     return failed.length ? (
@@ -112,11 +113,11 @@ function TrendingHindi({ categories: allCategories }) {
           const catalogItem = toCatalogItem(item);
           return (
             <RankedCard key={catalogItem.id}>
-              <Rank>{index + 1}</Rank>
               <PosterFrame>
-                <PosterLink to={catalogItem.url}>
+                <PosterLink viewTransition to={catalogItem.url}>
                   <TitlePoster item={catalogItem} mini />
                   <Scrim />
+                  <Rank aria-hidden="true">{index + 1}</Rank>
                   <Title>{catalogItem.title}</Title>
                 </PosterLink>
                 <QuickPlay item={catalogItem} />

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import TvNavigation from "./TvNavigation";
 import { setTv } from "../navigation/tvMode";
 import Expiry from "./Expiry";
-import { NavLink, Outlet, ScrollRestoration, useLocation, useNavigation } from "react-router-dom";
+import { NavLink, Outlet, ScrollRestoration, useLocation, useNavigation, useNavigationType } from "react-router-dom";
 import styled, { keyframes } from "styled-components";
 import Search from "./Search";
 import TabBar from "./TabBar";
@@ -186,11 +186,12 @@ const SkipLink = styled.a`
 `;
 
 const enter = keyframes`
-  from { opacity: 0; transform: translateY(0.8rem); }
+  from { opacity: 0.55; transform: translateY(var(--page-offset, 0.8rem)); }
   to { opacity: 1; transform: none; }
 `;
 
 const Page = styled.div`
+  [data-action="POP"] > & { --page-offset: -0.8rem; }
   animation: ${enter} 320ms cubic-bezier(0.16, 1, 0.3, 1);
 
   @media (prefers-reduced-motion: reduce) {
@@ -214,7 +215,8 @@ function AppLayout() {
   }
   const navigation = useNavigation();
   const loading = navigation.state === "loading";
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
+  const action = useNavigationType();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const update = () => setScrolled(window.scrollY > 24);
@@ -239,12 +241,12 @@ function AppLayout() {
             </Brand>
             <Nav ref={navRef} aria-label="Primary navigation" {...navProps}>
               <Pill ref={pillRef} {...pillProps} />
-              <NavItem to="/" end>
+              <NavItem viewTransition to="/" end>
                 Home
               </NavItem>
-              <NavItem to="/live/categories">Live TV</NavItem>
-              <NavItem to="/vod/categories">Browse</NavItem>
-              <NavItem to="/my-list">My List</NavItem>
+              <NavItem viewTransition to="/live/categories">Live TV</NavItem>
+              <NavItem viewTransition to="/vod/categories">Browse</NavItem>
+              <NavItem viewTransition to="/my-list">My List</NavItem>
             </Nav>
             <Tools>
               <Search />
@@ -253,7 +255,7 @@ function AppLayout() {
           </HeaderInner>
         </Header>
       )}
-      <PageArea id="main-content" tabIndex={-1} aria-busy={loading}>
+      <PageArea id="main-content" data-entry={key} data-action={action} tabIndex={-1} aria-busy={loading}>
         <Page key={pathname}>
           <Outlet />
         </Page>

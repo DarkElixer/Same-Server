@@ -1,3 +1,4 @@
+import { FilterSkeleton, Shape } from "../../ui/PageSkeletons";
 import { getHistory } from "../../util/history";
 import { useFavorites } from "../../util/favorites";
 import MediaRow, { MediaList } from "../../ui/MediaRow";
@@ -55,7 +56,13 @@ function LiveCategories() {
           ),
       )}
       {isLoading ? (
-        <GridSkeleton />
+        <ChannelLayout>
+          <PageHeader>
+            <Shape $width="20rem" $height="3rem" />
+            <FilterSkeleton count />
+          </PageHeader>
+          <GridSkeleton compact />
+        </ChannelLayout>
       ) : isError ? (
         <CatalogState title="Couldn’t load Live TV categories" retry={refetch} />
       ) : first ? (

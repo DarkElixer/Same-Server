@@ -1,3 +1,4 @@
+import { CollectionSkeleton, DetailsSkeleton } from "./ui/PageSkeletons";
 import { useEffect } from "react";
 import { installRemote } from "./navigation/remote";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -57,7 +58,7 @@ const router = createBrowserRouter([
       },
       {
         path: "/my-list",
-        hydrateFallbackElement: <HomeSkeleton />,
+        hydrateFallbackElement: <CollectionSkeleton />,
         lazy: () => import("./features/mylist/MyList").then((m) => ({ Component: m.default })),
         errorElement: <Error />,
       },
@@ -78,7 +79,7 @@ const router = createBrowserRouter([
       },
       {
         path: "/vod/categories",
-        hydrateFallbackElement: <HomeSkeleton />,
+        hydrateFallbackElement: <CollectionSkeleton browse />,
         lazy: () => import("./features/vod/VodCategories").then((m) => ({ Component: m.default })),
         errorElement: <Error />,
       },
@@ -89,17 +90,17 @@ const router = createBrowserRouter([
       },
       {
         path: "/series/:seriesName",
-        hydrateFallbackElement: <HomeSkeleton />,
+        hydrateFallbackElement: <DetailsSkeleton series />,
         lazy: () => import("./features/series/SeriesSeasonsList").then((m) => ({ Component: m.default })),
         errorElement: <Error />,
       },
       {
         path: "/series/:seriesName/:seasonNo",
-        hydrateFallbackElement: <HomeSkeleton />,
+        hydrateFallbackElement: <DetailsSkeleton series />,
         lazy: () => import("./features/series/SeriesSeasonsList").then((m) => ({ Component: m.default })),
         errorElement: <Error />,
       },
-      { path: "/movie/:movieId", hydrateFallbackElement: <HomeSkeleton />,
+      { path: "/movie/:movieId", hydrateFallbackElement: <DetailsSkeleton />,
         lazy: () => import("./features/vod/TitleDetails").then((m) => ({ Component: m.default })) },
       { path: "*", element: <NotFound /> },
     ],

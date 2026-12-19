@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import Image from "../../ui/Image";
 import Group from "../../ui/Group";
-import MiniLoader from "../../ui/MiniLoader";
+import { Shape } from "../../ui/PageSkeletons";
 
 function CompactEpisodeList({
   episodes,
@@ -20,7 +20,6 @@ function CompactEpisodeList({
     <aside className="compact-episode-list-container" aria-label="Season episodes">
       <div className="compact-list-header">
         <h2 className="compact-list-title">Episodes</h2>
-        {isPageLoading && <span role="status" aria-label="Loading episodes"><MiniLoader /></span>}
       </div>
 
       {allSeasonData && (
@@ -34,7 +33,10 @@ function CompactEpisodeList({
         </div>
       )}
 
-      <div className="compact-episode-grid">
+      <div className="compact-episode-grid" aria-busy={isPageLoading}>
+        {isPageLoading && !episodes?.length && Array.from({ length: 5 }, (_, i) => (
+          <Shape key={i} $height="7rem" aria-hidden="true" />
+        ))}
         {episodes?.map((episode) => {
           const isCurrent = String(episode.id) === String(currentEpisodeId);
           const episodeUrl = `/series/${seriesName}/${seasonNo}/play/episode-${episode.series_number}-${episode.id}`;
@@ -44,6 +46,8 @@ function CompactEpisodeList({
               key={episode.id}
               to={episodeUrl}
               replace
+              viewTransition={!isCurrent}
+              preventScrollReset
               aria-current={isCurrent ? "page" : undefined}
               className={`compact-episode-item ${isCurrent ? "active" : ""}`}
             >

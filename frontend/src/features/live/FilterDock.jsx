@@ -2,7 +2,7 @@ import { PiMagnifyingGlass, PiSortAscending } from "react-icons/pi";
 import styled from "styled-components";
 import { pill, pillOn } from "../../styles/mixins";
 
-const Dock = styled.div`
+const Dock = styled.div.attrs({ "data-reveal": "" })`
   display: flex;
   align-items: center;
   gap: 0.8rem;

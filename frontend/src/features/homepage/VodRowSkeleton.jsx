@@ -17,17 +17,18 @@ const CardSkeleton = styled(SkeletonBlock)`
     flex-basis: 132px;
     height: 198px;
   }
+  ${({ $ranked }) => $ranked && "flex-basis: clamp(14rem, 14vw, 21rem); height: auto; aspect-ratio: 2/3;"}
 `;
 
-function VodRowSkeleton({ count = 8 }) {
+function VodRowSkeleton({ count = 10, ranked = false }) {
   return (
-    <Wrapper>
-      <RowHeader>
+    <Wrapper role="status" aria-label="Loading titles" style={ranked ? { marginTop: "2rem" } : undefined}>
+      <RowHeader style={{ minHeight: ranked ? "3.2rem" : "4.4rem", alignItems: "center" }}>
         <TitleSkeleton />
       </RowHeader>
-      <Row style={{ overflowX: "hidden" }}>
+      <Row data-rail="" data-portrait style={{ overflowX: "hidden" }}>
         {Array.from({ length: count }).map((_, i) => (
-          <CardSkeleton key={i} />
+          <CardSkeleton key={i} $ranked={ranked} />
         ))}
       </Row>
     </Wrapper>

@@ -183,7 +183,7 @@ export function installRemote(router) {
     };
     function restore() {
       const main = document.querySelector("#main-content");
-      if (!main || main.getAttribute("aria-busy") === "true") return;
+      if (!main || main.dataset.entry !== location.key || main.getAttribute("aria-busy") === "true") return;
       if (root.hasAttribute("data-tv") && main.querySelector("[data-loading-feature]")) return;
       const target = wanted
         ? targets(document).find(({ node }) => identity(node) === wanted)?.node

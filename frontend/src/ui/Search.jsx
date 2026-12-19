@@ -1,3 +1,4 @@
+import { Shape } from "./PageSkeletons";
 import VodRow from "../features/homepage/VodRow";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { PiMagnifyingGlassBold, PiX } from "react-icons/pi";
@@ -92,7 +93,7 @@ const Form = styled.form`
   gap: 0.6rem;
 `;
 
-const Suggestions = styled.ul`
+const Suggestions = styled.ul.attrs({ "data-reveal": "" })`
   list-style: none;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
@@ -143,7 +144,7 @@ function Search() {
   const location = useLocation();
   const debouncedQuery = useDebounce(input.trim(), 300);
 
-  const { data } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ["searchSuggestions", debouncedQuery],
     queryFn: ({ signal }) => getVodItemBySearch("vod", debouncedQuery, 1, signal),
     enabled: open && debouncedQuery.length > 1 && debouncedQuery === input.trim(),
@@ -216,13 +217,18 @@ function Search() {
             />
           </Form>
           {!input.trim() && <VodRow title="Newly added" categoryId="*" />}
+          {isLoading && (
+            <Suggestions role="status" aria-label="Searching titles">
+              {[0, 1, 2].map((i) => <Shape as="li" key={i} $height="8rem" style={{ marginBlock: "1rem" }} />)}
+            </Suggestions>
+          )}
           {suggestions.length > 0 && (
             <Suggestions aria-label="Suggested titles">
               {suggestions.map((item) => {
                 const movie = item.is_series === "0";
                 return (
                   <li key={item.id}>
-                    <Link to={catalogItem(item).url} onClick={() => setOpen(false)}>
+                    <Link viewTransition to={catalogItem(item).url} onClick={() => setOpen(false)}>
                       {item.screenshot_uri && <img src={catalogItem(item).poster} alt="" />}
                       <div>
                         {item.name}

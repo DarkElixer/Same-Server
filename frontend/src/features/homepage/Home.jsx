@@ -92,7 +92,7 @@ export default function Home() {
       {featured.isLoading ||
       (mode === "all" && (genres.isLoading || movies.isLoading)) ||
       (genres.isLoading && !source) ? (
-        <HeroSkeleton data-loading-feature />
+        <HeroSkeleton />
       ) : records.length ? (
         <Spotlight records={records} />
       ) : (
@@ -118,13 +118,13 @@ export default function Home() {
       <ContinueWatching mode={mode} />
       {mode === "all" && (
         <>
-          <TrendingHindi categories={hindi} />
+          {genres.isLoading ? <VodRowSkeleton ranked /> : <TrendingHindi categories={hindi} />}
           <MyListPreview />
           {!featured.isError && <VodRow title="Newly Added" categoryId="*" />}
         </>
       )}
       {genres.isError && <CatalogState title="Couldn’t load genres" retry={genres.refetch} />}
-      {genres.isLoading && <VodRowSkeleton />}
+      {genres.isLoading && mode !== "all" && <VodRowSkeleton />}
       {rows.map((genre) => (
         <VodRow
           key={genre.id}

@@ -1,3 +1,4 @@
+import { Shape } from "../../ui/PageSkeletons";
 import { NavLink } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import styled from "styled-components";
@@ -46,10 +47,13 @@ const Layout = styled.div`
 `;
 
 export default function ChannelLayout({ children, initial }) {
-  const { data = [] } = useQuery({ queryKey: ["liveCategories"], queryFn: () => getAllCategories("live") });
+  const { data = [], isLoading } = useQuery({ queryKey: ["liveCategories"], queryFn: () => getAllCategories("live") });
   return (
     <Layout>
-      <nav aria-label="Channel categories">
+      <nav data-reveal={isLoading ? undefined : ""} aria-label="Channel categories">
+        {isLoading && Array.from({ length: 7 }, (_, i) => (
+          <Shape key={i} $height="4.4rem" style={{ flexShrink: 0, maxWidth: "22rem" }} />
+        ))}
         {data
           .filter((item) => item.title !== "All")
           .map((item) => (

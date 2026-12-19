@@ -1,0 +1,51 @@
+/* Fade whole sections once on mount. Updating cards or moving focus won't restart it. */
+@keyframes content-reveal {
+  from { opacity: 0.12; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where([data-reveal], [data-grid], [data-feature], [data-player], .compact-episode-item):not([role="status"]) {
+    animation: content-reveal 320ms ease-out;
+  }
+}
+
+/* Keep the incoming page live beneath the outgoing snapshot. */
+@keyframes page-depart {
+  to { opacity: 0; transform: scale(1.018); }
+}
+@keyframes detail-depart {
+  to { opacity: 0; transform: scale(0.98); }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    z-index: 1;
+    animation: page-depart 320ms ease-in-out both;
+  }
+  :root:has(#main-content[data-action="POP"])::view-transition-old(root) {
+    animation-name: detail-depart;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(root) {
+    animation: none;
+  }
+}
+
+/* Stream replacements keep the player and episode list in the same position. */
+@keyframes stream-depart {
+  to { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:has([data-stream-switch])::view-transition-old(root) {
+    animation: stream-depart 240ms ease-in-out both;
+  }
+}

@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import styled from "styled-components";
 import { tile } from "../../styles/mixins";
 
-export const Wrapper = styled.div`
+export const Wrapper = styled.div.attrs({ "data-reveal": "" })`
   max-width: var(--page-max);
   margin: 2.8rem auto 0;
   padding: 0 var(--page-px);
@@ -51,8 +51,10 @@ export const Row = styled.div`
   padding: 1.2rem 0.3rem 0.6rem;
   margin-top: 0;
   scroll-snap-type: x proximity;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 
   > * {
     scroll-snap-align: start;

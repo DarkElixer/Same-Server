@@ -10,7 +10,6 @@ import { getLiveCmdURL, getOrignalNmae, replaceSpecialChars } from "../../util/h
 import { useInfiniteScrolling } from "../../hooks/useInfiniteScrolling";
 import { glassHi } from "../../styles/mixins";
 import PlaybackUnavailable from "../../ui/PlaybackUnavailable";
-import PlayerSkeleton from "../../ui/PlayerSkeleton";
 import HlsPlayer from "../player/HlsPlayer";
 import { playbackQueryOptions } from "../player/playbackQuery";
 import ChannelDrawer from "./ChannelDrawer";
@@ -54,10 +53,9 @@ function LivePlayer() {
     enabled: Boolean(category),
     loadAll: true,
   });
-  if (isLoading) return <PlayerSkeleton />;
   const channelLink = data?.data;
   const backTo = category ? `/live/categories/${category}` : "/live/categories";
-  if (!channelLink) return <PlaybackUnavailable title="Couldn’t open this channel" retry={refetch} backTo={backTo} backLabel="Browse Live TV" />;
+  if (!isLoading && !channelLink) return <PlaybackUnavailable title="Couldn’t open this channel" retry={refetch} backTo={backTo} backLabel="Browse Live TV" />;
 
   const channels = (siblings?.pages.flatMap((page) => page.data) ?? []).map((channel) => ({
     id: getLiveCmdURL(channel.cmd),
@@ -69,6 +67,8 @@ function LivePlayer() {
   return (
     <Stage>
       <HlsPlayer
+        loading={isLoading}
+        streamKey={channelname}
         src={`/live/proxy/master.m3u8?url=${encodeURIComponent(channelLink)}`}
         live
         onPlay={() => recordHistory({ url: `/live/play/${channelname}`, title: getOrignalNmae(channelname), type: "live" })}
@@ -90,7 +90,12 @@ function LivePlayer() {
             activeChannelId={channelId}
             onSelect={(channel) => {
               setDrawerOpen(false);
-              navigate(`/live/play/${replaceSpecialChars(channel.name)}-${channel.id}`, { replace: true, state: { category } });
+              if (channel.id === channelId) return;
+              navigate(`/live/play/${replaceSpecialChars(channel.name)}-${channel.id}`, {
+                replace: true,
+                viewTransition: true,
+                state: { category },
+              });
             }}
           />
         )}

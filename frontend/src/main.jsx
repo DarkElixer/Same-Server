@@ -4,6 +4,7 @@ import App from "./App.jsx";
 
 import { initializeTv } from "./navigation/tvMode";
 import "./navigation/tv.css";
+import "./styles/contentReveal.css";
 
 initializeTv();
 createRoot(document.getElementById("root")).render(

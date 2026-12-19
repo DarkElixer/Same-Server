@@ -1,3 +1,4 @@
+import { FilterSkeleton } from "../../ui/PageSkeletons";
 import { useParams } from "react-router-dom";
 import { PiArrowLeft } from "react-icons/pi";
 import { useListControls } from "../../hooks/useListControls";
@@ -39,6 +40,7 @@ function VodCategoriesItem() {
           <PiArrowLeft aria-hidden="true" /> Movies &amp; Series
         </BackLink>
         <Heading $type="display">{getOrignalNmae(categoryId)}</Heading>
+        {status === "pending" && <FilterSkeleton />}
         {allTitles.length > 0 && <FilterDock {...controls.dockProps} searchPlaceholder="Search titles" />}
       </PageHeader>
       {status === "pending" ? <GridSkeleton /> :

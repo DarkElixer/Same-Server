@@ -102,19 +102,19 @@ function TabBar() {
   return (
     <Bar ref={navRef} aria-label="Primary" {...navProps}>
       <Pill ref={pillRef} {...pillProps} />
-      <Item to="/" end>
+      <Item viewTransition to="/" end>
         <PiHouseFill />
         Home
       </Item>
-      <Item to="/live/categories">
+      <Item viewTransition to="/live/categories">
         <PiTelevisionSimpleFill />
         Live TV
       </Item>
-      <Item to="/vod/categories">
+      <Item viewTransition to="/vod/categories">
         <PiFilmSlateFill />
         Browse
       </Item>
-      <Item to="/my-list">
+      <Item viewTransition to="/my-list">
         <PiHeartFill />
         My List
       </Item>

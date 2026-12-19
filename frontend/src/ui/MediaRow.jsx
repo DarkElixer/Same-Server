@@ -4,7 +4,7 @@ import styled from "styled-components";
 import TitlePoster from "./TitlePoster";
 import { getContinueWatching, getProgress } from "../util/continueWatching";
 
-export const MediaList = styled.div`
+export const MediaList = styled.div.attrs({ "data-reveal": "" })`
   max-width: var(--page-max);
   margin: 1.6rem auto;
   padding: 0 var(--page-px);
@@ -81,7 +81,7 @@ export default function MediaRow({ item, subtitle, children }) {
       : getProgress(item.play || item.url);
   return (
     <Entry>
-      <Link to={item.url} state={{ category: item.category }}>
+      <Link to={item.url} viewTransition state={{ category: item.category }}>
         <Art>
           <TitlePoster item={item} wide />
           {item.url.includes("/play/") && <PiPlayFill />}

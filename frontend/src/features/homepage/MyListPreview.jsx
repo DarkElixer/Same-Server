@@ -31,7 +31,7 @@ function MyListPreview() {
       <Rail title="My List">
         {items.slice(0, PREVIEW_LIMIT).map((item) => (
           <Card key={item.id}>
-            <CardLink to={item.url}>
+            <CardLink to={item.url} viewTransition>
               <TitlePoster item={item} wide />
               <Scrim />
               <Title>{item.title}</Title>

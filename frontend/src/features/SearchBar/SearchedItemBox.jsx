@@ -1,3 +1,4 @@
+import { FilterSkeleton } from "../../ui/PageSkeletons";
 import { useSearchParams } from "react-router-dom";
 import { useListControls } from "../../hooks/useListControls";
 import FilterDock from "../live/FilterDock";
@@ -41,6 +42,7 @@ function SearchedItemBox() {
     <>
       <PageHeader>
         <Heading $type="display">{query ? `Results for “${query}”` : "Search"}</Heading>
+        {query && status === "pending" && <FilterSkeleton count types />}
         {items.length > 0 && (
           <>
             <HeaderDescription role="status">{Number(data.pages[0].total_items) === 1 ? "1 result" : `${data.pages[0].total_items} results`}</HeaderDescription>

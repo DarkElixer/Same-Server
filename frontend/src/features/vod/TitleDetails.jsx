@@ -1,8 +1,9 @@
+import { DetailsSkeleton } from "../../ui/PageSkeletons";
 import { Tabs } from "@base-ui/react/tabs";
 import VodRow from "../homepage/VodRow";
 import styled from "styled-components";
 import { useTitleDetails } from "./useTmdb";
-import { useTitle } from "./useTitle";
+import { useTitleQuery } from "./useTitle";
 import { useParams, useSearchParams } from "react-router-dom";
 import { PiArrowLeft } from "react-icons/pi";
 import { getProgress } from "../../util/continueWatching";
@@ -34,7 +35,7 @@ const TabList = styled(Tabs.List)`
     border-color: #f2a4d1;
   }
 `;
-const DetailLayout = styled.div`
+const DetailLayout = styled.div.attrs({ "data-reveal": "" })`
   display: flex;
   gap: clamp(1.6rem, 3vw, 4rem);
   align-items: flex-start;
@@ -152,7 +153,8 @@ export default function TitleDetails() {
   const { movieId } = useParams();
   const [params] = useSearchParams();
   const title = params.get("title") || "";
-  const record = useTitle(movieId, title);
+  const { data: record, isLoading } = useTitleQuery(movieId, title);
+  if (isLoading) return <DetailsSkeleton />;
   const item = record || {
     id: `vod-${movieId}`,
     type: "movie",

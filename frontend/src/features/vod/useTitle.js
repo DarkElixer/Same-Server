@@ -3,8 +3,12 @@ import { getVodItemBySearch } from "../../services/apiVod";
 import { catalogItem } from "../../util/catalog";
 
 export function useTitle(id, title) {
+  return useTitleQuery(id, title).data;
+}
+
+export function useTitleQuery(id, title) {
   const client = useQueryClient();
-  const { data } = useQuery({
+  return useQuery({
     queryKey: ["title", id, title],
     initialData: () => {
       for (const key of ["searchSuggestions", "vodRow", "vodSearch", "vod"]) {
@@ -25,5 +29,4 @@ export function useTitle(id, title) {
       return match ? catalogItem(match) : null;
     },
   });
-  return data;
 }

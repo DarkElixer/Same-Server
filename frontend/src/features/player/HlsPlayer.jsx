@@ -1,5 +1,6 @@
+import PlayerSkeleton from "../../ui/PlayerSkeleton";
 import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useNavigationType } from "react-router-dom";
 import Hls from "hls.js";
 import styled, { keyframes } from "styled-components";
 import { Controls, Header, Transport, IconButton, Bar, Tools, Timeline, BoostPanel } from "./PlayerControls";
@@ -184,6 +185,7 @@ function HlsPlayer(
     subtitle,
     topBarAction,
     children,
+    fullscreenRef,
     backTo = "/",
     live = false,
     autoPlay = true,
@@ -199,7 +201,6 @@ function HlsPlayer(
   ref,
 ) {
   const navigate = useNavigate();
-  const fullscreenRef = useRef(null);
   const containerRef = useRef(null);
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
@@ -289,12 +290,13 @@ function HlsPlayer(
       }
     }
 
+    handleFullscreenChange();
     document.addEventListener("fullscreenchange", handleFullscreenChange);
     return () => {
       document.removeEventListener("fullscreenchange", handleFullscreenChange);
       releaseOrientation();
     };
-  }, []);
+  }, [fullscreenRef]);
 
   useEffect(() => {
     return () => {
@@ -312,6 +314,17 @@ function HlsPlayer(
     },
     [isLive],
   );
+
+  const toggleFullscreen = useCallback(() => {
+    const frame = fullscreenRef.current;
+    if (frame && document.fullscreenElement === frame) {
+      document.exitFullscreen().catch(() => {});
+    } else if (frame?.requestFullscreen) {
+      frame.requestFullscreen().catch(() => {});
+    } else {
+      videoRef.current?.webkitEnterFullscreen?.();
+    }
+  }, [fullscreenRef]);
 
   useEffect(() => {
     function handleKeyDown(e) {
@@ -390,7 +403,7 @@ function HlsPlayer(
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isLive, handleActivity, handleSkip]);
+  }, [isLive, handleActivity, handleSkip, toggleFullscreen]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -566,17 +579,6 @@ function HlsPlayer(
     video.muted = value === 0;
   }
 
-  function toggleFullscreen() {
-    const frame = fullscreenRef.current;
-    if (frame && document.fullscreenElement === frame) {
-      document.exitFullscreen().catch(() => {});
-    } else if (frame?.requestFullscreen) {
-      frame.requestFullscreen().catch(() => {});
-    } else {
-      videoRef.current?.webkitEnterFullscreen?.();
-    }
-  }
-
   function handleOverlayClick(event) {
     if (boostOpen) {
       setBoostOpen(false);
@@ -615,7 +617,7 @@ function HlsPlayer(
 
   function handleBack() {
     if (window.history.state?.idx > 0) navigate(-1);
-    else navigate(backTo, { replace: true });
+    else navigate(backTo, { replace: true, viewTransition: true });
   }
 
   function togglePiP() {
@@ -635,7 +637,6 @@ function HlsPlayer(
 
   const visible = showControls || boostOpen || !!playbackError || !!children;
   return (
-    <FullscreenFrame ref={fullscreenRef}>
       <PlayerContainer
         as="main"
         data-player
@@ -652,6 +653,11 @@ function HlsPlayer(
       >
         <Video
           ref={videoRef}
+          onLoadedData={({ currentTarget }) => {
+            if (matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+              currentTarget.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
+            }
+          }}
           playsInline
           poster={poster}
           onEnded={onComplete}
@@ -856,8 +862,22 @@ function HlsPlayer(
         </Controls>
         {children}
       </PlayerContainer>
-    </FullscreenFrame>
   );
 }
 
-export default forwardRef(HlsPlayer);
+const Stream = forwardRef(HlsPlayer);
+
+// Keep the fullscreen target alive while replacing the video and its HLS session.
+export default forwardRef(function PlaybackFrame({ loading, streamKey, ...props }, ref) {
+  const fullscreenRef = useRef(null);
+  const action = useNavigationType();
+  return (
+    <FullscreenFrame ref={fullscreenRef} data-stream-switch={action === "REPLACE" || undefined}>
+      {loading ? (
+        <PlayerSkeleton embedded={props.fullscreen === false} />
+      ) : (
+        <Stream key={streamKey} {...props} ref={ref} fullscreenRef={fullscreenRef} />
+      )}
+    </FullscreenFrame>
+  );
+});

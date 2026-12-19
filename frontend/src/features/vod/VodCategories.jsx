@@ -74,7 +74,10 @@ export default function VodCategories() {
         </Languages>
       </PageHeader>
       {isLoading ? (
-        <VodRowSkeleton />
+        <>
+          <VodRowSkeleton />
+          <VodRowSkeleton />
+        </>
       ) : isError ? (
         <CatalogState title="Couldn’t load genres" retry={refetch} />
       ) : (

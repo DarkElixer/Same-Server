@@ -1,3 +1,4 @@
+import Artwork from "./Artwork";
 import { useState } from "react";
 import { useInView } from "react-intersection-observer";
 import styled from "styled-components";
@@ -40,11 +41,9 @@ export default function TitlePoster({ item, wide = false, mini = false }) {
   const src = wide && data?.backdrop ? data.backdrop.replace("/original/", "/w780/") : data?.poster;
   return (
     <Frame ref={ref}>
-      {src && failed !== src ? (
-        <img loading="lazy" src={src} alt="" onError={() => setFailed(src)} />
-      ) : (
+      <Artwork key={item.id} src={failed === src ? null : src} loading="lazy" onError={() => setFailed(src)}>
         <Image src={item.poster} variant={item.type === "live" ? "small" : undefined} />
-      )}
+      </Artwork>
       {!mini && data?.rating && (
         <small aria-label={`TMDB rating ${data.rating} out of 10`}>
           <PiStarFill />

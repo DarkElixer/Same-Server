@@ -95,7 +95,7 @@ function ContinueWatching({ mode }) {
       <Rail title="Continue Watching">
         {visible.map((item) => (
           <Card key={item.url}>
-            <CardLink to={item.url}>
+            <CardLink viewTransition to={item.url}>
               <Image src={item.poster} altText="" />
               <Scrim />
               <Title>{item.title}</Title>
