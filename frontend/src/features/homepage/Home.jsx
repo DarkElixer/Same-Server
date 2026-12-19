@@ -92,7 +92,7 @@ export default function Home() {
       {featured.isLoading ||
       (mode === "all" && (genres.isLoading || movies.isLoading)) ||
       (genres.isLoading && !source) ? (
-        <HeroSkeleton />
+        <HeroSkeleton data-loading-feature />
       ) : records.length ? (
         <Spotlight records={records} />
       ) : (
@@ -101,7 +101,7 @@ export default function Home() {
           retry={source ? featured.refetch : genres.refetch}
         />
       )}
-      <Modes aria-label="Home collections">
+      <Modes data-collections aria-label="Home collections">
         {Object.entries(filters).map(([key, name]) => (
           <button
             key={key}

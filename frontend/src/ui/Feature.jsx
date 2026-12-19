@@ -211,7 +211,7 @@ export default function Feature({ item: original, play, label, featured = false 
     }
   }
   return (
-    <Panel $art={art} $featured={featured}>
+    <Panel data-feature $art={art} $featured={featured}>
       {art && (
         <img
           key={art}
@@ -238,7 +238,7 @@ export default function Feature({ item: original, play, label, featured = false 
         {item.description && <p className="summary">{item.description}</p>}
         <nav aria-label="Title actions">
           {play && (
-            <Primary to={play}>
+            <Primary data-start to={play}>
               <PiPlayFill />
               {label}
             </Primary>

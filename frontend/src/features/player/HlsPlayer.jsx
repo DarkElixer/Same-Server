@@ -237,7 +237,17 @@ function HlsPlayer(
   const scheduleHide = useCallback(() => {
     if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
     hideTimerRef.current = setTimeout(() => {
-      if (!videoRef.current?.paused && !containerRef.current?.querySelector(":focus-visible")) {
+      const player = containerRef.current;
+      if (
+        document.documentElement.hasAttribute("data-remote") &&
+        !videoRef.current?.paused &&
+        player?.contains(document.activeElement) &&
+        !player.querySelector("[data-boost], [data-channel-drawer], [role=dialog]") &&
+        !document.activeElement.matches("select, input")
+      ) {
+        document.activeElement.blur();
+      }
+      if (!videoRef.current?.paused && !player?.querySelector(":focus-visible")) {
         setPreview(null);
         setShowControls(false);
       }
@@ -305,12 +315,13 @@ function HlsPlayer(
 
   useEffect(() => {
     function handleKeyDown(e) {
+      const mediaKey = e.key?.startsWith("Media") || [10252, 415, 19, 412, 417].includes(e.keyCode);
       if (
         e.defaultPrevented ||
         e.altKey ||
         e.ctrlKey ||
         e.metaKey ||
-        document.activeElement?.closest("a, input, select, textarea, [contenteditable]") ||
+        (!mediaKey && document.activeElement?.closest("a, input, select, textarea, [contenteditable]")) ||
         (document.activeElement?.closest("button") &&
           (e.code === "Space" || !containerRef.current?.contains(document.activeElement)))
       ) {
@@ -322,8 +333,28 @@ function HlsPlayer(
 
       let handled = false;
 
-      if (code === "Space" || key === " " || code === "KeyK" || key === "k" || key === "K") {
+      if (
+        key === "MediaPlayPause" ||
+        e.keyCode === 10252 ||
+        code === "Space" ||
+        key === " " ||
+        code === "KeyK" ||
+        key === "k" ||
+        key === "K"
+      ) {
         togglePlay();
+        handled = true;
+      } else if (key === "MediaPlay" || key === "MediaPause" || e.keyCode === 415 || e.keyCode === 19) {
+        const play = key === "MediaPlay" || e.keyCode === 415;
+        if (videoRef.current?.paused === play) togglePlay();
+        handled = true;
+      } else if (
+        key === "MediaRewind" ||
+        key === "MediaFastForward" ||
+        e.keyCode === 412 ||
+        e.keyCode === 417
+      ) {
+        handleSkip(key === "MediaRewind" || e.keyCode === 412 ? -10 : 10);
         handled = true;
       } else if (code === "ArrowLeft" || code === "KeyJ" || key === "j" || key === "J") {
         if (!isLive) {
@@ -607,6 +638,7 @@ function HlsPlayer(
     <FullscreenFrame ref={fullscreenRef}>
       <PlayerContainer
         as="main"
+        data-player
         ref={containerRef}
         $fullscreen={fullscreen}
         $showControls={visible}
@@ -634,15 +666,15 @@ function HlsPlayer(
           <ErrorOverlay role="alert">
             <PiWarningCircleFill />
             <p>{playbackError}</p>
-            <RetryButton onClick={handleRetry}>
+            <RetryButton data-start onClick={handleRetry}>
               <PiArrowClockwise />
               Retry
             </RetryButton>
           </ErrorOverlay>
         )}
-        <Controls $visible={visible}>
+        <Controls data-controls $visible={visible}>
           <Header style={playbackError ? { zIndex: 21 } : undefined}>
-            <IconButton onClick={handleBack} aria-label="Back">
+            <IconButton data-player-back onClick={handleBack} aria-label="Back">
               <PiArrowLeft />
             </IconButton>
             <div>
@@ -653,7 +685,7 @@ function HlsPlayer(
           </Header>
           {!playbackError && (
             <>
-              <Transport>
+              <Transport data-transport>
                 {!isLive && (
                   <IconButton onClick={() => handleSkip(-10)} aria-label="Rewind 10 seconds">
                     <PiArrowCounterClockwise />
@@ -683,7 +715,7 @@ function HlsPlayer(
                 }}
               >
                 {!isLive && (
-                  <Timeline>
+                  <Timeline data-timeline>
                     <span>{formatTime(currentTime)}</span>
                     <div>
                       {preview !== null && (
@@ -721,7 +753,7 @@ function HlsPlayer(
                   </Timeline>
                 )}
                 {boostOpen && (
-                  <BoostPanel id={boostId}>
+                  <BoostPanel data-boost id={boostId}>
                     {boostStatus === "ready" ? (
                       <>
                         <label htmlFor={`${boostId}-slider`}>Volume boost</label>
@@ -758,8 +790,10 @@ function HlsPlayer(
                     step="0.05"
                     value={muted ? 0 : volume}
                     onChange={handleVolumeInput}
+                    data-volume
                     aria-label="Volume"
                   />
+                  <span data-volume-hint aria-hidden="true" />
                   {boostStatus !== "unsupported" && (
                     <IconButton
                       ref={boostButtonRef}

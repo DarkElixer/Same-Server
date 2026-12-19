@@ -1,6 +1,6 @@
 import styled from "styled-components";
 
-export const GridBox = styled.div`
+export const GridBox = styled.div.attrs(({ $compact }) => ({ "data-grid": $compact ? "compact" : "posters" }))`
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, ${({ $compact }) => $compact ? "25rem" : "16rem"}), 1fr));
   gap: clamp(1rem, 1.6vw, 1.8rem);

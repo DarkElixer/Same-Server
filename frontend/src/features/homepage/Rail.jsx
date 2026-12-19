@@ -32,7 +32,7 @@ const Frame = styled.div`
     }
   }
 `;
-export default function Rail({ children, title }) {
+export default function Rail({ children, title, portrait }) {
   const ref = useRef(null);
   const [edges, setEdges] = useState({ previous: false, next: false });
   useEffect(() => {
@@ -60,7 +60,9 @@ export default function Rail({ children, title }) {
   }
   return (
     <Frame>
-      <Row ref={ref}>{children}</Row>
+      <Row ref={ref} data-rail={title} data-portrait={portrait}>
+        {children}
+      </Row>
       {edges.previous && (
         <button data-slide="previous" aria-label={`Previous ${title}`} onClick={() => move(-1)}>
           <PiCaretLeft />

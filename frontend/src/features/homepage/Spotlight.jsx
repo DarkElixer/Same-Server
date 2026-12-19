@@ -117,6 +117,7 @@ export default function Spotlight({ records }) {
       }}
       onTouchEnd={swipe}
       onKeyDown={(e) => {
+        if (e.defaultPrevented) return;
         if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
           e.preventDefault();
           choose(index + (e.key === "ArrowRight" ? 1 : -1));
@@ -130,7 +131,7 @@ export default function Spotlight({ records }) {
         label={current.play ? (getProgress(current.play) ? "Resume" : "Play now") : "View episodes"}
       />
       {choices.length > 1 && (
-        <Picks>
+        <Picks data-picks>
           <button aria-label="Previous feature" onClick={() => choose(index - 1)}>
             <PiCaretLeft />
           </button>

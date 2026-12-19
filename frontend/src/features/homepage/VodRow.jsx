@@ -91,7 +91,7 @@ function VodRow({ title, categoryId, viewAllLink, mode = "all", excludeId }) {
         </Heading>
         {viewAllLink && <ViewAllLink to={viewAllLink}>See all</ViewAllLink>}
       </RowHeader>
-      <Rail title={title}>
+      <Rail portrait title={title}>
         {items.map((series) => {
           const item = catalogItem(series);
           return (

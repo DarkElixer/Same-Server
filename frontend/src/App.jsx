@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { installRemote } from "./navigation/remote";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
@@ -122,6 +124,7 @@ const router = createBrowserRouter([
   },
 ]);
 function App() {
+  useEffect(() => installRemote(router), []);
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider theme={theme}>

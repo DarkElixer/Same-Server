@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import TvNavigation from "./TvNavigation";
+import { setTv } from "../navigation/tvMode";
 import Expiry from "./Expiry";
 import { NavLink, Outlet, ScrollRestoration, useLocation, useNavigation } from "react-router-dom";
 import styled, { keyframes } from "styled-components";
@@ -66,7 +68,8 @@ const Tools = styled.div`
     filter: drop-shadow(0 1px 3px #10091699);
   }
 
-  > button:hover, > button[aria-expanded="true"] {
+  > button:hover,
+  > button[aria-expanded="true"] {
     background: rgba(28, 17, 33, 0.65);
     color: ${({ theme }) => theme.colors.accentSoft};
   }
@@ -91,7 +94,10 @@ const Brand = styled(NavLink)`
   @media (max-width: 380px) {
     gap: 0.5rem;
     font-size: 1.5rem;
-    img { width: 3rem; height: 3rem; }
+    img {
+      width: 3rem;
+      height: 3rem;
+    }
   }
 `;
 
@@ -201,6 +207,11 @@ const PageArea = styled.main`
 `;
 
 function AppLayout() {
+  const [tv, setLayout] = useState(() => document.documentElement.hasAttribute("data-tv"));
+  function toggleLayout() {
+    setTv(!tv);
+    setLayout(!tv);
+  }
   const navigation = useNavigation();
   const loading = navigation.state === "loading";
   const { pathname } = useLocation();
@@ -217,33 +228,37 @@ function AppLayout() {
   return (
     <>
       <SkipLink href="#main-content">Skip to content</SkipLink>
-      <Header $overlay={immersive && !scrolled}>
-        <HeaderInner>
-          <Brand to="/" aria-label="Same Server home">
-            <img src="/icons/icon-192.webp" width="36" height="36" alt="" />
-            Same Server
-          </Brand>
-          <Nav ref={navRef} aria-label="Primary navigation" {...navProps}>
-            <Pill ref={pillRef} {...pillProps} />
-            <NavItem to="/" end>
-              Home
-            </NavItem>
-            <NavItem to="/live/categories">Live TV</NavItem>
-            <NavItem to="/vod/categories">Browse</NavItem>
-            <NavItem to="/my-list">My List</NavItem>
-          </Nav>
-          <Tools>
-            <Search />
-            <Expiry />
-          </Tools>
-        </HeaderInner>
-      </Header>
+      {tv ? (
+        <TvNavigation toggleLayout={toggleLayout} />
+      ) : (
+        <Header $overlay={immersive && !scrolled}>
+          <HeaderInner>
+            <Brand to="/" aria-label="Same Server home">
+              <img src="/icons/icon-192.webp" width="36" height="36" alt="" />
+              Same Server
+            </Brand>
+            <Nav ref={navRef} aria-label="Primary navigation" {...navProps}>
+              <Pill ref={pillRef} {...pillProps} />
+              <NavItem to="/" end>
+                Home
+              </NavItem>
+              <NavItem to="/live/categories">Live TV</NavItem>
+              <NavItem to="/vod/categories">Browse</NavItem>
+              <NavItem to="/my-list">My List</NavItem>
+            </Nav>
+            <Tools>
+              <Search />
+              <Expiry toggleLayout={toggleLayout} />
+            </Tools>
+          </HeaderInner>
+        </Header>
+      )}
       <PageArea id="main-content" tabIndex={-1} aria-busy={loading}>
         <Page key={pathname}>
           <Outlet />
         </Page>
       </PageArea>
-      <TabBar />
+      {!tv && <TabBar />}
       <ScrollRestoration />
     </>
   );

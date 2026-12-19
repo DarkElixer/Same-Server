@@ -77,7 +77,7 @@ function LivePlayer() {
         title={getOrignalNmae(channelname)}
         topBarAction={
           channels.length > 1 && (
-            <ChannelsButton type="button" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(!drawerOpen)}>
+            <ChannelsButton data-channels type="button" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(!drawerOpen)}>
               <PiListBullets aria-hidden="true" /> Channels
             </ChannelsButton>
           )

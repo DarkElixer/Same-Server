@@ -1,6 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useQuery } from "@tanstack/react-query";
-import { PiClockCounterClockwise, PiHeart, PiUserCircle } from "react-icons/pi";
+import { PiClockCounterClockwise, PiHeart, PiTelevision, PiUserCircle } from "react-icons/pi";
 import { Link, useLocation } from "react-router-dom";
 import styled from "styled-components";
 import { getProfile } from "../services/apiIptv";
@@ -32,7 +32,14 @@ const Account = styled(Dialog.Popup)`
     padding: 1rem 1.2rem;
     font-size: 1.6rem;
   }
-  a {
+  button {
+    background: transparent;
+    color: inherit;
+    width: 100%;
+    border: none;
+    cursor: pointer;
+  }
+  a, button {
     display: flex;
     align-items: center;
     gap: 1rem;
@@ -41,7 +48,7 @@ const Account = styled(Dialog.Popup)`
     font-size: 1.4rem;
     border-radius: 1rem;
   }
-  a:hover, a:focus-visible {
+  :is(a,button):hover, :is(a,button):focus-visible {
     background: ${({ theme }) => theme.colors.surfaceRaised};
   }
   svg { font-size: 2rem; }
@@ -56,7 +63,7 @@ const ExpiryTag = styled.p`
   line-height: 1.4;
 `;
 
-export default function Expiry() {
+export default function Expiry({ tv, toggleLayout }) {
   const { pathname } = useLocation();
   const { data } = useQuery({ queryKey: ["profile"], queryFn: getProfile, staleTime: 60 * 60 * 1000 });
   const date = new Date(data?.expiry || NaN);
@@ -73,7 +80,7 @@ export default function Expiry() {
         {soon && <Warning />}
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Account>
+        <Account data-account>
           <Dialog.Title>Account</Dialog.Title>
           {Number.isFinite(remaining) && <ExpiryTag $soon={soon}>{label}</ExpiryTag>}
           <Dialog.Close render={<Link to="/my-list" />} nativeButton={false}>
@@ -81,6 +88,9 @@ export default function Expiry() {
           </Dialog.Close>
           <Dialog.Close render={<Link to="/history" />} nativeButton={false}>
             <PiClockCounterClockwise aria-hidden="true" /> Watch history
+          </Dialog.Close>
+          <Dialog.Close onClick={toggleLayout}>
+            <PiTelevision aria-hidden="true" /> {tv ? "Use standard layout" : "Use TV layout"}
           </Dialog.Close>
         </Account>
       </Dialog.Portal>

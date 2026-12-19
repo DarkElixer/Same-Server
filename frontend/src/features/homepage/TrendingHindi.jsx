@@ -107,7 +107,7 @@ function TrendingHindi({ categories: allCategories }) {
           </Heading>
         </div>
       </RowHeader>
-      <Rail title="Trending Hindi">
+      <Rail portrait title="Trending Hindi">
         {items.map((item, index) => {
           const catalogItem = toCatalogItem(item);
           return (

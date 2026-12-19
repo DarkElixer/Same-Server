@@ -17,7 +17,7 @@ const Target = styled(Link)`
 
 export default function CatalogCard({ item, onToggle }) {
   return (
-    <Box as="article" $variant={item.type === "live" ? "small" : undefined}>
+    <Box data-poster as="article" $variant={item.type === "live" ? "small" : undefined}>
       <Target to={item.url}>
         <TitlePoster item={item} />
         <p>{item.title}</p>

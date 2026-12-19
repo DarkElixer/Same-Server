@@ -160,7 +160,7 @@ function ChannelDrawer({ channels = [], activeChannelId, onSelect }) {
     : channels;
 
   return (
-    <Drawer aria-label="Channel switcher">
+    <Drawer data-channel-drawer aria-label="Channel switcher">
       <Head>
         <HeadRow>
           <span>Channels</span>
@@ -180,7 +180,7 @@ function ChannelDrawer({ channels = [], activeChannelId, onSelect }) {
         {filtered.map((channel) => {
           const active = channel.id === activeChannelId;
           return (
-            <Row key={channel.id} $active={active} onClick={() => onSelect?.(channel)}>
+            <Row key={channel.id} aria-current={active ? "true" : undefined} $active={active} onClick={() => onSelect?.(channel)}>
               <Mark $active={active}>{channel.mark}</Mark>
               <Info $active={active}>
                 <div>{channel.name}</div>
