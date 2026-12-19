@@ -8,7 +8,7 @@ import { catalogItem } from "../../util/catalog";
 import { MoreButton } from "../../ui/catalogStyles";
 import { tile } from "../../styles/mixins";
 import { Heading } from "../../ui/Heading";
-import Image from "../../ui/Image";
+import TitlePoster from "../../ui/TitlePoster";
 import FavoriteButton from "../../ui/FavoriteButton";
 import VodRowSkeleton from "./VodRowSkeleton";
 import { Wrapper, RowHeader, ViewAllLink } from "./homeRowStyles";
@@ -97,7 +97,7 @@ function VodRow({ title, categoryId, viewAllLink, mode = "all", excludeId }) {
           return (
             <PosterCard key={series.id}>
               <PosterLink to={item.url}>
-                <Image src={item.poster} altText="" />
+                <TitlePoster item={item} />
                 <Scrim />
                 <p>{series.name}</p>
               </PosterLink>

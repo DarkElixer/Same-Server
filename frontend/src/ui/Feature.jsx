@@ -1,6 +1,7 @@
+import { useTitleDetails } from "../features/vod/useTmdb";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { PiPlayFill, PiPlus, PiCheck, PiShareNetwork } from "react-icons/pi";
+import { PiPlayFill, PiPlus, PiCheck, PiShareNetwork, PiStarFill } from "react-icons/pi";
 import styled from "styled-components";
 import { ctaButton, pill } from "../styles/mixins";
 import { toggleFavorite, useIsFavorite } from "../util/favorites";
@@ -73,6 +74,17 @@ const Panel = styled.section`
     font-size: 1.45rem;
     color: #eee1ee;
   }
+  .rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: #ffe3a4;
+    font-weight: 600;
+    margin-right: 1rem;
+    svg {
+      color: #ffd681;
+    }
+  }
   p.summary {
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -103,6 +115,17 @@ const Panel = styled.section`
       -webkit-line-clamp: ${({ $featured }) => ($featured ? 2 : "unset")};
       -webkit-box-orient: vertical;
       overflow: hidden;
+    }
+    .rating {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: #ffe3a4;
+      font-weight: 600;
+      margin-right: 1rem;
+      svg {
+        color: #ffd681;
+      }
     }
     p.summary {
       display: ${({ $featured }) => ($featured ? "none" : "-webkit-box")};
@@ -149,11 +172,20 @@ const Action = styled.button`
   }
 `;
 
-export default function Feature({ item, play, label, featured = false }) {
+export default function Feature({ item: original, play, label, featured = false }) {
+  const item = useTitleDetails(original);
   const saved = useIsFavorite(item.id);
-  const [broken, setBroken] = useState(null);
+  const [broken, setBroken] = useState([]);
   const [message, setMessage] = useState("");
-  const art = broken !== item.poster && item.poster;
+  const { backdrop, rating, runtime, seasons } = item.tmdb || {};
+  const art = [backdrop, item.tmdb?.poster, item.poster].find((src) => src && !broken.includes(src));
+  const length = runtime
+    ? [Math.floor(runtime / 60) && `${Math.floor(runtime / 60)}h`, runtime % 60 && `${runtime % 60}m`]
+        .filter(Boolean)
+        .join(" ")
+    : seasons
+      ? `${seasons} season${seasons === 1 ? "" : "s"}`
+      : null;
   const providerTitle =
     item.title
       .split(" - ")
@@ -180,11 +212,29 @@ export default function Feature({ item, play, label, featured = false }) {
   }
   return (
     <Panel $art={art} $featured={featured}>
-      {art && <img key={art} fetchPriority="high" src={art} alt="" onError={() => setBroken(art)} />}
+      {art && (
+        <img
+          key={art}
+          fetchPriority="high"
+          src={art}
+          alt=""
+          onError={() => setBroken((previous) => [...previous, art])}
+        />
+      )}
       <article aria-live="polite">
         {featured && <small>Newly added</small>}
         <h1>{featured ? <Link to={item.url}>{title}</Link> : title}</h1>
-        <p>{[item.type === "series" ? "Series" : "Movie", item.year, genre].filter(Boolean).join(" · ")}</p>
+        <p>
+          {rating && (
+            <span className="rating" aria-label={`TMDB rating ${rating} out of 10`}>
+              <PiStarFill aria-hidden="true" />
+              {rating}/10
+            </span>
+          )}
+          {[item.type === "series" ? "Series" : "Movie", item.year, length, genre]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
         {item.description && <p className="summary">{item.description}</p>}
         <nav aria-label="Title actions">
           {play && (
@@ -193,7 +243,7 @@ export default function Feature({ item, play, label, featured = false }) {
               {label}
             </Primary>
           )}
-          <Action aria-pressed={saved} onClick={() => toggleFavorite(item)}>
+          <Action aria-pressed={saved} onClick={() => toggleFavorite(original)}>
             {saved ? <PiCheck /> : <PiPlus />} My List
           </Action>
           {!featured && (

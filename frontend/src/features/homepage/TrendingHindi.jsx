@@ -8,7 +8,7 @@ import { vodRowQuery } from "./vodRowQuery";
 import { catalogItem as toCatalogItem } from "../../util/catalog";
 import { tile } from "../../styles/mixins";
 import { Heading } from "../../ui/Heading";
-import Image from "../../ui/Image";
+import TitlePoster from "../../ui/TitlePoster";
 import FavoriteButton from "../../ui/FavoriteButton";
 import { RowHeader, Wrapper } from "./homeRowStyles";
 
@@ -115,7 +115,7 @@ function TrendingHindi({ categories: allCategories }) {
               <Rank>{index + 1}</Rank>
               <PosterFrame>
                 <PosterLink to={catalogItem.url}>
-                  <Image src={catalogItem.poster} altText="" />
+                  <TitlePoster item={catalogItem} mini />
                   <Scrim />
                   <Title>{catalogItem.title}</Title>
                 </PosterLink>

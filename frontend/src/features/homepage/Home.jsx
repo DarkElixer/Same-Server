@@ -73,12 +73,25 @@ export default function Home() {
     .slice(0, 5);
   const source = mode === "all" ? "*" : rows[0]?.id;
   const featured = useQuery({ ...vodRowQuery(source), enabled: !!source });
-  const records = (featured.data?.data ?? []).filter(
+  // Reuse the movie row already fetched below so short clips don't fill every hero slot.
+  const movieSource = hindi.find((g) => /movies/i.test(g.title))?.id;
+  const movies = useQuery({ ...vodRowQuery(movieSource), enabled: mode === "all" && !!movieSource });
+  const recent = (featured.data?.data ?? []).filter(
     (record) => mode === "all" || (mode === "movie") === (String(record.is_series) === "0"),
   );
+  const highlights =
+    mode === "all" && movieSource
+      ? (movies.data?.data ?? []).filter((item) => item.screenshot_uri).slice(0, 2)
+      : [];
+  const records = [
+    ...highlights,
+    ...recent.filter((item) => !highlights.some((movie) => movie.id === item.id)),
+  ];
   return (
     <>
-      {featured.isLoading || (genres.isLoading && !source) ? (
+      {featured.isLoading ||
+      (mode === "all" && (genres.isLoading || movies.isLoading)) ||
+      (genres.isLoading && !source) ? (
         <HeroSkeleton />
       ) : records.length ? (
         <Spotlight records={records} />

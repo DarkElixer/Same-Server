@@ -1,7 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
-import manifest from './app-manifest.json'
 
 const API_TARGET = 'http://127.0.0.1:3152'
 
@@ -49,8 +48,11 @@ export default defineConfig({
           },
         ],
       },
-      includeAssets: ['apple-touch-icon.png', 'favicon.ico', 'favicon-*.png'],
-      manifest,
+      includeAssets: [
+        "manifest.webmanifest", "icon-*.png", "icons/*.png",
+        "apple-touch-icon.png", "favicon.ico", "favicon-*.png",
+      ],
+      manifest: false,
     }),
   ],
   server: {

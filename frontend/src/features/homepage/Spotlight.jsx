@@ -1,3 +1,4 @@
+import TitlePoster from "../../ui/TitlePoster";
 import { useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import styled from "styled-components";
@@ -30,6 +31,7 @@ const Picks = styled.div`
     font-size: 2rem;
   }
   button[data-pick] {
+    position: relative;
     width: clamp(4.6rem, 5vw, 8rem);
     height: auto;
     aspect-ratio: 3/4;
@@ -75,7 +77,7 @@ const Picks = styled.div`
       width: 2.4rem;
       background: #f2a4d1;
     }
-    img {
+    button[data-pick] > span {
       display: none;
     }
   }
@@ -140,7 +142,7 @@ export default function Spotlight({ records }) {
               aria-label={`Feature ${item.title}`}
               onClick={() => choose(i)}
             >
-              <img src={item.poster} alt="" />
+              <TitlePoster item={item} mini />
             </button>
           ))}
           <button aria-label="Next feature" onClick={() => choose(index + 1)}>

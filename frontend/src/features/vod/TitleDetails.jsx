@@ -1,6 +1,7 @@
 import { Tabs } from "@base-ui/react/tabs";
 import VodRow from "../homepage/VodRow";
 import styled from "styled-components";
+import { useTitleDetails } from "./useTmdb";
 import { useTitle } from "./useTitle";
 import { useParams, useSearchParams } from "react-router-dom";
 import { PiArrowLeft } from "react-icons/pi";
@@ -33,17 +34,49 @@ const TabList = styled(Tabs.List)`
     border-color: #f2a4d1;
   }
 `;
+const DetailLayout = styled.div`
+  display: flex;
+  gap: clamp(1.6rem, 3vw, 4rem);
+  align-items: flex-start;
+  > img {
+    width: clamp(14rem, 15vw, 21rem);
+    aspect-ratio: 2/3;
+    border-radius: 1.4rem;
+    object-fit: cover;
+  }
+  @media (max-width: 640px) {
+    display: block;
+    > img {
+      float: left;
+      width: 9rem;
+      margin: 0 1.6rem 1rem 0;
+    }
+  }
+`;
 const Credits = styled.div`
   display: grid;
   gap: 1.2rem;
   max-width: 80rem;
+  @media (max-width: 640px) {
+    display: block;
+    > * {
+      margin-bottom: 1.2rem;
+    }
+    > strong {
+      display: block;
+    }
+    aside {
+      clear: both;
+    }
+  }
   line-height: 1.55;
   strong {
     font-weight: 600;
     color: #ffc6e6;
   }
 `;
-export function Summary({ item, children }) {
+export function Summary({ item: original, children }) {
+  const item = useTitleDetails(original);
   return (
     <Tabs.Root defaultValue={children ? "episodes" : "details"}>
       <TabList aria-label="Title information">
@@ -54,23 +87,58 @@ export function Summary({ item, children }) {
       {children && <Tabs.Panel value="episodes">{children}</Tabs.Panel>}
       <Tabs.Panel value="details">
         <PageHeader>
-          <Credits>
-            <strong>{item.title}</strong>
-            {item.description && <p>{item.description}</p>}
-            {item.actors && (
-              <HeaderDescription>
-                <strong>Starring</strong> · {item.actors}
-              </HeaderDescription>
+          <DetailLayout>
+            {item.tmdb?.poster && (
+              <img
+                key={item.tmdb.poster}
+                src={item.tmdb.poster}
+                loading="lazy"
+                alt=""
+                onError={(e) => {
+                  e.currentTarget.hidden = true;
+                }}
+              />
             )}
-            {item.director && (
-              <HeaderDescription>
-                <strong>Director</strong> · {item.director}
-              </HeaderDescription>
-            )}
-            <BackLink to="/vod/categories">
-              <PiArrowLeft /> Browse
-            </BackLink>
-          </Credits>
+            <Credits>
+              <strong>{item.title}</strong>
+              {item.description && <p>{item.description}</p>}
+              {item.actors && (
+                <HeaderDescription>
+                  <strong>Starring</strong> · {item.actors}
+                </HeaderDescription>
+              )}
+              {item.director && (
+                <HeaderDescription>
+                  <strong>{item.type === "series" && item.tmdb?.director ? "Created by" : "Director"}</strong>{" "}
+                  · {item.director}
+                </HeaderDescription>
+              )}
+              {item.tmdb?.languages && (
+                <HeaderDescription>
+                  <strong>Spoken languages</strong> · {item.tmdb.languages}
+                </HeaderDescription>
+              )}
+              {item.tmdb && (
+                <aside aria-label="Title credits">
+                  <a href={`https://www.themoviedb.org/${item.tmdb.path}`} target="_blank" rel="noreferrer">
+                    <img
+                      alt="TMDB"
+                      width="92"
+                      src="https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg"
+                    />
+                    {item.tmdb.rating &&
+                      ` · ${item.tmdb.rating}/10 (${item.tmdb.votes.toLocaleString()} votes)`}
+                  </a>
+                  <HeaderDescription>
+                    This product uses the TMDB API but is not endorsed or certified by TMDB.
+                  </HeaderDescription>
+                </aside>
+              )}
+              <BackLink to="/vod/categories">
+                <PiArrowLeft /> Browse
+              </BackLink>
+            </Credits>
+          </DetailLayout>
         </PageHeader>
       </Tabs.Panel>
       <Tabs.Panel value="new">

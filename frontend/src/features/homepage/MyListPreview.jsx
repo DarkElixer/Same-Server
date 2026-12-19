@@ -3,7 +3,7 @@ import styled from "styled-components";
 import { useFavorites } from "../../util/favorites";
 import { Heading } from "../../ui/Heading";
 import FavoriteButton from "../../ui/FavoriteButton";
-import Image from "../../ui/Image";
+import TitlePoster from "../../ui/TitlePoster";
 import { Wrapper, RowHeader, ViewAllLink, Card, CardLink, Title } from "./homeRowStyles";
 
 const PREVIEW_LIMIT = 10;
@@ -32,7 +32,7 @@ function MyListPreview() {
         {items.slice(0, PREVIEW_LIMIT).map((item) => (
           <Card key={item.id}>
             <CardLink to={item.url}>
-              <Image src={item.poster} altText={item.title} />
+              <TitlePoster item={item} wide />
               <Scrim />
               <Title>{item.title}</Title>
             </CardLink>

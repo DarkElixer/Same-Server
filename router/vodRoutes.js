@@ -1,6 +1,10 @@
 const express = require("express");
 const router = express.Router();
 const vodController = require("../controllers/vodController");
+const { getSeasonMetadata, getTitleMetadata } = require("../services/tmdb");
+
+router.post("/title-metadata", getTitleMetadata);
+router.post("/season-metadata", getSeasonMetadata);
 
 router.route("/play").post(vodController.getVodStreamLink);
 router.route("/categories").post(vodController.getCategories);

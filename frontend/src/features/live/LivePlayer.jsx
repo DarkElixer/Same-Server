@@ -83,17 +83,18 @@ function LivePlayer() {
           )
         }
         autoPlay
-      />
-      {drawerOpen && channels.length > 1 && (
-        <ChannelDrawer
-          channels={channels}
-          activeChannelId={channelId}
-          onSelect={(channel) => {
-            setDrawerOpen(false);
-            navigate(`/live/play/${replaceSpecialChars(channel.name)}-${channel.id}`, { replace: true, state: { category } });
-          }}
-        />
-      )}
+      >
+        {drawerOpen && channels.length > 1 && (
+          <ChannelDrawer
+            channels={channels}
+            activeChannelId={channelId}
+            onSelect={(channel) => {
+              setDrawerOpen(false);
+              navigate(`/live/play/${replaceSpecialChars(channel.name)}-${channel.id}`, { replace: true, state: { category } });
+            }}
+          />
+        )}
+      </HlsPlayer>
     </Stage>
   );
 }

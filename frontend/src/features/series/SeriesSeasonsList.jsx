@@ -1,12 +1,13 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import styled from "styled-components";
 import { useTitle } from "../vod/useTitle";
 import { Summary } from "../vod/TitleDetails";
 import { getContinueWatching } from "../../util/continueWatching";
 import Feature from "../../ui/Feature";
 import SeriesSeasonEpisodesList from "./SeriesSeasonEpisodesList";
-import { pill, pillOn } from "../../styles/mixins";
+import { Popover } from "@base-ui/react/popover";
+import { PiCaretDownBold, PiCheckBold } from "react-icons/pi";
 import { useState } from "react";
 import { useListControls } from "../../hooks/useListControls";
 import FilterDock from "../live/FilterDock";
@@ -18,26 +19,74 @@ import { Footer } from "../../ui/Footer";
 import StyledSelect from "../../ui/Select";
 import GridSkeleton from "../../ui/GridSkeleton";
 import CatalogState from "../../ui/CatalogState";
-import PageHeader from "../../ui/PageHeader";
 
 import { MoreButton } from "../../ui/catalogStyles";
 
-const Seasons = styled.div`
-  display: flex;
+const Trigger = styled(Popover.Trigger)`
+  display: inline-flex;
   align-items: center;
-  overflow-x: auto;
-  gap: 0.8rem;
-  padding: 0.4rem;
+  gap: 1rem;
+  font-size: 1.8rem;
+  font-weight: 600;
+  background: none;
+  color: inherit;
+  border: none;
+  padding: 0;
+  min-height: 4.4rem;
+  cursor: pointer;
+  svg {
+    font-size: 1.4rem;
+    color: #f2a4d1;
+  }
+  &[data-popup-open] svg {
+    transform: rotate(180deg);
+  }
+`;
+
+const Seasons = styled(Popover.Popup)`
+  width: min(34rem, 92vw);
+  max-height: min(46rem, var(--available-height));
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #67516a transparent;
+  background: #241b2a;
+  color: #faf6fc;
+  border: 1px solid #ffffff1f;
+  border-radius: 1.6rem;
+  box-shadow: 0 12px 40px #0006;
+  padding: 0 1rem 1rem;
+  font-size: 1.5rem;
+  section {
+    position: sticky;
+    top: 0;
+    background: #241b2a;
+    padding: 1rem 0;
+    display: grid;
+    gap: 0.8rem;
+  }
   a {
-    ${pill} min-height:4.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 1.4rem;
+    border-radius: 1rem;
+    min-height: 4.4rem;
+  }
+  a:hover {
+    background: #ffffff0d;
   }
   a[aria-current] {
-    ${pillOn}
+    color: #ffbee4;
+    background: #f2a4d11c;
   }
 `;
 
 function SeriesSeasonsList() {
   const { query, sortAsc, apply, dockProps } = useListControls("season");
+  const navigate = useNavigate();
+  const [switching, setSwitching] = useState(false);
+  const [open, setOpen] = useState(false);
   const [sort, setSort] = useState("name-asc");
   const { seriesName, seasonNo } = useParams();
   const [screenshot, seriesId] = seriesName.split("-").slice(-2);
@@ -73,15 +122,28 @@ function SeriesSeasonsList() {
     resume?.url.split("/")[3] ||
     (defaultSeason && `season-${defaultSeason.season_number}-${defaultSeason.id}`);
 
-  return (
-    <>
-      <Feature item={item} play={play} label={resume ? "Resume" : "Play S1 E1"} />
-      <Summary item={item}>
-        {status === "pending" && !selected && <GridSkeleton />}
-        {status === "error" && !data && <CatalogState title="Couldn’t load seasons" retry={refetch} />}
-        {loaded.length > 1 || hasNextPage ? (
-          <PageHeader>
-            <Seasons>
+  const seasonLabel = "Season " + selected?.split("-")[1];
+  const picker =
+    loaded.length > 1 || hasNextPage ? (
+      <Popover.Root open={open} onOpenChange={setOpen}>
+        <Trigger>
+          {seasonLabel}
+          <PiCaretDownBold />
+        </Trigger>
+        <Popover.Portal>
+          <Popover.Positioner align="start" sideOffset={6} style={{ zIndex: 3000 }}>
+            <Seasons aria-label="Choose season">
+              <section>
+                <FilterDock {...dockProps} searchPlaceholder="Search seasons" />
+                <StyledSelect
+                  aria-label="Sort seasons"
+                  onChange={(event) => setSort(event.target.value)}
+                  value={sort}
+                >
+                  <option value="name-desc">Latest season first</option>
+                  <option value="name-asc">Season number</option>
+                </StyledSelect>
+              </section>
               {seasons.map((season) => {
                 const slug = `season-${season.season_number}-${season.id}`;
                 return (
@@ -89,37 +151,53 @@ function SeriesSeasonsList() {
                     key={season.id}
                     aria-current={selected === slug ? "page" : undefined}
                     to={`${root}/${slug}`}
-                    preventScrollReset
+                    onClick={async (event) => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                      event.preventDefault();
+                      setOpen(false);
+                      setSwitching(true);
+                      try {
+                        await navigate(`${root}/${slug}`, { preventScrollReset: true });
+                      } finally {
+                        setSwitching(false);
+                      }
+                    }}
                   >
-                    {season.name}
+                    {season.name} {selected === slug && <PiCheckBold />}
                   </Link>
                 );
               })}
+              {hasNextPage && (
+                <Footer ref={ref}>
+                  <MoreButton onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
+                    {isFetchingNextPage ? "Loading…" : isFetchNextPageError ? "Retry" : "More seasons"}
+                  </MoreButton>
+                </Footer>
+              )}
+              {query && !seasons.length && <p>No matching seasons</p>}
             </Seasons>
-            <details open={Boolean(query || sortAsc)}>
-              <summary>Find or sort seasons</summary>
-              <StyledSelect
-                aria-label="Sort seasons"
-                onChange={(event) => setSort(event.target.value)}
-                value={sort}
-              >
-                <option value="name-desc">Latest season first</option>
-                <option value="name-asc">Season number</option>
-              </StyledSelect>
-              <FilterDock {...dockProps} searchPlaceholder="Search seasons" />
-            </details>
-            {hasNextPage && (
-              <Footer ref={ref}>
-                <MoreButton onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
-                  {isFetchingNextPage ? "Loading…" : isFetchNextPageError ? "Retry" : "More seasons"}
-                </MoreButton>
-              </Footer>
-            )}
-            {query && !seasons.length && <p>No matching seasons</p>}
-          </PageHeader>
-        ) : null}
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
+    ) : (
+      <strong>{seasonLabel}</strong>
+    );
+
+  return (
+    <>
+      <Feature item={item} play={play} label={resume ? "Resume" : "Play S1 E1"} />
+      <Summary item={item}>
+        {status === "pending" && !selected && <GridSkeleton />}
+        {status === "error" && !data && <CatalogState title="Couldn’t load seasons" retry={refetch} />}
         {selected ? (
-          <SeriesSeasonEpisodesList key={selected} selected={selected} />
+          <SeriesSeasonEpisodesList
+            key={selected}
+            selected={selected}
+            series={item}
+            poster={item.poster || poster}
+            picker={picker}
+            switching={switching}
+          />
         ) : (
           status === "success" && <CatalogState title="No seasons available" />
         )}

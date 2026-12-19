@@ -3,3 +3,5 @@ deviceid=
 deviceid2=
 serial=
 portal=
+# Optional server-side TMDB API Read Access Token for episode cards
+TMDB_READ_TOKEN=

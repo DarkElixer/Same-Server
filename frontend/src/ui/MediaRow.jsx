@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { PiPlayFill } from "react-icons/pi";
 import styled from "styled-components";
-import Image from "./Image";
+import TitlePoster from "./TitlePoster";
 import { getContinueWatching, getProgress } from "../util/continueWatching";
 
 export const MediaList = styled.div`
@@ -83,7 +83,7 @@ export default function MediaRow({ item, subtitle, children }) {
     <Entry>
       <Link to={item.url} state={{ category: item.category }}>
         <Art>
-          <Image src={item.poster} variant={item.type === "live" ? "small" : undefined} />
+          <TitlePoster item={item} wide />
           {item.url.includes("/play/") && <PiPlayFill />}
           {progress && <progress aria-label="Watched" value={progress.position} max={progress.duration} />}
         </Art>
