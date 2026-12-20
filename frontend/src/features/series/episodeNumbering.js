@@ -18,3 +18,28 @@ export function episodeNumbering(season, numbers, show) {
   if (first !== offset + 1 || numbers.some((n) => Number(n) > offset + counts[season])) return original;
   return { season, offset };
 }
+
+// A catalog may split a long run into batches that straddle TMDB season boundaries.
+export function episodeLocations(season, numbers, show, loaded) {
+  const fallback = episodeNumbering(season, numbers, show);
+  const unchanged = () => loaded.map(() => fallback);
+  if (season <= 1 || !show?.episodeCounts || !numbers.length || fallback.offset) return unchanged();
+  const first = Math.min(...numbers);
+  const last = Math.max(...numbers);
+  if (first <= 1 || last - first + 1 !== numbers.length || last <= show.episodeCounts[season]) {
+    return unchanged();
+  }
+  const spans = [];
+  let offset = 0;
+  for (let i = 1; i <= show.seasons; i++) {
+    const count = show.episodeCounts[i];
+    if (!Number.isSafeInteger(count) || count <= 0) return unchanged();
+    spans.push({ season: i, offset, end: offset + count });
+    offset += count;
+  }
+  if (last > offset || !spans.length) return unchanged();
+  return loaded.map(({ series_number: number }) => {
+    const span = spans.find((entry) => number > entry.offset && number <= entry.end);
+    return span ? { season: span.season, offset: span.offset } : fallback;
+  });
+}

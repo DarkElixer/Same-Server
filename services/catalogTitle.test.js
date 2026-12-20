@@ -92,3 +92,13 @@ test("direct links prefer the full name before removing a possible platform suff
   assert.deepEqual(catalogTitle("Star Trek: Discovery", "series").candidates, ["Star Trek: Discovery"]);
   assert.equal(catalogTitle("New TV: City Stories", "series").candidates[0], "City Stories");
 });
+
+test("a repeated channel suffix is a fallback for catalog and direct-link titles", () => {
+  for (const title of [
+    "Sony Set Hindi : Adaalat Sony - HINDI | TV SERIALS",
+    "Sony Set Hindi Adaalat Sony Hindi Tv Serials",
+  ]) {
+    assert.deepEqual(catalogTitle(title, "series").candidates.slice(0, 2), ["Adaalat Sony", "Adaalat"]);
+  }
+  assert.deepEqual(catalogTitle("North TV Spanish : La Casa Sur", "series").candidates, ["La Casa Sur"]);
+});

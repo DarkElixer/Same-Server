@@ -51,12 +51,22 @@ function catalogTitle(title, type) {
     if (titleKey(name) && !candidates.includes(name)) candidates.push(name);
   }
 
+  function addShow(name, channel) {
+    add(name);
+    // Some providers repeat their network name after the show title.
+    const words = name.trim().split(" ");
+    if (words.length > 1 && titleKey(channel[0]).length >= 3 &&
+        titleKey(words.at(-1)) === titleKey(channel[0]) && !isLanguage(channel[0])) {
+      add(words.slice(0, -1).join(" "));
+    }
+  }
+
   // A spaced colon separates the channel from the show. Keep normal subtitles intact.
   const prefix = tv && text.match(/^([^:]{1,50}?)\s*:\s+(.+)$/);
   if (prefix) {
     const channel = prefix[1].split(" ");
     if (channel.some(isLanguage) || /\btv\b/i.test(prefix[1])) {
-      add(prefix[2]);
+      addShow(prefix[2], channel);
     } else {
       add(text);
       if (text.includes(" : ")) add(prefix[2]);
@@ -76,7 +86,7 @@ function catalogTitle(title, type) {
         boundary < head.length - 1 &&
         head[boundary].toLowerCase() === words[end].toLowerCase()
       ) {
-        add(head.slice(boundary + 1).join(" "));
+        addShow(head.slice(boundary + 1).join(" "), head.slice(0, boundary));
       }
       add(head.join(" "));
     } else {
