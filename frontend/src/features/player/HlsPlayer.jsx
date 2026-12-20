@@ -1,5 +1,8 @@
+import { stallTimeout, watchPlayback } from "./playbackWatchdog";
+import { createPlaybackCheckpoint } from "./playbackCheckpoint";
+import { createLiveRecovery } from "./liveRecovery";
 import PlayerSkeleton from "../../ui/PlayerSkeleton";
-import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useRef, useState, useSyncExternalStore } from "react";
 import { useNavigate, useNavigationType } from "react-router-dom";
 import Hls from "hls.js";
 import styled, { keyframes } from "styled-components";
@@ -146,6 +149,26 @@ const BufferingSpinner = styled.div`
   pointer-events: none;
 `;
 
+function subscribeToConnection(update) {
+  window.addEventListener("online", update);
+  window.addEventListener("offline", update);
+  return () => {
+    window.removeEventListener("online", update);
+    window.removeEventListener("offline", update);
+  };
+}
+
+const ReconnectNotice = styled.div`
+  position: absolute;
+  top: 30%;
+  padding: 0.8rem 1.4rem;
+  border-radius: 2rem;
+  background: #17121cdd;
+  color: white;
+  font-size: 1.5rem;
+  pointer-events: none;
+`;
+
 const ErrorOverlay = styled.div`
   position: absolute;
   inset: 0;
@@ -285,7 +308,13 @@ function HlsPlayer(
   const [showControls, setShowControls] = useState(true);
   const [pipSupported, setPipSupported] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
-  const [playbackError, setPlaybackError] = useState(null);
+  const online = useSyncExternalStore(subscribeToConnection, () => navigator.onLine);
+  const [failure, setPlaybackError] = useState(null);
+  const unsupported = "This browser cannot play this stream.";
+  const playbackError = online || failure === unsupported ? failure : null;
+  const [recovery] = useState(createLiveRecovery);
+  const [checkpoint] = useState(() => createPlaybackCheckpoint(initialTime, autoPlay));
+  const [reconnecting, setReconnecting] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
   const isLive = live || duration === Infinity;
@@ -467,16 +496,19 @@ function HlsPlayer(
     if (!video) return;
 
     function handlePlay() {
+      checkpoint.setPlaying(true);
       setIsPlaying(true);
       scheduleHide();
       onPlay?.();
     }
     function handlePause() {
+      if (!video.error && video.readyState) checkpoint.setPlaying(false);
       setIsPlaying(false);
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
       setShowControls(true);
     }
     function handleTimeUpdate() {
+      if (!live && !checkpoint.track(video)) return;
       setCurrentTime(video.currentTime);
       if (video.buffered.length > 0) {
         setBuffered(video.buffered.end(video.buffered.length - 1));
@@ -501,10 +533,6 @@ function HlsPlayer(
     function handlePlaying() {
       setIsBuffering(false);
     }
-    function handleVideoError() {
-      setIsBuffering(false);
-      setPlaybackError("Playback failed.");
-    }
 
     video.addEventListener("play", handlePlay);
     video.addEventListener("pause", handlePause);
@@ -513,7 +541,6 @@ function HlsPlayer(
     video.addEventListener("volumechange", handleVolumeChange);
     video.addEventListener("waiting", handleWaiting);
     video.addEventListener("playing", handlePlaying);
-    video.addEventListener("error", handleVideoError);
     return () => {
       video.removeEventListener("play", handlePlay);
       video.removeEventListener("pause", handlePause);
@@ -522,9 +549,8 @@ function HlsPlayer(
       video.removeEventListener("volumechange", handleVolumeChange);
       video.removeEventListener("waiting", handleWaiting);
       video.removeEventListener("playing", handlePlaying);
-      video.removeEventListener("error", handleVideoError);
     };
-  }, [onPlay, onTimeUpdate, onProgress, scheduleHide]);
+  }, [onPlay, onTimeUpdate, onProgress, scheduleHide, checkpoint, live]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -533,16 +559,76 @@ function HlsPlayer(
     setPlaybackError(null);
     setCurrentLevel(-1);
 
+    let disposed = false;
+    let interrupted = false;
+    // The element remains paused until the initial playlist is available.
+    const startupTimer = setTimeout(() => fail("playlistStalled"), stallTimeout);
+    const stopWatching = watchPlayback(video, () => fail("playbackStalled"));
+    function fail(reason, status) {
+      if (disposed || interrupted) return;
+      interrupted = true;
+      clearTimeout(startupTimer);
+      stopWatching();
+      setIsBuffering(false);
+      if (!live) checkpoint.interrupt(video);
+      // Never log signed playlist or segment URLs.
+      console.warn("[Player] Playback interrupted", { live, reason, status });
+      setReconnecting(true);
+      recovery.fail(async () => {
+        setPlaybackError(null);
+        setReconnecting(true);
+        const changed = await onRetry?.().catch(() => false);
+        if (!disposed && !changed) setReloadKey((key) => key + 1);
+      }, () => {
+        setReconnecting(false);
+        setPlaybackError(live ? "Couldn’t reconnect to this channel." : "Couldn’t resume playback.");
+      }, window);
+    }
+    function handleVideoError() {
+      fail("video", video.error?.code);
+    }
+    function handlePlaying() {
+      if (interrupted) return;
+      checkpoint.restored();
+      setReconnecting(false);
+      recovery.playing();
+    }
+    video.addEventListener("error", handleVideoError);
+    video.addEventListener("playing", handlePlaying);
+    function cleanup() {
+      disposed = true;
+      clearTimeout(startupTimer);
+      stopWatching();
+      recovery.clear();
+      video.removeEventListener("error", handleVideoError);
+      video.removeEventListener("playing", handlePlaying);
+    }
+
+    const startTime = live ? 0 : checkpoint.position;
     function handleReady() {
+      clearTimeout(startupTimer);
+      if (disposed || interrupted) return;
       video.playbackRate = isLive ? 1 : speed;
-      if (initialTime) video.currentTime = initialTime;
-      if (autoPlay) video.play().catch(() => {});
+      if (startTime) video.currentTime = startTime;
+      if (live ? autoPlay : checkpoint.playing) {
+        video.play().catch(() => {
+          if (!disposed && !video.error) {
+            checkpoint.restored();
+            setReconnecting(false);
+            setShowControls(true);
+          }
+        });
+      } else {
+        checkpoint.restored();
+        setReconnecting(false);
+      }
       onReady?.(containerRef.current);
     }
 
     if (Hls.isSupported()) {
-      const isLiveSrc = src.includes("live");
+      const isLiveSrc = live;
       const hls = new Hls({
+        startPosition: live ? -1 : startTime,
         lowLatencyMode: isLiveSrc,
         maxBufferLength: isLiveSrc ? 12 : 30,
         maxMaxBufferLength: isLiveSrc ? 20 : 60,
@@ -565,10 +651,10 @@ function HlsPlayer(
       });
       hls.on(Hls.Events.ERROR, (_event, data) => {
         if (!data.fatal) return;
-        setIsBuffering(false);
-        setPlaybackError("Playback failed.");
+        fail(data.details, data.response?.code);
       });
       return () => {
+        cleanup();
         hls.destroy();
         hlsRef.current = null;
       };
@@ -578,17 +664,27 @@ function HlsPlayer(
     if (video.canPlayType("application/vnd.apple.mpegurl")) {
       video.src = src;
       video.addEventListener("loadedmetadata", handleReady);
-      return () => video.removeEventListener("loadedmetadata", handleReady);
+      return () => {
+        cleanup();
+        video.removeEventListener("loadedmetadata", handleReady);
+      };
     }
+    clearTimeout(startupTimer);
+    setPlaybackError(unsupported);
+    return cleanup;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src, reloadKey]);
 
   function handleRetry() {
+    recovery.reset();
     setPlaybackError(null);
+    setReconnecting(true);
     // Ask the owner for a fresh playback URL first: the old one may have expired.
     Promise.resolve(onRetry?.())
       .catch(() => {})
-      .finally(() => setReloadKey((key) => key + 1));
+      .then((changed) => {
+        if (!changed) setReloadKey((key) => key + 1);
+      });
   }
 
   function handleLevelChange(e) {
@@ -692,6 +788,7 @@ function HlsPlayer(
   const VolumeIcon =
     muted || volume === 0 ? PiSpeakerNoneFill : volume < 0.5 ? PiSpeakerLowFill : PiSpeakerHighFill;
 
+  const waitingForInternet = !online && !playbackError && (failure || reconnecting || (isBuffering && isPlaying));
   const visible = showControls || boostOpen || !!playbackError || !!children;
   return (
       <PlayerContainer
@@ -726,7 +823,12 @@ function HlsPlayer(
           onClick={handleOverlayClick}
           x-webkit-airplay="allow"
         />
-        {!playbackError && isBuffering && isPlaying && !visible && <BufferingSpinner />}
+        {!playbackError && !waitingForInternet && !reconnecting && isBuffering && isPlaying && !visible && <BufferingSpinner />}
+        {(waitingForInternet || reconnecting) && (
+          <ReconnectNotice role="status">
+            {waitingForInternet ? "Waiting for internet…" : "Reconnecting…"}
+          </ReconnectNotice>
+        )}
         {playbackError && (
           <ErrorOverlay role="alert">
             <PiWarningCircleFill />

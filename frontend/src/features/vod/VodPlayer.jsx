@@ -33,8 +33,12 @@ function VodPlayer() {
 
   return (
     <HlsPlayer
+      streamKey={resumeKey}
       src={`/vod/proxy/master.m3u8?url=${encodeURIComponent(movieLink)}`}
-      onRetry={refetch}
+      onRetry={async () => {
+        const result = await refetch();
+        return !result.isError && result.data !== movieLink;
+      }}
       backTo={metadata?.url || "/vod/categories"}
       title={title}
       autoPlay

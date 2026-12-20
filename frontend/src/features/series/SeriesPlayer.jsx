@@ -305,9 +305,12 @@ function SeriesPlayer() {
         <div className="player">
           <HlsPlayer
             loading={isLoading}
-            streamKey={episodeNo}
+            streamKey={resumeKey}
             src={`/vod/proxy/master.m3u8?url=${encodeURIComponent(seriesLink)}`}
-            onRetry={refetch}
+            onRetry={async () => {
+              const result = await refetch();
+              return !result.isError && result.data !== seriesLink;
+            }}
             backTo={seasonUrl}
             poster={poster}
             title={displaySeriesName}

@@ -72,7 +72,11 @@ function LivePlayer() {
         src={`/live/proxy/master.m3u8?url=${encodeURIComponent(channelLink)}`}
         live
         onPlay={() => recordHistory({ url: `/live/play/${channelname}`, title: getOrignalNmae(channelname), type: "live" })}
-        onRetry={refetch}
+        onRetry={async () => {
+          const result = await refetch();
+          // A changed src already restarts the player.
+          return !result.isError && result.data?.data !== channelLink;
+        }}
         backTo={backTo}
         title={getOrignalNmae(channelname)}
         topBarAction={
