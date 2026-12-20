@@ -7,6 +7,7 @@ import { Controls, Header, Transport, IconButton, Bar, Tools, Timeline, BoostPan
 import { MAX_VOLUME_BOOST, NORMAL_VOLUME_PERCENT, useVolumeBoost } from "./useVolumeBoost";
 import {
   PiPlayFill,
+  PiMonitor,
   PiPauseFill,
   PiSpeakerHighFill,
   PiSpeakerLowFill,
@@ -75,11 +76,51 @@ const FullscreenFrame = styled.div`
   }
 `;
 
+const videoModes = {
+  Fit: { objectFit: "contain" },
+  Fill: { objectFit: "cover" },
+  Stretch: { objectFit: "fill" },
+  "16:9": { ratio: 16 / 9 },
+  "4:3": { ratio: 4 / 3 },
+  "21:9": { ratio: 21 / 9 },
+};
+
+const aspectPreference = "same-server:aspect";
+
+function readAspect() {
+  try {
+    const saved = localStorage.getItem(aspectPreference);
+    if (Object.hasOwn(videoModes, saved)) return saved;
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+  return "Fit";
+}
+
+// Size the entire video, letting the player clip Fill. This keeps the cropped
+// edges visible throughout the transition, even when switching modes rapidly.
 const Video = styled.video`
   display: block;
+  flex: none;
+  max-width: none;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: ${({ $mode }) => $mode.objectFit || "fill"};
+  ${({ $mode, $sourceRatio }) => {
+    const ratio = $mode.ratio || $sourceRatio;
+    if (!ratio || $mode.objectFit === "fill") return "";
+    const size = $mode.objectFit === "cover" ? "max" : "min";
+    return `
+      width: ${size}(100%, ${100 * ratio}cqh);
+      height: ${size}(100%, ${100 / ratio}cqw);
+    `;
+  }}
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-resizing] {
+      object-fit: fill;
+      transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1), height 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
   touch-action: manipulation;
   background: #000;
 `;
@@ -186,6 +227,8 @@ function HlsPlayer(
     topBarAction,
     children,
     fullscreenRef,
+    aspect,
+    setAspect,
     backTo = "/",
     live = false,
     autoPlay = true,
@@ -203,6 +246,20 @@ function HlsPlayer(
   const navigate = useNavigate();
   const containerRef = useRef(null);
   const videoRef = useRef(null);
+  const [sourceRatio, setSourceRatio] = useState(null);
+  useEffect(() => {
+    const video = videoRef.current;
+    function measure() {
+      if (video.videoWidth && video.videoHeight) setSourceRatio(video.videoWidth / video.videoHeight);
+    }
+    measure();
+    video.addEventListener("resize", measure);
+    video.addEventListener("loadedmetadata", measure);
+    return () => {
+      video.removeEventListener("resize", measure);
+      video.removeEventListener("loadedmetadata", measure);
+    };
+  }, []);
   const hlsRef = useRef(null);
   const lastReportRef = useRef(0);
   const hideTimerRef = useRef(null);
@@ -591,7 +648,7 @@ function HlsPlayer(
       return;
     }
 
-    const rect = event.currentTarget.getBoundingClientRect();
+    const rect = containerRef.current.getBoundingClientRect();
     const rotated = containerRef.current.offsetWidth !== Math.round(rect.width);
     const fraction = rotated
       ? (event.clientY - rect.top) / rect.height
@@ -653,6 +710,8 @@ function HlsPlayer(
       >
         <Video
           ref={videoRef}
+          $mode={videoModes[aspect]}
+          $sourceRatio={sourceRatio}
           onLoadedData={({ currentTarget }) => {
             if (matchMedia("(prefers-reduced-motion: no-preference)").matches) {
               currentTarget.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
@@ -844,6 +903,17 @@ function HlsPlayer(
                       ))}
                     </select>
                   )}
+                  <label data-aspect title={`Aspect ratio · ${aspect}`}>
+                    <PiMonitor aria-hidden="true" />
+                    <select aria-label="Aspect ratio" value={aspect} onChange={(event) => {
+                      if (sourceRatio) videoRef.current.setAttribute("data-resizing", "");
+                      setAspect(event.target.value);
+                    }}>
+                      {Object.keys(videoModes).map((mode) => (
+                        <option key={mode} value={mode}>{mode}</option>
+                      ))}
+                    </select>
+                  </label>
                   {pipSupported && (
                     <IconButton onClick={togglePiP} aria-label="Picture in picture">
                       <PiPictureInPictureFill />
@@ -870,13 +940,29 @@ const Stream = forwardRef(HlsPlayer);
 // Keep the fullscreen target alive while replacing the video and its HLS session.
 export default forwardRef(function PlaybackFrame({ loading, streamKey, ...props }, ref) {
   const fullscreenRef = useRef(null);
+  const [aspect, setAspect] = useState(readAspect);
+  function selectAspect(mode) {
+    setAspect(mode);
+    try {
+      localStorage.setItem(aspectPreference, mode);
+    } catch {
+      // Keep the selection for this playback session.
+    }
+  }
   const action = useNavigationType();
   return (
     <FullscreenFrame ref={fullscreenRef} data-stream-switch={action === "REPLACE" || undefined}>
       {loading ? (
         <PlayerSkeleton embedded={props.fullscreen === false} />
       ) : (
-        <Stream key={streamKey} {...props} ref={ref} fullscreenRef={fullscreenRef} />
+        <Stream
+          key={streamKey}
+          {...props}
+          ref={ref}
+          fullscreenRef={fullscreenRef}
+          aspect={aspect}
+          setAspect={selectAspect}
+        />
       )}
     </FullscreenFrame>
   );

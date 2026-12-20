@@ -204,6 +204,21 @@
   font-weight: 600;
 }
 
+.compact-list-header button {
+  background: transparent;
+  color: #ffc6e6;
+  border: 0;
+  border-radius: 1rem;
+  font: 600 1.3rem Inter, sans-serif;
+  min-height: 4.4rem;
+  cursor: pointer;
+}
+
+.compact-pagination select {
+  width: 100%;
+  font-size: 1.4rem;
+}
+
 .compact-pagination {
   margin-bottom: 1.5rem;
   padding-bottom: 1rem;
@@ -239,10 +254,10 @@
 
 .compact-episode-thumb {
   position: relative;
-  width: 8rem;
-  height: 5rem;
-  flex-shrink: 0;
-  border-radius: 16px;
+  flex: 0 0 40%;
+  aspect-ratio: 16 / 10;
+  align-self: center;
+  border-radius: 1rem;
   overflow: hidden;
 }
 
@@ -250,6 +265,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 30%;
 }
 
 .now-playing-badge {
@@ -280,12 +296,24 @@
 }
 
 .compact-episode-name {
-  color: #fff;
-  font-size: 1.35rem;
+  color: #faf6fc;
+  font-size: 1.45rem;
+  font-weight: 600;
   line-height: 1.35;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .compact-episode-thumb img {
+    transition: opacity 250ms ease, transform 260ms ease-out;
+  }
+  .compact-episode-item:is(:hover, :focus-visible) img {
+    transform: scale(1.035);
+  }
 }
 
 /* Keep episodes available alongside the player on wide screens. */

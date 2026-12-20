@@ -57,10 +57,7 @@ function SeriesPlayer() {
   const [remaining, setRemaining] = useState({ path: null, seconds: AUTOPLAY_SECONDS + 1 });
   const [dismissedPath, setDismissedPath] = useState(null);
   const [playerElement, setPlayerElement] = useState(null);
-  const [selectedEpisodeRange, setSelectedEpisodeRange] = useState({
-    start: 1,
-    end: 1,
-  });
+  const [page, setPage] = useState(1);
 
   const navigate = useNavigate();
 
@@ -113,21 +110,6 @@ function SeriesPlayer() {
     staleTime: Infinity,
   });
 
-  // Calculate initial page based on current episode
-  useEffect(() => {
-    if (seasonData?.data?.[0]?.series) {
-      const allSeriesNumbers = seasonData.data[0].series;
-      const currentIndex = allSeriesNumbers.findIndex(
-        (num) => String(num) === String(seriesNoFromURL)
-      );
-
-      if (currentIndex !== -1) {
-        const initialPage = Math.floor(currentIndex / 14) + 1;
-        setSelectedEpisodeRange({ start: initialPage, end: initialPage });
-      }
-    }
-  }, [seasonData, seriesNoFromURL]);
-
   // Fetch episodes for the current selected page
   const { data: currentPageData, isLoading: isPageLoading } = useQuery({
     queryKey: [
@@ -135,18 +117,17 @@ function SeriesPlayer() {
       {
         seriesIdFromURL,
         seasonIdFromURL,
-        page: selectedEpisodeRange.start,
+        page,
       },
     ],
     queryFn: () =>
       getSeriesOrMovie({
         movieId: seriesIdFromURL,
         seasonId: seasonIdFromURL,
-        page: selectedEpisodeRange.start,
+        page,
         total_items: 14,
         sortType: "name-desc",
       }),
-    enabled: !!selectedEpisodeRange.start,
     staleTime: Infinity,
   });
 
@@ -215,6 +196,7 @@ function SeriesPlayer() {
   const handleNextEpisode = () => {
     if (nextEpisode) {
       const nextEpisodeUrl = `/series/${seriesName}/${seasonNo}/play/episode-${nextEpisode.number}-${nextEpisode.id}`;
+      setPage(nextEpisodePageInfo.page);
       navigate(nextEpisodeUrl, { replace: true, viewTransition: true, preventScrollReset: true });
     }
   };
@@ -366,9 +348,10 @@ function SeriesPlayer() {
         seriesName={seriesName}
         seasonNo={seasonNo}
         poster={poster}
-        allSeasonData={seasonData}
-        selectedEpisodeRange={selectedEpisodeRange}
-        setSelectedEpisodeRange={setSelectedEpisodeRange}
+        numbers={seasonData?.data?.[0]?.series ?? currentPageData?.data?.[0]?.series ?? []}
+        playingNumber={episodeNumber}
+        page={page}
+        setPage={setPage}
         isPageLoading={isPageLoading}
       />
     </div>

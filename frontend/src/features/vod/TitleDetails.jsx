@@ -13,6 +13,7 @@ import PageHeader from "../../ui/PageHeader";
 import { HeaderDescription, BackLink } from "../../ui/catalogStyles";
 
 const TabList = styled(Tabs.List)`
+  position: relative;
   display: flex;
   gap: clamp(1.6rem, 4vw, 4rem);
   max-width: var(--page-max);
@@ -28,11 +29,22 @@ const TabList = styled(Tabs.List)`
     color: #bfaec5;
     cursor: pointer;
     border: 0;
-    border-bottom: 2px solid transparent;
+    transition: color 180ms ease;
   }
   button[aria-selected="true"] {
     color: white;
-    border-color: #f2a4d1;
+  }
+  [data-indicator] {
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    background: #f2a4d1;
+    width: var(--active-tab-width);
+    transform: translateX(var(--active-tab-left));
+    @media (prefers-reduced-motion: no-preference) {
+      transition: transform 240ms ease-out, width 240ms ease-out;
+    }
   }
 `;
 const DetailLayout = styled.div.attrs({ "data-reveal": "" })`
@@ -84,6 +96,7 @@ export function Summary({ item: original, children }) {
         {children && <Tabs.Tab value="episodes">Episodes</Tabs.Tab>}
         <Tabs.Tab value="details">Details</Tabs.Tab>
         <Tabs.Tab value="new">New releases</Tabs.Tab>
+        <Tabs.Indicator data-indicator />
       </TabList>
       {children && <Tabs.Panel value="episodes">{children}</Tabs.Panel>}
       <Tabs.Panel value="details">

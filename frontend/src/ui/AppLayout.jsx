@@ -256,7 +256,7 @@ function AppLayout() {
         </Header>
       )}
       <PageArea id="main-content" data-entry={key} data-action={action} tabIndex={-1} aria-busy={loading}>
-        <Page key={pathname}>
+        <Page key={pathname.startsWith("/series/") ? pathname.split("/")[2] : pathname}>
           <Outlet />
         </Page>
       </PageArea>

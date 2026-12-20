@@ -220,12 +220,46 @@ export const Tools = styled.div`
   option {
     background: #211927;
   }
-  @container (width < 540px) {
+  [data-aspect] {
+    position: relative;
+    display: grid;
+    place-items: center;
+    border-radius: 1rem;
+    svg {
+      position: absolute;
+      left: 0.55em;
+      font-size: 1.4em;
+      pointer-events: none;
+    }
+    select {
+      padding-left: 2.7em;
+      border-radius: inherit;
+    }
+    &:hover, &:focus-within {
+      background: #ffffff1a;
+    }
+  }
+  @container (width < 640px) {
+    [data-aspect] svg {
+      left: auto;
+      font-size: 22px;
+    }
+    [data-aspect] select {
+      appearance: none;
+      width: 44px;
+      padding: 0;
+      color: transparent;
+    }
+    [data-aspect] option {
+      color: white;
+    }
+  }
+  @container (width < 560px) {
     > input {
       display: none;
     }
   }
-  @container (width < 400px) {
+  @container (width < 430px) {
     font-size: 12px;
     select {
       padding: 0;
@@ -233,6 +267,12 @@ export const Tools = styled.div`
     }
     > button[aria-expanded] {
       padding: 0 4px;
+    }
+  }
+  @container (width < 365px) {
+    gap: 0;
+    > button:not([aria-expanded]), [data-aspect] select {
+      width: 35px;
     }
   }
 `;
