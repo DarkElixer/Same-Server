@@ -22,6 +22,14 @@ function apiProxy(spaFallback = false) {
 
 // https://vite.dev/config/
 export default defineConfig({
+  build: {
+    rollupOptions: {
+      output: {
+        experimentalMinChunkSize: 12000,
+        manualChunks: { streaming: ['hls.js'] },
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({
@@ -35,15 +43,39 @@ export default defineConfig({
       // /authenticate, /profile, /search, or proxied streams — those must always
       // hit the network so live channels, tokens, and playback stay correct.
       workbox: {
-        // Posters only: cached after first view so repeat visits and scrolling back are instant.
+        // Fetch the streaming engine on first playback, not during app installation.
+        globIgnores: ['assets/streaming-*.js'],
+        // Provider images use the HTTP cache. Opaque responses incur storage padding.
+        importScripts: ['/retire-posters.js'],
         runtimeCaching: [
           {
-            urlPattern: ({ request, url }) => request.destination === 'image' && url.origin === 'https://tv.stream4k.cc',
+            urlPattern: /\/assets\/streaming-[\w-]+\.js$/,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'posters',
-              expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 14 },
-              cacheableResponse: { statuses: [0, 200] },
+              cacheName: 'streaming-engine',
+              expiration: { maxEntries: 2 },
+            },
+          },
+          {
+            urlPattern: ({ request, url }) =>
+              request.destination === 'image' && url.origin === 'https://image.tmdb.org' &&
+              /^\/t\/p\/(w780|w1280|original)\//.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'tmdb-backdrops',
+              expiration: { maxEntries: 24, maxAgeSeconds: 604800, purgeOnQuotaError: true },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
+            urlPattern: ({ request, url }) =>
+              request.destination === 'image' && url.origin === 'https://image.tmdb.org' &&
+              url.pathname.startsWith('/t/p/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'tmdb-thumbnails',
+              expiration: { maxEntries: 240, maxAgeSeconds: 1209600, purgeOnQuotaError: true },
+              cacheableResponse: { statuses: [200] },
             },
           },
         ],

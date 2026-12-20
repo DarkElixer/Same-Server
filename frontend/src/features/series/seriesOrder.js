@@ -21,3 +21,14 @@ export function episodeRanges(numbers, sort) {
   }
   return sort === "name-asc" ? ranges.reverse() : ranges;
 }
+
+// The provider returns a descending list that can have gaps in numbering.
+export function playbackPages(numbers, playing) {
+  const index = numbers.findIndex(number => String(number) === String(playing));
+  const pageAt = offset => Math.floor(offset / 14) + 1;
+  return {
+    playingPage: index < 0 ? null : pageAt(index),
+    nextPage: index > 0 ? pageAt(index - 1) : null,
+    nextNumber: index > 0 ? numbers[index - 1] : null,
+  };
+}

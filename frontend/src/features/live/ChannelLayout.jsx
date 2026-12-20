@@ -13,6 +13,7 @@ const Layout = styled.div`
     min-width: 0;
   }
   nav {
+    scrollbar-width: none;
     display: flex;
     gap: 0.8rem;
     overflow: auto;
@@ -47,7 +48,7 @@ const Layout = styled.div`
 `;
 
 export default function ChannelLayout({ children, initial }) {
-  const { data = [], isLoading } = useQuery({ queryKey: ["liveCategories"], queryFn: () => getAllCategories("live") });
+  const { data = [], isLoading } = useQuery({ queryKey: ["liveCategories"], queryFn: () => getAllCategories("live"), staleTime: 5 * 60 * 1000 });
   return (
     <Layout>
       <nav data-reveal={isLoading ? undefined : ""} aria-label="Channel categories">
@@ -61,6 +62,14 @@ export default function ChannelLayout({ children, initial }) {
               className={({ isActive }) =>
                 isActive || initial === `${replaceSpecialChars(item.title)}-${item.id}` ? "active" : ""
               }
+              ref={node => {
+                if (!node?.classList.contains("active")) return;
+                const nav = node.parentElement;
+                const bounds = node.getBoundingClientRect();
+                const area = nav.getBoundingClientRect();
+                if (bounds.left < area.left || bounds.right > area.right) nav.scrollLeft += bounds.left - area.left;
+                if (bounds.top < area.top || bounds.bottom > area.bottom) nav.scrollTop += bounds.top - area.top;
+              }}
               key={item.id}
               to={`/live/categories/${replaceSpecialChars(item.title)}-${item.id}`}
             >

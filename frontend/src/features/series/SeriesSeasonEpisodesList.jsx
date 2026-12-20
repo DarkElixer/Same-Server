@@ -1,3 +1,4 @@
+import { getHistory } from "../../util/history";
 import EpisodeCredits from "./EpisodeCredits";
 import EpisodeArtwork from "./EpisodeArtwork";
 import { useEpisodeDetails } from "./useEpisodeDetails";
@@ -194,8 +195,9 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
-function EpisodeCard({ episode, url, poster, season }) {
+function EpisodeCard({ episode, url, poster, season, watched }) {
   const progress = getProgress(url);
+
   const remaining = progress && Math.ceil((progress.duration - progress.position) / 60);
   const { label, title, dated, date } = episodeLabel(episode);
   const formatted = date && Number.isFinite(Date.parse(date)) ? dateFormat.format(new Date(date)) : null;
@@ -213,7 +215,7 @@ function EpisodeCard({ episode, url, poster, season }) {
         </small>
         <strong>{title}</strong>
         {episode.description?.trim() && <p>{episode.description}</p>}
-        {remaining > 0 ? (
+        {watched ? <span>✓ Watched</span> : remaining > 0 ? (
           <span>{remaining} min left</span>
         ) : (
           formatted && (
@@ -229,6 +231,7 @@ function EpisodeCard({ episode, url, poster, season }) {
 }
 
 function SeriesSeasonEpisodesList({ selected: seasonNo, picker, switching, poster, series }) {
+  const completed = new Set(getHistory().filter(item => item.completed).map(item => item.url));
   const season = Number(seasonNo.split("-")[1]);
   const { sortAsc, apply, dockProps } = useListControls();
   const { seriesName } = useParams();
@@ -352,7 +355,7 @@ function SeriesSeasonEpisodesList({ selected: seasonNo, picker, switching, poste
           {episodes.map((episode) => {
             const url = `/series/${seriesName}/${seasonNo}/play/episode-${episode.series_number}-${episode.id}`;
             return (
-              <EpisodeCard key={episode.id} episode={episode} url={url} poster={poster} season={season} />
+              <EpisodeCard watched={completed.has(url)} key={episode.id} episode={episode} url={url} poster={poster} season={season} />
             );
           })}
           {hasNextPage && (

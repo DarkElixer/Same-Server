@@ -30,7 +30,11 @@ const PosterCard = styled.div`
     z-index: 2;
     font-size: 1.3rem;
     font-weight: 500;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -56,38 +60,54 @@ const PosterLink = styled(Link)`
   color: ${({ theme }) => theme.colors.text};
 `;
 
-function VodRow({ title, categoryId, viewAllLink, mode = "all", excludeId }) {
+function VodRow({ title, categoryId, viewAllLink, mode = "all", excludeId, omit = [], related }) {
   const { data, isLoading, isError, refetch } = useQuery(vodRowQuery(categoryId));
 
   if (isLoading) return <VodRowSkeleton />;
 
-  const items = (data?.data ?? []).filter(
+  const candidates = (data?.data ?? []).filter(
     (record) =>
       String(record.id) !== excludeId &&
       (mode === "all" || (mode === "movie") === (String(record.is_series) === "0")),
   );
-  if (isError)
+  const genres = (text = "") =>
+    String(text)
+      .split(/[|,]/)
+      .map((value) => value.trim().toLowerCase())
+      .filter(Boolean);
+  const preferred = genres(related?.genre);
+  const score = (record) => genres(record.genres_str || "").filter((g) => preferred.includes(g)).length;
+  const items = candidates.filter((record) => !omit.includes(record.id));
+  if (related) items.sort((a, b) => score(b) - score(a));
+  if (isError && !data)
     return (
       <Wrapper>
         <h2>{title}</h2>
         <MoreButton onClick={() => refetch()}>Retry</MoreButton>
       </Wrapper>
     );
-  if (items.length === 0) return null;
+  if (!items.length)
+    return related ? (
+      <Wrapper>
+        <Link to="/vod/categories">Explore all genres →</Link>
+      </Wrapper>
+    ) : null;
 
   return (
     <Wrapper>
       <RowHeader>
         <Heading as="h2" $type="title">
-          {title
-            .split(" | ")
-            .map((part) =>
-              part
-                .toLowerCase()
-                .replace(/\b\w/g, (c) => c.toUpperCase())
-                .replace(/\b(4k|uhd|tv)\b/gi, (c) => c.toUpperCase()),
-            )
-            .join(" · ")}
+          {related && score(items[0])
+            ? "Similar genres"
+            : title
+                .split(" | ")
+                .map((part) =>
+                  part
+                    .toLowerCase()
+                    .replace(/\b\w/g, (c) => c.toUpperCase())
+                    .replace(/\b(4k|uhd|tv)\b/gi, (c) => c.toUpperCase()),
+                )
+                .join(" · ")}
         </Heading>
         {viewAllLink && <ViewAllLink to={viewAllLink}>See all</ViewAllLink>}
       </RowHeader>

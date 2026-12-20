@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { getHistory, clearHistory, removeHistory } from "../../util/history";
+import { recordHistory, getHistory, clearHistory, removeHistory } from "../../util/history";
 import MediaRow, { MediaList } from "../../ui/MediaRow";
 import { Heading } from "../../ui/Heading";
 import { PiX } from "react-icons/pi";
@@ -10,6 +10,7 @@ import PageHeader from "../../ui/PageHeader";
 import { FilterBar, FilterButton, HeaderDescription } from "../../ui/catalogStyles";
 
 function History() {
+  const [removed, setRemoved] = useState(null);
   const [items, setItems] = useState(getHistory);
 
   return (
@@ -28,6 +29,13 @@ function History() {
               <FilterButton
                 type="button"
                 onClick={() => {
+                  if (
+                    !window.confirm(
+                      "Clear watch history on this device? Continue Watching will keep your progress.",
+                    )
+                  )
+                    return;
+                  setRemoved(null);
                   clearHistory();
                   setItems([]);
                 }}
@@ -37,6 +45,19 @@ function History() {
             </FilterBar>
           </>
         )}
+        {removed && (
+          <FilterButton
+            type="button"
+            onClick={() => {
+              recordHistory(removed);
+              setItems(getHistory());
+              setRemoved(null);
+            }}
+            aria-label={`Undo removal of ${removed.title}`}
+          >
+            Undo removal
+          </FilterButton>
+        )}
       </PageHeader>
       {items.length ? (
         <MediaList>
@@ -45,6 +66,7 @@ function History() {
               <button
                 aria-label={`Remove ${item.title} from history`}
                 onClick={() => {
+                  setRemoved(item);
                   removeHistory(item.url);
                   setItems(getHistory());
                 }}
@@ -57,7 +79,7 @@ function History() {
       ) : (
         <CatalogState
           title="No watch history yet"
-          description="Things you watch will show up here."
+          description="Movies, episodes and live channels appear here. Resume unfinished titles from Continue Watching on Home."
           to="/vod/categories"
           actionLabel="Browse movies & series"
         />

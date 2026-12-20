@@ -199,92 +199,18 @@ export const Tools = styled.div`
   > input {
     width: clamp(58px, 9cqw, 140px);
   }
-  > button[aria-expanded] {
-    width: auto;
-    padding: 0 10px;
-    border-radius: 12px;
-    font: inherit;
-  }
-  > div {
-    flex: 1;
-  }
-  select {
-    background: transparent;
-    color: white;
-    font: inherit;
-    border: none;
-    cursor: pointer;
-    height: 44px;
-    padding: 0 6px;
-  }
-  option {
-    background: #211927;
-  }
-  [data-aspect] {
-    position: relative;
-    display: grid;
-    place-items: center;
-    border-radius: 1rem;
-    svg {
-      position: absolute;
-      left: 0.55em;
-      font-size: 1.4em;
-      pointer-events: none;
-    }
-    select {
-      padding-left: 2.7em;
-      border-radius: inherit;
-    }
-    &:hover, &:focus-within {
-      background: #ffffff1a;
-    }
-  }
-  @container (width < 640px) {
-    [data-aspect] svg {
-      left: auto;
-      font-size: 22px;
-    }
-    [data-aspect] select {
-      appearance: none;
-      width: 44px;
-      padding: 0;
-      color: transparent;
-    }
-    [data-aspect] option {
-      color: white;
-    }
-  }
+  > div { flex: 1; }
   @container (width < 560px) {
-    > input {
-      display: none;
-    }
-  }
-  @container (width < 430px) {
-    font-size: 12px;
-    select {
-      padding: 0;
-      max-width: 64px;
-    }
-    > button[aria-expanded] {
-      padding: 0 4px;
-    }
-  }
-  @container (width < 365px) {
-    gap: 0;
-    > button:not([aria-expanded]), [data-aspect] select {
-      width: 35px;
-    }
+    > input { display: none; }
   }
 `;
 
 export const BoostPanel = styled.div`
-  position: absolute;
-  bottom: 52px;
-  left: 0;
+  margin-top: 1rem;
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 12px;
-  width: min(280px, 100%);
+  width: 100%;
   background: #211927;
   border: 1px solid #ffffff26;
   padding: 18px;

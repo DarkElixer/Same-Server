@@ -1,5 +1,4 @@
 import Artwork from "./Artwork";
-import { useState } from "react";
 import { useInView } from "react-intersection-observer";
 import styled from "styled-components";
 import { PiStarFill } from "react-icons/pi";
@@ -34,16 +33,18 @@ const Frame = styled.span`
   }
 `;
 
-export default function TitlePoster({ item, wide = false, mini = false }) {
-  const { ref, inView } = useInView({ rootMargin: "80px", triggerOnce: true });
-  const [failed, setFailed] = useState(null);
+export default function TitlePoster({ item, wide = false, mini = false, preview = false }) {
+  const { ref, inView } = useInView({ rootMargin: "240px 180px", triggerOnce: true, fallbackInView: true });
   const data = useTmdb(item, false, inView);
-  const src = wide && data?.backdrop ? data.backdrop.replace("/original/", "/w780/") : data?.poster;
+  const landscape = wide && data?.backdrop;
+  const src = landscape || data?.poster;
   return (
     <Frame ref={ref}>
-      <Artwork key={item.id} src={failed === src ? null : src} loading="lazy" onError={() => setFailed(src)}>
-        <Image src={item.poster} variant={item.type === "live" ? "small" : undefined} />
-      </Artwork>
+      {inView && (
+        <Artwork key={item.id} kind={landscape ? "wide" : preview ? "mini" : "poster"} src={src} loading="lazy">
+          <Image src={item.poster} variant={item.type === "live" ? "small" : undefined} />
+        </Artwork>
+      )}
       {!mini && data?.rating && (
         <small aria-label={`TMDB rating ${data.rating} out of 10`}>
           <PiStarFill />

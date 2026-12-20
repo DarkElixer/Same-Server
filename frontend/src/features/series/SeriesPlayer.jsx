@@ -1,3 +1,4 @@
+import { playbackPages } from "./seriesOrder";
 import { useSeriesPoster } from "./useSeriesPoster";
 import { getSeriesLiveLink, getSeriesOrMovie } from "../../services/apiVod";
 import { useQuery } from "@tanstack/react-query";
@@ -8,11 +9,7 @@ import styled from "styled-components";
 import { PiSkipForwardFill } from "react-icons/pi";
 import { glassHi } from "../../styles/mixins";
 import "../../styles/player_overlay.css";
-import {
-  getProgress,
-  removeProgress,
-  saveProgress,
-} from "../../util/continueWatching";
+import { getProgress, removeProgress, saveProgress } from "../../util/continueWatching";
 
 import HlsPlayer from "../player/HlsPlayer";
 import { playbackQueryOptions } from "../player/playbackQuery";
@@ -57,7 +54,7 @@ function SeriesPlayer() {
   const [remaining, setRemaining] = useState({ path: null, seconds: AUTOPLAY_SECONDS + 1 });
   const [dismissedPath, setDismissedPath] = useState(null);
   const [playerElement, setPlayerElement] = useState(null);
-  const [page, setPage] = useState(1);
+  const [selection, selectPage] = useState(null);
 
   const navigate = useNavigate();
 
@@ -81,11 +78,12 @@ function SeriesPlayer() {
   const episodeTitle = `${displaySeriesName} - ${displaySeasonName} Episode ${episodeNumber}`;
   const savedProgress = getProgress(resumeKey);
 
-  const { data: seriesLink, isLoading, refetch } = useQuery({
-    queryKey: [
-      "seriesLink",
-      { seriesIdFromURL, episodeIdFromURL, seasonIdFromURL, seriesNoFromURL },
-    ],
+  const {
+    data: seriesLink,
+    isLoading,
+    refetch,
+  } = useQuery({
+    queryKey: ["seriesLink", { seriesIdFromURL, episodeIdFromURL, seasonIdFromURL, seriesNoFromURL }],
     queryFn: () =>
       getSeriesLiveLink({
         movieId: seriesIdFromURL,
@@ -96,107 +94,37 @@ function SeriesPlayer() {
     ...playbackQueryOptions,
   });
 
-  // Fetch all episodes for this season to find the next one
-  const { data: seasonData } = useQuery({
-    queryKey: ["seasonEpisodes", { seriesIdFromURL, seasonIdFromURL }],
+  // Share pages with details and with Up Next, including page one.
+  const episodePage = (number) => ({
+    queryKey: ["seriesPage", seriesIdFromURL, seasonIdFromURL, number],
     queryFn: () =>
       getSeriesOrMovie({
         movieId: seriesIdFromURL,
         seasonId: seasonIdFromURL,
-        total_items: 2000, // Fetch large number to ensure we get the series list
-        sortType: "name-desc",
-        page: 1,
-      }),
-    staleTime: Infinity,
-  });
-
-  // Fetch episodes for the current selected page
-  const { data: currentPageData, isLoading: isPageLoading } = useQuery({
-    queryKey: [
-      "currentPageEpisodes",
-      {
-        seriesIdFromURL,
-        seasonIdFromURL,
-        page,
-      },
-    ],
-    queryFn: () =>
-      getSeriesOrMovie({
-        movieId: seriesIdFromURL,
-        seasonId: seasonIdFromURL,
-        page,
+        page: number,
         total_items: 14,
         sortType: "name-desc",
       }),
-    staleTime: Infinity,
+    enabled: Boolean(number),
   });
-
-  // Determine which page the next episode is on
-  const nextEpisodePageInfo = (() => {
-    if (!seasonData?.data?.[0]?.series) return null;
-
-    // Series array contains all available series NUMBERS (e.g., ["179", "178" ... "1"])
-    const allSeriesNumbers = seasonData.data[0].series;
-
-    // Find index of current series number
-    const currentIndex = allSeriesNumbers.findIndex(
-      (num) => String(num) === String(seriesNoFromURL)
-    );
-
-    if (currentIndex !== -1) {
-      if (currentIndex > 0) {
-        // Since array is descending, the next episode is at the previous index
-        const nextIndex = currentIndex - 1;
-        const nextSeriesNumber = allSeriesNumbers[nextIndex];
-
-        // Calculate page number (1-based, 14 items per page)
-        const nextPage = Math.floor(nextIndex / 14) + 1;
-
-        return { number: nextSeriesNumber, page: nextPage };
-      }
-    }
-    return null;
-  })();
-
-  // Fetch data for the page containing the next episode
-  const { data: nextPageData } = useQuery({
-    queryKey: [
-      "nextEpisodePage",
-      { seriesIdFromURL, seasonIdFromURL, page: nextEpisodePageInfo?.page },
-    ],
-    queryFn: () =>
-      getSeriesOrMovie({
-        movieId: seriesIdFromURL,
-        seasonId: seasonIdFromURL,
-        sortType: "name-desc",
-        page: nextEpisodePageInfo?.page,
-        total_items: 14,
-      }),
-    enabled: !!nextEpisodePageInfo?.page,
-    staleTime: Infinity,
-    keepPreviousData: true,
-  });
-
-  // Extract Final ID from the fetched page
-  const nextEpisode = (() => {
-    if (!nextEpisodePageInfo || !nextPageData?.data) return null;
-
-    const targetNumber = String(nextEpisodePageInfo.number);
-    const episode = nextPageData.data.find(
-      (ep) => String(ep.series_number) === targetNumber
-    );
-
-    if (episode) {
-      return { id: episode.id, number: episode.series_number };
-    }
-    return null;
-  })();
+  const { data: seasonData } = useQuery(episodePage(1));
+  const numbers = seasonData?.data?.[0]?.series ?? [];
+  const { playingPage, nextPage, nextNumber } = playbackPages(numbers, seriesNoFromURL);
+  const page = selection?.path === resumeKey ? selection.page : (playingPage ?? 1);
+  const {
+    data: currentPageData,
+    isLoading: isPageLoading,
+    isError: pageFailed,
+    refetch: retryPage,
+  } = useQuery(episodePage(page));
+  const { data: nextPageData } = useQuery(episodePage(nextPage));
+  const nextEpisode = nextPageData?.data?.find((ep) => String(ep.series_number) === String(nextNumber));
   const nextEpisodeId = nextEpisode?.id;
 
   const handleNextEpisode = () => {
     if (nextEpisode) {
-      const nextEpisodeUrl = `/series/${seriesName}/${seasonNo}/play/episode-${nextEpisode.number}-${nextEpisode.id}`;
-      setPage(nextEpisodePageInfo.page);
+      const nextEpisodeUrl = `/series/${seriesName}/${seasonNo}/play/episode-${nextEpisode.series_number}-${nextEpisode.id}`;
+      selectPage(null);
       navigate(nextEpisodeUrl, { replace: true, viewTransition: true, preventScrollReset: true });
     }
   };
@@ -205,12 +133,16 @@ function SeriesPlayer() {
 
   // Up Next appears for the last AUTOPLAY_SECONDS of the video and plays on when it ends.
   const countdown = remaining.path === resumeKey ? remaining.seconds : AUTOPLAY_SECONDS + 1;
-  const isAutoPlayActive = Boolean(nextEpisode) && dismissedPath !== resumeKey && countdown <= AUTOPLAY_SECONDS;
+  const isAutoPlayActive =
+    Boolean(nextEpisode) && dismissedPath !== resumeKey && countdown <= AUTOPLAY_SECONDS;
 
   const handleProgress = (position, duration) => {
     const left = Number.isFinite(duration) ? Math.ceil(duration - position) : AUTOPLAY_SECONDS + 1;
     // Clamp so state only changes once per second inside the window.
-    setRemaining({ path: resumeKey, seconds: Math.min(Math.max(left, 0), AUTOPLAY_SECONDS + 1) });
+    const seconds = Math.min(Math.max(left, 0), AUTOPLAY_SECONDS + 1);
+    setRemaining((previous) =>
+      previous.path === resumeKey && previous.seconds === seconds ? previous : { path: resumeKey, seconds },
+    );
   };
 
   const handleVideoComplete = () => {
@@ -229,7 +161,15 @@ function SeriesPlayer() {
   }, [isAutoPlayActive, nextEpisodeId, playerElement]);
 
   const seasonUrl = `/series/${seriesName}/${seasonNo}`;
-  if (!isLoading && !seriesLink) return <PlaybackUnavailable title="Couldn’t open this episode" retry={refetch} backTo={seasonUrl} backLabel="Back to episodes" />;
+  if (!isLoading && !seriesLink)
+    return (
+      <PlaybackUnavailable
+        title="Couldn’t open this episode"
+        retry={refetch}
+        backTo={seasonUrl}
+        backLabel="Back to episodes"
+      />
+    );
 
   // Render Overlay Content via Portal
   const renderOverlays = () => {
@@ -243,7 +183,7 @@ function SeriesPlayer() {
             <div
               className="autoplay-content"
               role="dialog"
-                            aria-labelledby="autoplay-header autoplay-title"
+              aria-labelledby="autoplay-header autoplay-title"
               onKeyDown={(event) => {
                 if (event.key === "Escape") {
                   event.preventDefault();
@@ -257,9 +197,17 @@ function SeriesPlayer() {
                 }
               }}
             >
-              <div id="autoplay-header" className="autoplay-header">Up next</div>
-              <h2 id="autoplay-title" className="autoplay-title">Episode {nextEpisode.number}</h2>
-              <div className="autoplay-timer-container" role="timer" aria-label={`${countdown} seconds until the next episode`}>
+              <div id="autoplay-header" className="autoplay-header">
+                Up next
+              </div>
+              <h2 id="autoplay-title" className="autoplay-title">
+                Episode {nextEpisode.series_number}
+              </h2>
+              <div
+                className="autoplay-timer-container"
+                role="timer"
+                aria-label={`${countdown} seconds until the next episode`}
+              >
                 <svg viewBox="0 0 40 40" aria-hidden="true">
                   <circle className="autoplay-timer-circle-bg" cx="20" cy="20" r="18" />
                   <circle
@@ -272,22 +220,16 @@ function SeriesPlayer() {
                     strokeDashoffset={(1 - countdown / AUTOPLAY_SECONDS) * 100}
                   />
                 </svg>
-                <span className="autoplay-seconds" aria-hidden="true">{countdown}</span>
+                <span className="autoplay-seconds" aria-hidden="true">
+                  {countdown}
+                </span>
               </div>
 
               <div className="autoplay-actions">
-                <button
-                  type="button"
-                  className="autoplay-play-btn"
-                  onClick={handleNextEpisode}
-                >
+                <button type="button" className="autoplay-play-btn" onClick={handleNextEpisode}>
                   Play Now
                 </button>
-                <button
-                  type="button"
-                  className="autoplay-cancel-btn"
-                  onClick={handleCancelAutoPlay}
-                >
+                <button type="button" className="autoplay-cancel-btn" onClick={handleCancelAutoPlay}>
                   Cancel
                 </button>
               </div>
@@ -295,7 +237,7 @@ function SeriesPlayer() {
           </div>
         )}
       </>,
-      playerElement
+      playerElement,
     );
   };
 
@@ -354,7 +296,8 @@ function SeriesPlayer() {
         numbers={seasonData?.data?.[0]?.series ?? currentPageData?.data?.[0]?.series ?? []}
         playingNumber={episodeNumber}
         page={page}
-        setPage={setPage}
+        setPage={(page) => selectPage({ path: resumeKey, page })}
+        retry={pageFailed ? retryPage : null}
         isPageLoading={isPageLoading}
       />
     </div>

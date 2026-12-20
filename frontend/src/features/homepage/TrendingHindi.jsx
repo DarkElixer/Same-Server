@@ -65,7 +65,11 @@ const Title = styled.p`
   z-index: 2;
   font-size: 1.25rem;
   font-weight: 700;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
   overflow: hidden;
   text-overflow: ellipsis;
 `;
@@ -74,7 +78,7 @@ function popularityScore(item) {
   return Number(item.count ?? 0) || 0;
 }
 
-function TrendingHindi({ categories: allCategories }) {
+function TrendingHindi({ categories: allCategories, omit = [] }) {
   const categories = allCategories.filter((category) => !EXCLUDED_CATEGORY.test(category.title));
   const queries = useQueries({
     queries: categories.slice(0, TRENDING_CATEGORY_LIMIT).map((category) => vodRowQuery(category.id)),
@@ -82,7 +86,7 @@ function TrendingHindi({ categories: allCategories }) {
 
   const unique = new Map();
   for (const item of queries.flatMap((query) => query.data?.data ?? [])) {
-    if (item?.id && !unique.has(item.id)) unique.set(item.id, item);
+    if (item?.id && !omit.includes(item.id) && !unique.has(item.id)) unique.set(item.id, item);
   }
   const items = [...unique.values()]
     .sort((first, second) => popularityScore(second) - popularityScore(first))

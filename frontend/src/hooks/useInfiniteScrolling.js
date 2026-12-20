@@ -9,7 +9,8 @@ function useInfiniteScrolling(type, query, callback, { autoLoad = true, loadAll 
       queryKey: [key, query],
       enabled,
       queryFn: ({ pageParam }) => callback(type, query, pageParam),
-      staleTime: Infinity,
+      staleTime: key === "vodSearch" ? 0 : 5 * 60 * 1000,
+      refetchOnWindowFocus: key !== "vodSearch",
       initialPageParam: 1,
       getNextPageParam: (lastPage, _allPages, lastPageParam) => {
         const pageSize = Number(lastPage.max_page_items) || 14;

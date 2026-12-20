@@ -134,7 +134,7 @@ function MyList() {
       ) : (
         <CatalogState
           title="Your list is empty"
-          description="Save a movie, series, or channel with the heart button and it will appear here."
+          description="Use the heart or My List to save titles. You can also organize them into custom lists."
           to="/vod/categories"
           actionLabel="Browse movies & series"
         />

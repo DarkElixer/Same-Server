@@ -5,7 +5,6 @@ import { Link, useParams } from "react-router-dom";
 import { PiArrowLeft, PiPlayFill } from "react-icons/pi";
 import styled from "styled-components";
 import { useInfiniteScrolling } from "../../hooks/useInfiniteScrolling";
-import { useDebounce } from "../../hooks/useDebounce";
 import { getLiveCmdURL, getOrignalNmae, replaceSpecialChars } from "../../util/helper";
 import { getAllCategoriesChannel } from "../../services/apiIptv";
 import { Heading } from "../../ui/Heading";
@@ -78,7 +77,7 @@ const Save = styled.div`
 `;
 
 function renderChannel(channel, category) {
-  const url = `/live/play/${replaceSpecialChars(channel.name)}-${getLiveCmdURL(channel.cmd)}`;
+  const url = `/live/play/${replaceSpecialChars(channel.name)}-${channel.playbackId ?? getLiveCmdURL(channel.cmd)}`;
   const poster = channel.logo ? `${portal}/stalker_portal/misc/logos/320/${channel.logo}` : undefined;
 
   return (
@@ -115,19 +114,19 @@ export function LiveChannelCatalog({ categoryId, embedded = false }) {
   const categoryIdFromURL = categoryId.split("-").pop();
   const categoryName = getOrignalNmae(categoryId);
   const { query, sortAsc, dockProps } = useListControls();
-  const debouncedQuery = useDebounce(query);
+
   const isFiltering = Boolean(query) || sortAsc;
   const { ref, data, isFetchingNextPage, status, hasNextPage, fetchNextPage, refetch, isFetchNextPageError } =
     useInfiniteScrolling("live", categoryIdFromURL, getAllCategoriesChannel, {
       autoLoad: !isFiltering,
-      loadAll: sortAsc || Boolean(query && debouncedQuery),
+
     });
 
   const allChannels = data?.pages.flatMap((group) => group.data) ?? [];
   const totalCount = data?.pages[0]?.total_items ?? allChannels.length;
   const visibleChannels = allChannels.filter((channel) => channel.name.toLowerCase().includes(query));
   if (sortAsc) visibleChannels.sort((first, second) => first.name.localeCompare(second.name));
-  const isScanning = isFiltering && hasNextPage && !isFetchNextPageError;
+  const isScanning = isFiltering && hasNextPage;
 
   return (
     <>
@@ -152,7 +151,7 @@ export function LiveChannelCatalog({ categoryId, embedded = false }) {
             {isFiltering && (
               <HeaderDescription role="status">
                 {isScanning
-                  ? `${query ? "Searching" : "Sorting"} all channels… ${visibleChannels.length} shown so far`
+                  ? `${visibleChannels.length} shown · ${allChannels.length} of ${totalCount} loaded`
                   : `${visibleChannels.length} ${visibleChannels.length === 1 ? "channel shown" : "channels shown"}`}
               </HeaderDescription>
             )}
@@ -164,10 +163,10 @@ export function LiveChannelCatalog({ categoryId, embedded = false }) {
       {data && visibleChannels.length === 0 && !hasNextPage && (
         <CatalogState title={query ? "No matching channels" : "No channels available"} />
       )}
-      {data && (visibleChannels.length > 0 || (hasNextPage && !isFiltering)) && (
+      {data && (visibleChannels.length > 0 || hasNextPage) && (
         <GridBox $compact>
           {visibleChannels.map((channel) => renderChannel(channel, categoryId))}
-          {hasNextPage && !isFiltering && (
+          {hasNextPage && (
             <Footer ref={ref}>
               <MoreButton
                 type="button"
@@ -184,7 +183,7 @@ export function LiveChannelCatalog({ categoryId, embedded = false }) {
           )}
         </GridBox>
       )}
-      {isFiltering && isFetchNextPageError && (
+      {isFiltering && !hasNextPage && isFetchNextPageError && (
         <CatalogState
           title="Couldn’t finish loading the category"
           description="Results so far may be incomplete."

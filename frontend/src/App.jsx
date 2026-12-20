@@ -2,24 +2,18 @@ import { CollectionSkeleton, DetailsSkeleton } from "./ui/PageSkeletons";
 import { useEffect } from "react";
 import { installRemote } from "./navigation/remote";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { createBrowserRouter, RouterProvider, useLocation } from "react-router-dom";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { ThemeProvider } from "styled-components";
 import { theme } from "./styles/theme";
-import VodCategoriesItem from "./features/vod/VodCategoriesItem";
-import LiveCategories from "./features/live/LiveCategories";
-import Home from "./features/homepage/Home";
+import { startCatalogCache } from "./services/catalogCache";
 import { loader } from "./features/homepage/loader";
 import HomeSkeleton from "./features/homepage/HomeSkeleton";
 
 import GlobalStyles from "./styles/GlobalStyles";
-import AppLayout from "./ui/AppLayout";
-import LiveChannels from "./features/live/LiveChannels";
-import Error from "./ui/Error";
+import { RouteFailure } from "./ui/Connection";
 import NotFound from "./ui/NotFound";
-import SearchedItemBox from "./features/SearchBar/SearchedItemBox";
 import PlayerSkeleton from "./ui/PlayerSkeleton";
-import History from "./features/mylist/History";
 
 if (typeof window !== "undefined" && window.localStorage) {
   localStorage.removeItem("token");
@@ -37,68 +31,88 @@ const queryClient = new QueryClient({
   },
 });
 
+for (const key of ["title", "seriesPage", "series", "vodCategories"]) {
+  queryClient.setQueryDefaults([key], { staleTime: 5 * 60 * 1000 });
+}
+startCatalogCache(queryClient);
+
+// While the layout itself is loading, child fallbacks cannot render yet.
+function LayoutFallback() {
+  const { pathname } = useLocation();
+  if (pathname === "/") return <HomeSkeleton />;
+  if (pathname.startsWith("/series/")) return <DetailsSkeleton series />;
+  if (pathname.startsWith("/movie/")) return <DetailsSkeleton />;
+  return <CollectionSkeleton browse={pathname === "/vod/categories"} />;
+}
+
 const router = createBrowserRouter([
   {
-    element: <AppLayout />,
-    errorElement: <Error />,
+    hydrateFallbackElement: <LayoutFallback />,
+    lazy: () => import("./ui/AppLayout").then((m) => ({ Component: m.default })),
+    errorElement: <RouteFailure />,
     children: [
       {
         path: "/",
-        element: <Home />,
+        lazy: () => import("./features/homepage/Home").then((m) => ({ Component: m.default })),
         hydrateFallbackElement: <HomeSkeleton />,
-        loader,
+        loader: ({ request }) => loader(queryClient, request.url),
         shouldRevalidate: ({ currentUrl, nextUrl, defaultShouldRevalidate }) =>
           currentUrl.search === nextUrl.search && defaultShouldRevalidate,
-        errorElement: <Error />,
+        errorElement: <RouteFailure />,
       },
       {
         path: "/search",
-        element: <SearchedItemBox />,
-        errorElement: <Error />,
+        hydrateFallbackElement: <CollectionSkeleton />,
+        lazy: () => import("./features/SearchBar/SearchedItemBox").then((m) => ({ Component: m.default })),
+        errorElement: <RouteFailure />,
       },
       {
         path: "/my-list",
         hydrateFallbackElement: <CollectionSkeleton />,
         lazy: () => import("./features/mylist/MyList").then((m) => ({ Component: m.default })),
-        errorElement: <Error />,
+        errorElement: <RouteFailure />,
       },
       {
         path: "/history",
-        element: <History />,
-        errorElement: <Error />,
+        hydrateFallbackElement: <CollectionSkeleton />,
+        lazy: () => import("./features/mylist/History").then((m) => ({ Component: m.default })),
+        errorElement: <RouteFailure />,
       },
       {
         path: "/live/categories",
-        element: <LiveCategories />,
-        errorElement: <Error />,
+        hydrateFallbackElement: <CollectionSkeleton />,
+        lazy: () => import("./features/live/LiveCategories").then((m) => ({ Component: m.default })),
+        errorElement: <RouteFailure />,
       },
       {
         path: "/live/categories/:categoryId",
-        element: <LiveChannels />,
-        errorElement: <Error />,
+        hydrateFallbackElement: <CollectionSkeleton />,
+        lazy: () => import("./features/live/LiveChannels").then((m) => ({ Component: m.default })),
+        errorElement: <RouteFailure />,
       },
       {
         path: "/vod/categories",
         hydrateFallbackElement: <CollectionSkeleton browse />,
         lazy: () => import("./features/vod/VodCategories").then((m) => ({ Component: m.default })),
-        errorElement: <Error />,
+        errorElement: <RouteFailure />,
       },
       {
         path: "/vod/categories/:categoryId",
-        element: <VodCategoriesItem />,
-        errorElement: <Error />,
+        hydrateFallbackElement: <CollectionSkeleton />,
+        lazy: () => import("./features/vod/VodCategoriesItem").then((m) => ({ Component: m.default })),
+        errorElement: <RouteFailure />,
       },
       {
         path: "/series/:seriesName",
         hydrateFallbackElement: <DetailsSkeleton series />,
         lazy: () => import("./features/series/SeriesSeasonsList").then((m) => ({ Component: m.default })),
-        errorElement: <Error />,
+        errorElement: <RouteFailure />,
       },
       {
         path: "/series/:seriesName/:seasonNo",
         hydrateFallbackElement: <DetailsSkeleton series />,
         lazy: () => import("./features/series/SeriesSeasonsList").then((m) => ({ Component: m.default })),
-        errorElement: <Error />,
+        errorElement: <RouteFailure />,
       },
       { path: "/movie/:movieId", hydrateFallbackElement: <DetailsSkeleton />,
         lazy: () => import("./features/vod/TitleDetails").then((m) => ({ Component: m.default })) },
@@ -109,19 +123,19 @@ const router = createBrowserRouter([
     path: "/live/play/:channelname",
     hydrateFallbackElement: <PlayerSkeleton />,
     lazy: () => import("./features/live/LivePlayer").then((m) => ({ Component: m.default })),
-    errorElement: <Error />,
+    errorElement: <RouteFailure />,
   },
   {
     path: "/movie/play/:movieName",
     hydrateFallbackElement: <PlayerSkeleton />,
     lazy: () => import("./features/vod/VodPlayer").then((m) => ({ Component: m.default })),
-    errorElement: <Error />,
+    errorElement: <RouteFailure />,
   },
   {
     path: "/series/:seriesName/:seasonNo/play/:episodeNo",
     hydrateFallbackElement: <PlayerSkeleton />,
     lazy: () => import("./features/series/SeriesPlayer").then((m) => ({ Component: m.default })),
-    errorElement: <Error />,
+    errorElement: <RouteFailure />,
   },
 ]);
 function App() {

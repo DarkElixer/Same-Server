@@ -18,10 +18,10 @@ function write(items) {
   }
 }
 
-export function recordHistory({ url, title, poster, type }) {
+export function recordHistory({ url, title, poster, type, completed, category, watchedAt = Date.now() }) {
   const items = getHistory().filter((item) => item.url !== url);
-  items.unshift({ url, title, poster, type, watchedAt: Date.now() });
-  write(items.slice(0, MAX_ITEMS));
+  items.unshift({ url, title, poster, type, completed, category, watchedAt });
+  write(items.sort((a,b) => b.watchedAt - a.watchedAt).slice(0, MAX_ITEMS));
 }
 
 export function removeHistory(url) {

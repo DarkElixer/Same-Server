@@ -24,3 +24,13 @@ test("range labels follow the same provider pages in both directions", () => {
   assert.equal(latest.at(-1), "1–3");
   assert.deepEqual(episodeRanges(numbers, "name-asc").slice(0, 2), ["1–3", "4–17"]);
 });
+
+test("playback follows older episodes across page boundaries and gaps", async () => {
+  const { playbackPages } = await import("./seriesOrder.js");
+  const numbers = Array.from({ length: 101 }, (_, index) => 101 - index);
+  assert.deepEqual(playbackPages(numbers, "5"), { playingPage: 7, nextPage: 7, nextNumber: 6 });
+  assert.deepEqual(playbackPages(numbers, 87), { playingPage: 2, nextPage: 1, nextNumber: 88 });
+  assert.deepEqual(playbackPages(["15", "9"], 9), { playingPage: 1, nextPage: 1, nextNumber: "15" });
+  assert.deepEqual(playbackPages(numbers, 101), { playingPage: 1, nextPage: null, nextNumber: null });
+  assert.deepEqual(playbackPages([], 1), { playingPage: null, nextPage: null, nextNumber: null });
+});

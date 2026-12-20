@@ -34,7 +34,8 @@ export default function VodCategories() {
   const [params, setParams] = useSearchParams();
   const all = data.filter((item) => item.title !== "All");
   const language = (item) =>
-    item.title.includes("|") ? item.title.split("|")[0].trim().toLowerCase() : "other";
+    item.title.includes("|") ? item.title.split("|")[0].trim().toLowerCase() :
+      item.title.match(/\b(hindi|english|telugu|tamil|bengali|punjabi|malayalam|kannada|marathi|gujarati|urdu|korean|spanish|french)\b/i)?.[0].toLowerCase() || "other";
   const languages = [...new Set(all.map(language))];
   const selected = params.get("language");
   const count = Math.min(all.length, Math.max(4, Number(params.get("rows")) || 4));
@@ -57,7 +58,7 @@ export default function VodCategories() {
           <Heading $type="display">Browse</Heading>
           <CollectionPicker items={all} />
         </div>
-        <Languages role="group" aria-label="Collections">
+        <Languages role="group" aria-label="Languages">
           <FilterButton $active={!selected} aria-pressed={!selected} onClick={() => update(null)}>
             Discover
           </FilterButton>
@@ -78,7 +79,7 @@ export default function VodCategories() {
           <VodRowSkeleton />
           <VodRowSkeleton />
         </>
-      ) : isError ? (
+      ) : isError && !data.length ? (
         <CatalogState title="Couldn’t load genres" retry={refetch} />
       ) : (
         <>

@@ -17,7 +17,7 @@ function LiveCategories() {
   const { isLoading, isError, data, refetch } = useQuery({
     queryKey: ["liveCategories"],
     queryFn: () => getAllCategories("live"),
-    staleTime: Infinity,
+    staleTime: 5 * 60 * 1000,
   });
   const favorites = useFavorites().filter((item) => item.type === "live");
   const recent = getHistory()
@@ -63,7 +63,7 @@ function LiveCategories() {
           </PageHeader>
           <GridSkeleton compact />
         </ChannelLayout>
-      ) : isError ? (
+      ) : isError && !data ? (
         <CatalogState title="Couldn’t load Live TV categories" retry={refetch} />
       ) : first ? (
         <ChannelLayout initial={first}>

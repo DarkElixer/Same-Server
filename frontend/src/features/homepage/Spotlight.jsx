@@ -1,5 +1,5 @@
 import TitlePoster from "../../ui/TitlePoster";
-import { useRef } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { useSearchParams } from "react-router-dom";
 import styled from "styled-components";
 import { PiCaretLeft, PiCaretRight } from "react-icons/pi";
@@ -82,7 +82,14 @@ const Picks = styled.div`
     }
   }
 `;
+const dotsOnly = window.matchMedia("(max-width: 950px)");
+function subscribeToWidth(update) {
+  dotsOnly.addListener(update);
+  return () => dotsOnly.removeListener(update);
+}
+
 export default function Spotlight({ records }) {
+  const hidePreviews = useSyncExternalStore(subscribeToWidth, () => dotsOnly.matches);
   const [params, setParams] = useSearchParams();
   const start = useRef(null);
   const choices = records
@@ -143,7 +150,7 @@ export default function Spotlight({ records }) {
               aria-label={`Feature ${item.title}`}
               onClick={() => choose(i)}
             >
-              <TitlePoster item={item} mini />
+              {!hidePreviews && <TitlePoster item={item} mini preview />}
             </button>
           ))}
           <button aria-label="Next feature" onClick={() => choose(index + 1)}>

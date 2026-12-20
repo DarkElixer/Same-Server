@@ -1,3 +1,4 @@
+import { artworkSources } from "../../ui/artworkSources";
 import { DetailsSkeleton } from "../../ui/PageSkeletons";
 import { Tabs } from "@base-ui/react/tabs";
 import VodRow from "../homepage/VodRow";
@@ -68,6 +69,8 @@ const DetailLayout = styled.div.attrs({ "data-reveal": "" })`
 `;
 const Credits = styled.div`
   display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
   gap: 1.2rem;
   max-width: 80rem;
   @media (max-width: 640px) {
@@ -95,7 +98,7 @@ export function Summary({ item: original, children }) {
       <TabList aria-label="Title information">
         {children && <Tabs.Tab value="episodes">Episodes</Tabs.Tab>}
         <Tabs.Tab value="details">Details</Tabs.Tab>
-        <Tabs.Tab value="new">New releases</Tabs.Tab>
+        <Tabs.Tab value="new">More like this</Tabs.Tab>
         <Tabs.Indicator data-indicator />
       </TabList>
       {children && <Tabs.Panel value="episodes">{children}</Tabs.Panel>}
@@ -105,7 +108,8 @@ export function Summary({ item: original, children }) {
             {item.tmdb?.poster && (
               <img
                 key={item.tmdb.poster}
-                src={item.tmdb.poster}
+                decoding="async"
+                {...artworkSources(item.tmdb.poster, "poster", navigator.connection)}
                 loading="lazy"
                 alt=""
                 onError={(e) => {
@@ -115,6 +119,10 @@ export function Summary({ item: original, children }) {
             )}
             <Credits>
               <strong>{item.title}</strong>
+              <HeaderDescription>{[item.type === "series" ? "Series" : "Movie", item.year, item.genre].filter(Boolean).join(" · ")}</HeaderDescription>
+              {!item.description && !item.actors && !item.director && (
+                <HeaderDescription>Synopsis and credits are unavailable for this title.</HeaderDescription>
+              )}
               {item.description && <p>{item.description}</p>}
               {item.actors && (
                 <HeaderDescription>
@@ -156,7 +164,7 @@ export function Summary({ item: original, children }) {
         </PageHeader>
       </Tabs.Panel>
       <Tabs.Panel value="new">
-        <VodRow title="Recently added" categoryId="*" excludeId={item.id.slice(4)} />
+        <VodRow title={item.type === "series" ? "More series" : "More movies"} related={item} mode={item.type} categoryId="*" excludeId={item.id.slice(4)} />
       </Tabs.Panel>
     </Tabs.Root>
   );

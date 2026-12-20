@@ -26,7 +26,7 @@ export function useTitleQuery(id, title) {
       if (!search) return null;
       const results = await getVodItemBySearch("vod", search, 1, signal);
       const match = results.data.find((entry) => String(entry.id) === id);
-      return match ? catalogItem(match) : null;
+      return match ? catalogItem(match) : client.getQueryData(["title", id, title]) ?? null;
     },
   });
 }

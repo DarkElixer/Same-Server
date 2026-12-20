@@ -6,6 +6,7 @@ import { initializeTv } from "./navigation/tvMode";
 import "./navigation/tv.css";
 import "./styles/contentReveal.css";
 
+document.getElementById("app-fonts").media = "all";
 initializeTv();
 createRoot(document.getElementById("root")).render(
   <StrictMode>

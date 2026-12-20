@@ -6,7 +6,7 @@ export function replaceSpecialChars(str) {
 }
 
 export function getLiveCmdURL(str) {
-  return str.split("/").pop();
+  return str.split(/[?#]/, 1)[0].split("/").pop();
 }
 
 export function getOrignalNmae(str) {

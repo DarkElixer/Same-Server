@@ -2,7 +2,16 @@ import { stallTimeout, watchPlayback } from "./playbackWatchdog";
 import { createPlaybackCheckpoint } from "./playbackCheckpoint";
 import { createLiveRecovery } from "./liveRecovery";
 import PlayerSkeleton from "../../ui/PlayerSkeleton";
-import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useRef, useState, useSyncExternalStore } from "react";
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useNavigate, useNavigationType } from "react-router-dom";
 import Hls from "hls.js";
 import styled, { keyframes } from "styled-components";
@@ -10,7 +19,8 @@ import { Controls, Header, Transport, IconButton, Bar, Tools, Timeline, BoostPan
 import { MAX_VOLUME_BOOST, NORMAL_VOLUME_PERCENT, useVolumeBoost } from "./useVolumeBoost";
 import {
   PiPlayFill,
-  PiMonitor,
+  PiGearSix,
+  PiX,
   PiPauseFill,
   PiSpeakerHighFill,
   PiSpeakerLowFill,
@@ -23,6 +33,55 @@ import {
   PiArrowClockwise,
   PiArrowCounterClockwise,
 } from "react-icons/pi";
+
+const Settings = styled.dialog`
+  margin: auto;
+  position: fixed;
+  inset: 0;
+  height: fit-content;
+  width: min(36rem, 92vw);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 1.6rem;
+  border: 1px solid #ffffff24;
+  border-radius: 2rem;
+  color: white;
+  background: #211927;
+  font-size: max(16px, 1.65rem);
+  pointer-events: auto;
+  &::backdrop {
+    background: #09061099;
+  }
+  header,
+  label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 52px;
+    gap: 1rem;
+  }
+  header {
+    font-weight: 700;
+  }
+  select,
+  > button {
+    font: inherit;
+    min-height: 44px;
+    border: 0;
+    border-radius: 1rem;
+    padding: 0 1rem;
+    background: #3d3044;
+    color: white;
+    cursor: pointer;
+  }
+  > button {
+    width: 100%;
+    margin-top: 1rem;
+  }
+  > button[aria-expanded="true"] {
+    color: #ffacd4;
+  }
+`;
 
 const HIDE_DELAY = 3000;
 
@@ -121,7 +180,9 @@ const Video = styled.video`
   @media (prefers-reduced-motion: no-preference) {
     &[data-resizing] {
       object-fit: fill;
-      transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1), height 300ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition:
+        width 300ms cubic-bezier(0.22, 1, 0.36, 1),
+        height 300ms cubic-bezier(0.22, 1, 0.36, 1);
     }
   }
   touch-action: manipulation;
@@ -300,6 +361,8 @@ function HlsPlayer(
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
   const { status: boostStatus, percent: boostPercent, prepareBoost, changeBoost } = useVolumeBoost(videoRef);
+  const [settings, setSettings] = useState(false);
+  const settingsButton = useRef(null);
   const [boostOpen, setBoostOpen] = useState(false);
   const boostId = useId();
   const boostButtonRef = useRef(null);
@@ -516,7 +579,7 @@ function HlsPlayer(
       onProgress?.(video.currentTime, video.duration);
       if (!onTimeUpdate) return;
       const now = Date.now();
-      if (now - lastReportRef.current < 5000) return;
+      if (!video.ended && now - lastReportRef.current < 5000) return;
       lastReportRef.current = now;
       onTimeUpdate(video.currentTime, video.duration);
     }
@@ -574,15 +637,19 @@ function HlsPlayer(
       // Never log signed playlist or segment URLs.
       console.warn("[Player] Playback interrupted", { live, reason, status });
       setReconnecting(true);
-      recovery.fail(async () => {
-        setPlaybackError(null);
-        setReconnecting(true);
-        const changed = await onRetry?.().catch(() => false);
-        if (!disposed && !changed) setReloadKey((key) => key + 1);
-      }, () => {
-        setReconnecting(false);
-        setPlaybackError(live ? "Couldn’t reconnect to this channel." : "Couldn’t resume playback.");
-      }, window);
+      recovery.fail(
+        async () => {
+          setPlaybackError(null);
+          setReconnecting(true);
+          const changed = await onRetry?.().catch(() => false);
+          if (!disposed && !changed) setReloadKey((key) => key + 1);
+        },
+        () => {
+          setReconnecting(false);
+          setPlaybackError(live ? "Couldn’t reconnect to this channel." : "Couldn’t resume playback.");
+        },
+        window,
+      );
     }
     function handleVideoError() {
       fail("video", video.error?.code);
@@ -732,6 +799,13 @@ function HlsPlayer(
     video.muted = value === 0;
   }
 
+  function closeSettings() {
+    setSettings(false);
+    setBoostOpen(false);
+    settingsButton.current?.focus();
+    handleActivity();
+  }
+
   function handleOverlayClick(event) {
     if (boostOpen) {
       setBoostOpen(false);
@@ -788,179 +862,254 @@ function HlsPlayer(
   const VolumeIcon =
     muted || volume === 0 ? PiSpeakerNoneFill : volume < 0.5 ? PiSpeakerLowFill : PiSpeakerHighFill;
 
-  const waitingForInternet = !online && !playbackError && (failure || reconnecting || (isBuffering && isPlaying));
-  const visible = showControls || boostOpen || !!playbackError || !!children;
+  const waitingForInternet =
+    !online && !playbackError && (failure || reconnecting || (isBuffering && isPlaying));
+  const visible = settings || showControls || boostOpen || !!playbackError || !!children;
   return (
-      <PlayerContainer
-        as="main"
-        data-player
-        ref={containerRef}
-        $fullscreen={fullscreen}
-        $showControls={visible}
-        onFocus={handleActivity}
-        onPointerMove={(event) => {
-          if (event.pointerType === "mouse" && !event.buttons) handleActivity();
+    <PlayerContainer
+      as="main"
+      data-player
+      ref={containerRef}
+      $fullscreen={fullscreen}
+      $showControls={visible}
+      onFocus={handleActivity}
+      onPointerMove={(event) => {
+        if (event.pointerType === "mouse" && !event.buttons) handleActivity();
+      }}
+      onPointerUp={scheduleHide}
+      onPointerCancel={scheduleHide}
+      onBlur={scheduleHide}
+    >
+      <Video
+        ref={videoRef}
+        $mode={videoModes[aspect]}
+        $sourceRatio={sourceRatio}
+        onLoadedData={({ currentTarget }) => {
+          if (matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+            currentTarget.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
+          }
         }}
-        onPointerUp={scheduleHide}
-        onPointerCancel={scheduleHide}
-        onBlur={scheduleHide}
-      >
-        <Video
-          ref={videoRef}
-          $mode={videoModes[aspect]}
-          $sourceRatio={sourceRatio}
-          onLoadedData={({ currentTarget }) => {
-            if (matchMedia("(prefers-reduced-motion: no-preference)").matches) {
-              currentTarget.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
-            }
-          }}
-          playsInline
-          poster={poster}
-          onEnded={onComplete}
-          onPointerDown={(event) => {
-            pointerType.current = event.pointerType;
-          }}
-          onClick={handleOverlayClick}
-          x-webkit-airplay="allow"
-        />
-        {!playbackError && !waitingForInternet && !reconnecting && isBuffering && isPlaying && !visible && <BufferingSpinner />}
-        {(waitingForInternet || reconnecting) && (
-          <ReconnectNotice role="status">
-            {waitingForInternet ? "Waiting for internet…" : "Reconnecting…"}
-          </ReconnectNotice>
-        )}
-        {playbackError && (
-          <ErrorOverlay role="alert">
-            <PiWarningCircleFill />
-            <p>{playbackError}</p>
-            <RetryButton data-start onClick={handleRetry}>
-              <PiArrowClockwise />
-              Retry
-            </RetryButton>
-          </ErrorOverlay>
-        )}
-        <Controls data-controls $visible={visible}>
-          <Header style={playbackError ? { zIndex: 21 } : undefined}>
-            <IconButton data-player-back onClick={handleBack} aria-label="Back">
-              <PiArrowLeft />
-            </IconButton>
-            <div>
-              {title && <h1 title={title}>{title}</h1>}
-              {subtitle && <span>{subtitle}</span>}
-            </div>
-            {topBarAction}
-          </Header>
-          {!playbackError && (
-            <>
-              <Transport data-transport>
-                {!isLive && (
-                  <IconButton onClick={() => handleSkip(-10)} aria-label="Rewind 10 seconds">
-                    <PiArrowCounterClockwise />
-                    <span>10</span>
-                  </IconButton>
-                )}
-                <IconButton data-primary onClick={togglePlay} aria-label={isPlaying ? "Pause" : "Play"}>
-                  {isPlaying ? <PiPauseFill /> : <PiPlayFill />}
+        playsInline
+        poster={poster}
+        onEnded={onComplete}
+        onPointerDown={(event) => {
+          pointerType.current = event.pointerType;
+        }}
+        onClick={handleOverlayClick}
+        x-webkit-airplay="allow"
+      />
+      {!playbackError && !waitingForInternet && !reconnecting && isBuffering && isPlaying && !visible && (
+        <BufferingSpinner />
+      )}
+      {(waitingForInternet || reconnecting) && (
+        <ReconnectNotice role="status">
+          {waitingForInternet ? "Waiting for internet…" : "Reconnecting…"}
+        </ReconnectNotice>
+      )}
+      {playbackError && (
+        <ErrorOverlay role="alert">
+          <PiWarningCircleFill />
+          <p>{playbackError}</p>
+          <RetryButton data-start onClick={handleRetry}>
+            <PiArrowClockwise />
+            Retry
+          </RetryButton>
+        </ErrorOverlay>
+      )}
+      <Controls data-controls $visible={visible}>
+        <Header style={playbackError ? { zIndex: 21 } : undefined}>
+          <IconButton data-player-back onClick={handleBack} aria-label="Back">
+            <PiArrowLeft />
+          </IconButton>
+          <div>
+            {title && <h1 title={title}>{title}</h1>}
+            {subtitle && <span>{subtitle}</span>}
+          </div>
+          {topBarAction}
+        </Header>
+        {!playbackError && (
+          <>
+            <Transport data-transport>
+              {!isLive && (
+                <IconButton onClick={() => handleSkip(-10)} aria-label="Rewind 10 seconds">
+                  <PiArrowCounterClockwise />
+                  <span>10</span>
                 </IconButton>
-                {!isLive && (
-                  <IconButton onClick={() => handleSkip(10)} aria-label="Forward 10 seconds">
-                    <PiArrowClockwise />
-                    <span>10</span>
-                  </IconButton>
-                )}
-                {isBuffering && isPlaying && <BufferingSpinner />}
-              </Transport>
-              <Bar
-                $visible={visible}
-                onPointerDown={() => clearTimeout(hideTimerRef.current)}
-                onKeyDown={(event) => {
-                  if (event.key === "Escape" && boostOpen) {
-                    event.preventDefault();
-                    setBoostOpen(false);
-                    boostButtonRef.current?.focus();
-                  }
-                }}
-              >
-                {!isLive && (
-                  <Timeline data-timeline>
-                    <span>{formatTime(currentTime)}</span>
-                    <div>
-                      {preview !== null && (
-                        <output style={{ left: `clamp(36px, ${preview * 100}%, 100% - 36px)` }}>
-                          {formatTime(preview * duration)}
-                        </output>
-                      )}
-                      <input
-                        type="range"
-                        aria-label="Seek"
-                        aria-valuetext={formatTime(currentTime)}
-                        min={0}
-                        max={duration || 1}
-                        step={1}
-                        value={currentTime}
-                        disabled={!duration}
-                        style={{
-                          "--played": `${progressPct}%`,
-                          "--loaded": `${Math.max(progressPct, bufferedPct)}%`,
-                        }}
-                        onPointerMove={(event) => {
-                          const rect = event.currentTarget.getBoundingClientRect();
-                          const pos =
-                            rect.height > rect.width
-                              ? (event.clientY - rect.top) / rect.height
-                              : (event.clientX - rect.left) / rect.width;
-                          setPreview(Math.max(0, Math.min(1, pos)));
-                        }}
-                        onPointerLeave={() => setPreview(null)}
-                        onPointerUp={() => setPreview(null)}
-                        onChange={handleScrub}
-                      />
-                    </div>
-                    <span>−{formatTime(duration - currentTime)}</span>
-                  </Timeline>
-                )}
-                {boostOpen && (
-                  <BoostPanel data-boost id={boostId}>
-                    {boostStatus === "ready" ? (
-                      <>
-                        <label htmlFor={`${boostId}-slider`}>Volume boost</label>
-                        <input
-                          ref={boostSliderRef}
-                          id={`${boostId}-slider`}
-                          type="range"
-                          min={NORMAL_VOLUME_PERCENT}
-                          max={MAX_VOLUME_BOOST}
-                          step={5}
-                          value={boostPercent}
-                          aria-valuetext={`${boostPercent}%`}
-                          onChange={(event) => changeBoost(event.target.valueAsNumber)}
-                        />
-                        <output htmlFor={`${boostId}-slider`} aria-hidden="true">
-                          {boostPercent}%
-                        </output>
-                      </>
-                    ) : (
-                      <p role="status">
-                        {boostStatus === "failed" ? "Volume boost unavailable" : "Starting volume boost…"}
-                      </p>
+              )}
+              <IconButton data-primary onClick={togglePlay} aria-label={isPlaying ? "Pause" : "Play"}>
+                {isPlaying ? <PiPauseFill /> : <PiPlayFill />}
+              </IconButton>
+              {!isLive && (
+                <IconButton onClick={() => handleSkip(10)} aria-label="Forward 10 seconds">
+                  <PiArrowClockwise />
+                  <span>10</span>
+                </IconButton>
+              )}
+              {isBuffering && isPlaying && <BufferingSpinner />}
+            </Transport>
+            <Bar
+              $visible={visible}
+              onPointerDown={() => clearTimeout(hideTimerRef.current)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && boostOpen) {
+                  event.preventDefault();
+                  setBoostOpen(false);
+                  boostButtonRef.current?.focus();
+                }
+              }}
+            >
+              {!isLive && (
+                <Timeline data-timeline>
+                  <span>{formatTime(currentTime)}</span>
+                  <div>
+                    {preview !== null && (
+                      <output style={{ left: `clamp(36px, ${preview * 100}%, 100% - 36px)` }}>
+                        {formatTime(preview * duration)}
+                      </output>
                     )}
-                  </BoostPanel>
-                )}
-                <Tools>
-                  <IconButton onClick={toggleMute} aria-label={muted ? "Unmute" : "Mute"}>
-                    <VolumeIcon />
+                    <input
+                      type="range"
+                      aria-label="Seek"
+                      aria-valuetext={formatTime(currentTime)}
+                      min={0}
+                      max={duration || 1}
+                      step={1}
+                      value={currentTime}
+                      disabled={!duration}
+                      style={{
+                        "--played": `${progressPct}%`,
+                        "--loaded": `${Math.max(progressPct, bufferedPct)}%`,
+                      }}
+                      onPointerMove={(event) => {
+                        const rect = event.currentTarget.getBoundingClientRect();
+                        const pos =
+                          rect.height > rect.width
+                            ? (event.clientY - rect.top) / rect.height
+                            : (event.clientX - rect.left) / rect.width;
+                        setPreview(Math.max(0, Math.min(1, pos)));
+                      }}
+                      onPointerLeave={() => setPreview(null)}
+                      onPointerUp={() => setPreview(null)}
+                      onChange={handleScrub}
+                    />
+                  </div>
+                  <span>−{formatTime(duration - currentTime)}</span>
+                </Timeline>
+              )}
+              <Tools>
+                <IconButton onClick={toggleMute} aria-label={muted ? "Unmute" : "Mute"}>
+                  <VolumeIcon />
+                </IconButton>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value={muted ? 0 : volume}
+                  onChange={handleVolumeInput}
+                  data-volume
+                  aria-label="Volume"
+                />
+                <span data-volume-hint aria-hidden="true" />
+                {isLive && <LiveBadge>LIVE</LiveBadge>}
+                <div />
+                <IconButton
+                  ref={settingsButton}
+                  aria-label="Playback settings"
+                  aria-haspopup="dialog"
+                  onClick={() => setSettings(true)}
+                >
+                  <PiGearSix />
+                </IconButton>
+                {pipSupported && (
+                  <IconButton onClick={togglePiP} aria-label="Picture in picture">
+                    <PiPictureInPictureFill />
                   </IconButton>
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.05"
-                    value={muted ? 0 : volume}
-                    onChange={handleVolumeInput}
-                    data-volume
-                    aria-label="Volume"
-                  />
-                  <span data-volume-hint aria-hidden="true" />
+                )}
+                <IconButton
+                  onClick={toggleFullscreen}
+                  aria-label={isFullscreenActive ? "Exit fullscreen" : "Fullscreen"}
+                >
+                  {isFullscreenActive ? <PiArrowsInSimple /> : <PiArrowsOutSimple />}
+                </IconButton>
+              </Tools>
+              {settings && (
+                <Settings
+                  role="dialog"
+                  aria-label="Playback settings"
+                  ref={(node) => {
+                    if (node && !node.hasAttribute("open")) {
+                      if (node.showModal) node.showModal();
+                      else {
+                        node.setAttribute("open", "");
+                        node.querySelector("button").focus();
+                      }
+                    }
+                  }}
+                  onClose={closeSettings}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape" && !boostOpen) {
+                      event.preventDefault();
+                      closeSettings();
+                    }
+                  }}
+                >
+                  <header>
+                    Playback settings
+                    <IconButton aria-label="Close settings" onClick={closeSettings}>
+                      <PiX />
+                    </IconButton>
+                  </header>
+                  {!isLive && (
+                    <label>
+                      Speed
+                      <select
+                        aria-label="Playback speed"
+                        value={speed}
+                        onChange={(event) => {
+                          const rate = Number(event.target.value);
+                          videoRef.current.playbackRate = rate;
+                          setSpeed(rate);
+                        }}
+                      >
+                        {[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((rate) => (
+                          <option key={rate} value={rate}>
+                            {rate}×
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {levels.length > 1 && (
+                    <label>
+                      Quality
+                      <select aria-label="Video quality" value={currentLevel} onChange={handleLevelChange}>
+                        <option value={-1}>Auto</option>
+                        {levels.map((level, i) => (
+                          <option key={i} value={i}>
+                            {level.height}p
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <label data-aspect title={`Aspect ratio · ${aspect}`}>
+                    Aspect ratio
+                    <select
+                      aria-label="Aspect ratio"
+                      value={aspect}
+                      onChange={(event) => {
+                        if (sourceRatio) videoRef.current.setAttribute("data-resizing", "");
+                        setAspect(event.target.value);
+                      }}
+                    >
+                      {Object.keys(videoModes).map((mode) => (
+                        <option key={mode} value={mode}>
+                          {mode}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                   {boostStatus !== "unsupported" && (
                     <IconButton
                       ref={boostButtonRef}
@@ -976,64 +1125,41 @@ function HlsPlayer(
                       {boostPercent > NORMAL_VOLUME_PERCENT ? `${boostPercent}%` : "Boost"}
                     </IconButton>
                   )}
-                  {isLive && <LiveBadge>LIVE</LiveBadge>}
-                  <div />
-                  {!isLive && (
-                    <select
-                      aria-label="Playback speed"
-                      value={speed}
-                      onChange={(event) => {
-                        const rate = Number(event.target.value);
-                        videoRef.current.playbackRate = rate;
-                        setSpeed(rate);
-                      }}
-                    >
-                      {[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((rate) => (
-                        <option key={rate} value={rate}>
-                          {rate}×
-                        </option>
-                      ))}
-                    </select>
+                  {boostOpen && (
+                    <BoostPanel id={boostId}>
+                      {boostStatus === "ready" ? (
+                        <>
+                          <label htmlFor={`${boostId}-slider`}>Volume boost</label>
+                          <input
+                            ref={boostSliderRef}
+                            id={`${boostId}-slider`}
+                            type="range"
+                            min={NORMAL_VOLUME_PERCENT}
+                            max={MAX_VOLUME_BOOST}
+                            step={5}
+                            value={boostPercent}
+                            aria-valuetext={`${boostPercent}%`}
+                            onChange={(event) => changeBoost(event.target.valueAsNumber)}
+                          />
+                          <output htmlFor={`${boostId}-slider`} aria-hidden="true">
+                            {boostPercent}%
+                          </output>
+                        </>
+                      ) : (
+                        <p role="status">
+                          {boostStatus === "failed" ? "Volume boost unavailable" : "Starting volume boost…"}
+                        </p>
+                      )}
+                    </BoostPanel>
                   )}
-                  {levels.length > 1 && (
-                    <select aria-label="Video quality" value={currentLevel} onChange={handleLevelChange}>
-                      <option value={-1}>Auto</option>
-                      {levels.map((level, i) => (
-                        <option key={i} value={i}>
-                          {level.height}p
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  <label data-aspect title={`Aspect ratio · ${aspect}`}>
-                    <PiMonitor aria-hidden="true" />
-                    <select aria-label="Aspect ratio" value={aspect} onChange={(event) => {
-                      if (sourceRatio) videoRef.current.setAttribute("data-resizing", "");
-                      setAspect(event.target.value);
-                    }}>
-                      {Object.keys(videoModes).map((mode) => (
-                        <option key={mode} value={mode}>{mode}</option>
-                      ))}
-                    </select>
-                  </label>
-                  {pipSupported && (
-                    <IconButton onClick={togglePiP} aria-label="Picture in picture">
-                      <PiPictureInPictureFill />
-                    </IconButton>
-                  )}
-                  <IconButton
-                    onClick={toggleFullscreen}
-                    aria-label={isFullscreenActive ? "Exit fullscreen" : "Fullscreen"}
-                  >
-                    {isFullscreenActive ? <PiArrowsInSimple /> : <PiArrowsOutSimple />}
-                  </IconButton>
-                </Tools>
-              </Bar>
-            </>
-          )}
-        </Controls>
-        {children}
-      </PlayerContainer>
+                </Settings>
+              )}
+            </Bar>
+          </>
+        )}
+      </Controls>
+      {children}
+    </PlayerContainer>
   );
 }
 

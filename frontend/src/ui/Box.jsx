@@ -13,7 +13,7 @@ export const Box = styled(Link)`
     outline-offset: -3px;
   }
 
-  a > span { bottom: 4.8rem; }
+  a > span { bottom: 5.5rem; }
   & p {
     position: absolute;
     inset: auto 0 0;
@@ -24,7 +24,7 @@ export const Box = styled(Link)`
     /* Space above and below the text stays outside the line clamp. */
     border-block: 0.8rem solid transparent;
     line-height: 1.4;
-    background: #271e2d; height: 3.2rem;
+    background: #271e2d; height: 2.8em;
     font-size: clamp(1.2rem, 1vw + 0.9rem, 1.4rem);
     font-weight: 500;
     margin: 0;

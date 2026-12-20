@@ -28,7 +28,7 @@ export function getProgress(url) {
 
 export function saveProgress({ url, position, duration, title, poster, type }) {
   if (!duration || position < MIN_PROGRESS_SECONDS) return;
-  recordHistory({ url, title, poster, type });
+  recordHistory({ url, title, poster, type, completed: position / duration >= COMPLETE_THRESHOLD });
   if (position / duration >= COMPLETE_THRESHOLD) {
     removeProgress(url);
     return;

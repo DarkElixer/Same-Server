@@ -247,3 +247,14 @@ html[data-tv] [data-controls] h1 + span,
 html[data-tv] [data-timeline] {
   font-size: 1.55rem;
 }
+
+html[data-tv] .player-page-container {
+  grid-template-columns: minmax(0, 1fr) clamp(32rem, 26vw, 48rem);
+}
+html[data-tv] :is(.compact-episode-name, .compact-pagination select, .compact-list-header button, [data-controls] dialog) {
+  font-size: 1.85rem;
+}
+html[data-tv] :is(.compact-episode-number, .now-playing-badge, .compact-episode-info small) {
+  font-size: 1.55rem;
+}
+html[data-tv] [data-controls] dialog label { min-height: 6rem; }

@@ -68,13 +68,18 @@ export default function Home() {
   const hindi = (genres.data ?? []).filter(
     (g) => /hindi/i.test(g.title) && !/upcoming|cam|rhymes|religious|music/i.test(g.title),
   );
-  const rows = hindi
-    .filter((g) => mode === "all" || (mode === "movie" ? /movies/i : /series|serials/i).test(g.title))
+  const categories = (genres.data ?? []).filter(({ title }) => !/^(all$|upcoming)|latest cam/i.test(title));
+  const rows = categories
+    .filter(
+      (g) =>
+        mode === "all" ||
+        (mode === "movie" ? /movies?|films?|cinema/i : /series|serials|shows/i).test(g.title),
+    )
     .slice(0, 5);
-  const source = mode === "all" ? "*" : rows[0]?.id;
+  const source = mode === "all" ? "*" : (rows[0]?.id ?? (genres.isLoading ? null : "*"));
   const featured = useQuery({ ...vodRowQuery(source), enabled: !!source });
   // Reuse the movie row already fetched below so short clips don't fill every hero slot.
-  const movieSource = hindi.find((g) => /movies/i.test(g.title))?.id;
+  const movieSource = categories.find((g) => /movies?|films?|cinema/i.test(g.title))?.id;
   const movies = useQuery({ ...vodRowQuery(movieSource), enabled: mode === "all" && !!movieSource });
   const recent = (featured.data?.data ?? []).filter(
     (record) => mode === "all" || (mode === "movie") === (String(record.is_series) === "0"),
@@ -86,12 +91,18 @@ export default function Home() {
   const records = [
     ...highlights,
     ...recent.filter((item) => !highlights.some((movie) => movie.id === item.id)),
-  ];
+  ].filter((item, i, all) => all.findIndex((other) => other.id === item.id) === i);
+  const featuredIds = records
+    .filter((item) => item.screenshot_uri)
+    .slice(0, 5)
+    .map((item) => item.id);
+  if (!featuredIds.length && records.length) featuredIds.push(records[0].id);
   return (
     <>
-      {featured.isLoading ||
-      (mode === "all" && (genres.isLoading || movies.isLoading)) ||
-      (genres.isLoading && !source) ? (
+      {!records.length &&
+      (featured.isLoading ||
+        (mode === "all" && (genres.isLoading || movies.isLoading)) ||
+        (genres.isLoading && !source)) ? (
         <HeroSkeleton />
       ) : records.length ? (
         <Spotlight records={records} />
@@ -111,19 +122,28 @@ export default function Home() {
             {name}
           </button>
         ))}
-        <Link to="/vod/categories">
+        <Link to="/vod/categories" aria-label="Browse languages and genres">
           Genres <PiCaretDown />
         </Link>
       </Modes>
+      {mode !== "all" && !genres.isLoading && !rows.length && (
+        <VodRow omit={featuredIds} title={filters[mode]} categoryId="*" mode={mode} />
+      )}
       <ContinueWatching mode={mode} />
       {mode === "all" && (
         <>
-          {genres.isLoading ? <VodRowSkeleton ranked /> : <TrendingHindi categories={hindi} />}
+          {genres.isLoading ? (
+            <VodRowSkeleton ranked />
+          ) : (
+            <TrendingHindi categories={hindi} omit={featuredIds} />
+          )}
           <MyListPreview />
-          {!featured.isError && <VodRow title="Newly Added" categoryId="*" />}
+          {(!featured.isError || featured.data) && (
+            <VodRow title="Newly Added" categoryId="*" omit={featuredIds} />
+          )}
         </>
       )}
-      {genres.isError && <CatalogState title="Couldn’t load genres" retry={genres.refetch} />}
+      {genres.isError && !genres.data && <CatalogState title="Couldn’t load genres" retry={genres.refetch} />}
       {genres.isLoading && mode !== "all" && <VodRowSkeleton />}
       {rows.map((genre) => (
         <VodRow
@@ -131,6 +151,7 @@ export default function Home() {
           title={genre.title}
           categoryId={genre.id}
           mode={mode}
+          omit={featuredIds}
           viewAllLink={`/vod/categories/${replaceSpecialChars(genre.title)}-${genre.id}`}
         />
       ))}

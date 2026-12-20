@@ -5,7 +5,8 @@ import { useEffect } from "react";
 // The provider sends newest pages first. The API needs the count to reverse page order.
 export async function seriesPage(client, callback, query, sortType, page) {
   const get = (number) =>
-    client.ensureQueryData({
+    client.fetchQuery({
+      staleTime: 5 * 60 * 1000,
       queryKey: ["seriesPage", query.movieId, query.seasonId, number],
       queryFn: () => callback({ ...query, page: number }),
     });
@@ -32,7 +33,7 @@ function useInfiniteSeriesScrolling(type, query, callback, { sort: sortType, sel
   } = useInfiniteQuery({
     queryKey: [type, query, sortType, selectedEpisodeRange],
     queryFn: ({ pageParam }) => seriesPage(client, callback, query, sortType, pageParam),
-    staleTime: Infinity,
+    staleTime: 5 * 60 * 1000,
     initialPageParam: initPage,
     getNextPageParam: (lastPage, allPages, lastPageParam) => {
       const count = lastPage.data[0]?.series?.length || Number(lastPage.total_items) || 0;
@@ -43,10 +44,10 @@ function useInfiniteSeriesScrolling(type, query, callback, { sort: sortType, sel
     placeholderData: keepPreviousData,
   });
   useEffect(() => {
-    if (inView && hasNextPage) {
-      fetchNextPage();
+    if (inView && hasNextPage && !isFetchNextPageError) {
+      fetchNextPage({ cancelRefetch: false });
     }
-  }, [inView, hasNextPage, fetchNextPage]);
+  }, [inView, hasNextPage, isFetchNextPageError, fetchNextPage]);
   return {
     ref,
     data,

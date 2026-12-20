@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { FilterSkeleton } from "../../ui/PageSkeletons";
 import { useSearchParams } from "react-router-dom";
 import { useListControls } from "../../hooks/useListControls";
@@ -21,8 +22,8 @@ const FILTERS = [
 ];
 
 function matchesFilter(item, filter) {
-  if (filter === "movie") return item.is_series === "0";
-  if (filter === "series") return item.is_series !== "0";
+  if (filter === "movie") return String(item.is_series) === "0";
+  if (filter === "series") return String(item.is_series) !== "0";
   return true;
 }
 
@@ -31,12 +32,28 @@ function SearchedItemBox() {
   const query = searchParams.get("q")?.trim() ?? "";
   const filter = FILTERS.find(({ key }) => key === searchParams.get("type"))?.key ?? "all";
   const controls = useListControls();
-  const {
-    ref, data, isFetchingNextPage, status, hasNextPage, fetchNextPage, refetch, isFetchNextPageError,
-  } = useInfiniteScrolling("vod", query, getVodItemBySearch, { enabled: Boolean(query), key: "vodSearch", autoLoad: !controls.isFiltering, loadAll: controls.isFiltering });
+  const [refining, setRefining] = useState(false);
+  const expanded = refining || controls.isFiltering;
+  function setExpanded(next) {
+    setRefining(next);
+    if (!next && controls.isFiltering) {
+      const params = new URLSearchParams({ q: query });
+      if (filter !== "all") params.set("type", filter);
+      setSearchParams(params, { replace: true, preventScrollReset: true });
+    }
+  }
+  const { ref, data, isFetchingNextPage, status, hasNextPage, fetchNextPage, refetch, isFetchNextPageError } =
+    useInfiniteScrolling("vod", query, getVodItemBySearch, {
+      enabled: Boolean(query),
+      key: "vodSearch",
+      autoLoad: !controls.isFiltering && filter === "all",
+    });
 
   const items = data?.pages.flatMap((page) => page.data) ?? [];
-  const matches = controls.apply(items.filter((item) => matchesFilter(item, filter)), (item) => item.name);
+  const matches = controls.apply(
+    items.filter((item) => matchesFilter(item, filter)),
+    (item) => item.name,
+  );
 
   return (
     <>
@@ -45,7 +62,13 @@ function SearchedItemBox() {
         {query && status === "pending" && <FilterSkeleton count types />}
         {items.length > 0 && (
           <>
-            <HeaderDescription role="status">{Number(data.pages[0].total_items) === 1 ? "1 result" : `${data.pages[0].total_items} results`}</HeaderDescription>
+            <HeaderDescription role="status">
+              {filter !== "all" || controls.isFiltering
+                ? `${matches.length} matches${hasNextPage ? " in loaded titles" : ""}`
+                : Number(data.pages[0].total_items) === 1
+                  ? "1 result"
+                  : `${data.pages[0].total_items} results`}
+            </HeaderDescription>
             <FilterBar role="group" aria-label="Title type">
               {FILTERS.map(({ key, label }) => (
                 <FilterButton
@@ -63,28 +86,48 @@ function SearchedItemBox() {
                   {label}
                 </FilterButton>
               ))}
+              <FilterButton
+                type="button"
+                aria-expanded={expanded}
+                $active={expanded}
+                onClick={() => setExpanded(!expanded)}
+              >
+                Refine
+              </FilterButton>
             </FilterBar>
-            <FilterDock {...controls.dockProps} searchPlaceholder="Filter results" />
+            {expanded && <FilterDock {...controls.dockProps} searchPlaceholder="Narrow these results" />}
           </>
         )}
       </PageHeader>
 
       {!query && <CatalogState title="Find a movie or series" description="Use Search to enter a title." />}
       {query && status === "pending" && <GridSkeleton />}
-      {query && status === "error" && !data && <CatalogState title="Search is temporarily unavailable" retry={refetch} />}
+      {query && status === "error" && !data && (
+        <CatalogState title="Search is temporarily unavailable" retry={refetch} />
+      )}
       {data && matches.length === 0 && (
         <CatalogState
           title={items.length ? "No results in this filter" : "No titles found"}
-          description={hasNextPage ? "More results may be available on the next page." : "Try a different title or change the filter."}
+          description={
+            hasNextPage
+              ? "More results may be available on the next page."
+              : "Try a different title or change the filter."
+          }
         />
       )}
       {data && (matches.length > 0 || hasNextPage) && (
         <GridBox>
-          {matches.map(item => <CatalogCard key={item.id} item={catalogItem(item)} />)}
+          {matches.map((item) => (
+            <CatalogCard key={item.id} item={catalogItem(item)} />
+          ))}
           {hasNextPage && (
             <Footer ref={ref}>
               <MoreButton type="button" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
-                {isFetchingNextPage ? "Loading results…" : isFetchNextPageError ? "Retry loading results" : "Load more results"}
+                {isFetchingNextPage
+                  ? "Loading results…"
+                  : isFetchNextPageError
+                    ? "Retry loading results"
+                    : "Load more results"}
               </MoreButton>
             </Footer>
           )}

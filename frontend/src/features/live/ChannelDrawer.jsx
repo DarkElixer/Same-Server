@@ -17,6 +17,10 @@ const Drawer = styled.aside`
   overflow: hidden;
   z-index: 6;
 
+  [aria-current] { scroll-margin-block: 1rem; }
+  @media (max-height: 480px) {
+    && { top: 0; right: 0; bottom: 0; left: auto; max-height: 100%; width: min(38rem, 85%); }
+  }
   @media (max-width: 900px) {
     top: auto;
     left: 0;
@@ -152,7 +156,7 @@ const Info = styled.div`
  * Channel switcher over the live player. Keyboard ArrowUp/Down stay bound to
  * volume in HlsPlayer, so switching is by click; the hint below is updated to match.
  */
-function ChannelDrawer({ channels = [], activeChannelId, onSelect }) {
+function ChannelDrawer({ channels = [], activeChannelId, onSelect, loadMore, loading, failed }) {
   const [query, setQuery] = useState("");
 
   const filtered = query.trim()
@@ -175,8 +179,15 @@ function ChannelDrawer({ channels = [], activeChannelId, onSelect }) {
           />
         </JumpField>
       </Head>
-      <List>
-        {!filtered.length && <p>No matching channels</p>}
+      <List ref={node => {
+        if (!node || node.dataset.initialized) return;
+        const active = node.querySelector("[aria-current]");
+        if (active) {
+          node.scrollTop = active.getBoundingClientRect().top - node.getBoundingClientRect().top - node.clientHeight / 3;
+          node.dataset.initialized = "true";
+        }
+      }}>
+        {!filtered.length && <p>No matches in loaded channels</p>}
         {filtered.map((channel) => {
           const active = channel.id === activeChannelId;
           return (
@@ -190,6 +201,9 @@ function ChannelDrawer({ channels = [], activeChannelId, onSelect }) {
             </Row>
           );
         })}
+        {loadMore && <Row type="button" disabled={loading} onClick={loadMore}>
+          {loading ? "Loading…" : failed ? "Retry loading channels" : "Load more channels"}
+        </Row>}
       </List>
     </Drawer>
   );

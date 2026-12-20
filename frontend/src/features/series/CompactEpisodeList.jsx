@@ -1,3 +1,5 @@
+import { getProgress } from "../../util/continueWatching";
+import { getHistory } from "../../util/history";
 import EpisodeCredits from "./EpisodeCredits";
 import { useLayoutEffect, useRef } from "react";
 import { Link } from "react-router-dom";
@@ -7,7 +9,7 @@ import { getOrignalNmae } from "../../util/helper";
 import { useTitle } from "../vod/useTitle";
 import EpisodeArtwork from "./EpisodeArtwork";
 import { episodeLabel } from "./episodeLabel";
-import { episodeRanges } from "./seriesOrder";
+import { episodeRanges, playbackPages } from "./seriesOrder";
 import { useEpisodeDetails } from "./useEpisodeDetails";
 
 function CompactEpisodeList({
@@ -20,8 +22,14 @@ function CompactEpisodeList({
   playingNumber,
   page,
   setPage,
+  retry,
   isPageLoading,
 }) {
+  const watched = new Set(
+    getHistory()
+      .filter((item) => item.completed)
+      .map((item) => item.url),
+  );
   const season = Number(seasonNo.split("-")[1]);
   const seriesId = seriesName.split("-").pop();
   const title = getOrignalNmae(seriesName.slice(0, seriesName.lastIndexOf("-")))
@@ -33,60 +41,70 @@ function CompactEpisodeList({
   items.sort((a, b) => Number(b.series_number) - Number(a.series_number));
 
   const ranges = episodeRanges(numbers, "name-desc");
-  const playingIndex = numbers.findIndex((number) => String(number) === playingNumber);
-  const playingPage = Math.floor(playingIndex / 14) + 1;
+  const { playingPage } = playbackPages(numbers, playingNumber);
   const list = useRef(null);
   const jumpToPlaying = useRef(false);
 
   useLayoutEffect(() => {
     if (!list.current || isPageLoading) return;
     list.current.scrollTop = 0;
-    if (jumpToPlaying.current) {
+    if (jumpToPlaying.current || playingPage === page) {
+      const shouldFocus = jumpToPlaying.current;
       jumpToPlaying.current = false;
       const active = list.current.querySelector("[aria-current]");
-      active?.focus({ preventScroll: true });
-      active?.scrollIntoView({ block: "nearest" });
+      if (shouldFocus) active?.focus({ preventScroll: true });
+      if (active) {
+        const area = list.current.getBoundingClientRect();
+        const row = active.getBoundingClientRect();
+        if (row.bottom > area.bottom) {
+          list.current.scrollTop = row.top - area.top - (area.height - row.height) / 2;
+        }
+      }
     }
-  }, [page, isPageLoading]);
+  }, [page, playingPage, currentEpisodeId, isPageLoading]);
 
-  if (!isPageLoading && !items.length && !numbers.length) return null;
+  if (!retry && !isPageLoading && !items.length && !numbers.length) return null;
 
   return (
     <aside ref={list} className="compact-episode-list-container" aria-label="Season episodes">
-      <div className="compact-list-header">
-        <h2 className="compact-list-title">Episodes</h2>
-        {playingPage > 0 && playingPage !== page && (
-          <button
-            onClick={() => {
-              jumpToPlaying.current = true;
-              setPage(playingPage);
-            }}
-          >
-            Playing · E{playingNumber}
-          </button>
+      <div className="episode-navigation">
+        <div className="compact-list-header">
+          <h2 className="compact-list-title">Episodes</h2>
+          {playingPage > 0 && playingPage !== page && (
+            <button
+              onClick={() => {
+                jumpToPlaying.current = true;
+                setPage(playingPage);
+              }}
+            >
+              Playing · E{playingNumber}
+            </button>
+          )}
+        </div>
+        {ranges.length > 1 && (
+          <div className="compact-pagination">
+            <StyledSelect
+              aria-label="Episode range"
+              value={page}
+              onChange={(e) => setPage(Number(e.target.value))}
+            >
+              {ranges.map((label, index) => (
+                <option key={index} value={index + 1}>
+                  {index === 0 ? "Latest · " : ""}Ep. {label}
+                </option>
+              ))}
+            </StyledSelect>
+          </div>
         )}
       </div>
-      {ranges.length > 1 && (
-        <div className="compact-pagination">
-          <StyledSelect
-            aria-label="Episode range"
-            value={page}
-            onChange={(e) => setPage(Number(e.target.value))}
-          >
-            {ranges.map((label, index) => (
-              <option key={index} value={index + 1}>
-                {index === 0 ? "Latest · " : ""}Ep. {label}
-              </option>
-            ))}
-          </StyledSelect>
-        </div>
-      )}
       <div className="compact-episode-grid" aria-busy={isPageLoading}>
+        {retry && <button onClick={() => retry()}>Retry loading episodes</button>}
         {isPageLoading &&
           Array.from({ length: 5 }, (_, i) => <Shape key={i} $height="8rem" aria-hidden="true" />)}
         {items.map((episode) => {
           const isCurrent = String(episode.id) === String(currentEpisodeId);
           const episodeUrl = `/series/${seriesName}/${seasonNo}/play/episode-${episode.series_number}-${episode.id}`;
+          const progress = getProgress(episodeUrl);
           const { label, title } = episodeLabel(episode);
 
           return (
@@ -111,6 +129,12 @@ function CompactEpisodeList({
                 <span className="compact-episode-name" title={title}>
                   {title}
                 </span>
+                {!isCurrent &&
+                  (progress ? (
+                    <small>{Math.ceil((progress.duration - progress.position) / 60)} min left</small>
+                  ) : (
+                    watched.has(episodeUrl) && <small>✓ Watched</small>
+                  ))}
               </div>
             </Link>
           );

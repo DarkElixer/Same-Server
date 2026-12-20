@@ -33,7 +33,12 @@ const ChannelsButton = styled.button`
 `;
 
 function initials(name) {
-  return name.split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
+  return name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase();
 }
 
 function LivePlayer() {
@@ -49,16 +54,30 @@ function LivePlayer() {
     ...playbackQueryOptions,
   });
   // Same query key as the catalog, so pages the viewer already loaded come from cache.
-  const { data: siblings } = useInfiniteScrolling("live", category?.split("-").pop(), getAllCategoriesChannel, {
+  const {
+    data: siblings,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = useInfiniteScrolling("live", category?.split("-").pop(), getAllCategoriesChannel, {
     enabled: Boolean(category),
-    loadAll: true,
+    autoLoad: false,
   });
   const channelLink = data?.data;
   const backTo = category ? `/live/categories/${category}` : "/live/categories";
-  if (!isLoading && !channelLink) return <PlaybackUnavailable title="Couldn’t open this channel" retry={refetch} backTo={backTo} backLabel="Browse Live TV" />;
+  if (!isLoading && !channelLink)
+    return (
+      <PlaybackUnavailable
+        title="Couldn’t open this channel"
+        retry={refetch}
+        backTo={backTo}
+        backLabel="Browse Live TV"
+      />
+    );
 
   const channels = (siblings?.pages.flatMap((page) => page.data) ?? []).map((channel) => ({
-    id: getLiveCmdURL(channel.cmd),
+    id: channel.playbackId ?? getLiveCmdURL(channel.cmd),
     name: channel.name,
     mark: initials(channel.name),
     now: "",
@@ -71,7 +90,14 @@ function LivePlayer() {
         streamKey={channelname}
         src={`/live/proxy/master.m3u8?url=${encodeURIComponent(channelLink)}`}
         live
-        onPlay={() => recordHistory({ url: `/live/play/${channelname}`, title: getOrignalNmae(channelname), type: "live" })}
+        onPlay={() =>
+          recordHistory({
+            url: `/live/play/${channelname}`,
+            title: getOrignalNmae(channelname),
+            type: "live",
+            category,
+          })
+        }
         onRetry={async () => {
           const result = await refetch();
           // A changed src already restarts the player.
@@ -80,17 +106,25 @@ function LivePlayer() {
         backTo={backTo}
         title={getOrignalNmae(channelname)}
         topBarAction={
-          channels.length > 1 && (
-            <ChannelsButton data-channels type="button" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(!drawerOpen)}>
+          (channels.length > 1 || hasNextPage) && (
+            <ChannelsButton
+              data-channels
+              type="button"
+              aria-expanded={drawerOpen}
+              onClick={() => setDrawerOpen(!drawerOpen)}
+            >
               <PiListBullets aria-hidden="true" /> Channels
             </ChannelsButton>
           )
         }
         autoPlay
       >
-        {drawerOpen && channels.length > 1 && (
+        {drawerOpen && (channels.length > 1 || hasNextPage) && (
           <ChannelDrawer
             channels={channels}
+            loadMore={hasNextPage ? () => fetchNextPage({ cancelRefetch: false }) : null}
+            loading={isFetchingNextPage}
+            failed={isFetchNextPageError}
             activeChannelId={channelId}
             onSelect={(channel) => {
               setDrawerOpen(false);

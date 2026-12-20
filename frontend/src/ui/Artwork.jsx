@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { artworkSources } from "./artworkSources";
+import { useEffect, useState } from "react";
 import styled, { keyframes } from "styled-components";
 
 const fade = keyframes`
@@ -20,9 +21,18 @@ const Layer = styled.img`
 `;
 
 // Keep the provider image mounted while the new artwork loads and fades over it.
-export default function Artwork({ src, children, ...props }) {
+export default function Artwork({ src, kind, children, onError, ...props }) {
+  // When metadata is already cached, start with just the final image.
+  const [fallback, setFallback] = useState(!src);
+  const [failed, setFailed] = useState(null);
   const [ready, setReady] = useState(null);
   const [finished, setFinished] = useState(null);
+
+  useEffect(() => {
+    if (!src || fallback || ready === src) return;
+    const timer = setTimeout(() => setFallback(true), 1200);
+    return () => clearTimeout(timer);
+  }, [src, fallback, ready]);
 
   async function reveal({ currentTarget: image }) {
     try {
@@ -37,12 +47,17 @@ export default function Artwork({ src, children, ...props }) {
 
   return (
     <>
-      {(!src || finished !== src) && children}
-      {src && (
+      {(!src || failed === src || (fallback && finished !== src)) && children}
+      {src && failed !== src && (
         <Layer
           {...props}
           key={src}
-          src={src}
+          decoding="async"
+          {...artworkSources(src, kind, navigator.connection)}
+          onError={(event) => {
+            setFailed(src);
+            onError?.(event);
+          }}
           alt=""
           data-ready={ready === src || undefined}
           style={finished === src ? { animation: "none" } : undefined}

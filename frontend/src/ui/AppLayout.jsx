@@ -1,3 +1,4 @@
+import { Notices } from "./Connection";
 import { useEffect, useState } from "react";
 import TvNavigation from "./TvNavigation";
 import { setTv } from "../navigation/tvMode";
@@ -229,6 +230,7 @@ function AppLayout() {
 
   return (
     <>
+      <Notices />
       <SkipLink href="#main-content">Skip to content</SkipLink>
       {tv ? (
         <TvNavigation toggleLayout={toggleLayout} />

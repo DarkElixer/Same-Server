@@ -9,7 +9,7 @@ const Play = styled(Link)`
   position: absolute;
   z-index: 4;
   right: 0.8rem;
-  bottom: ${({ $grid }) => ($grid ? "5.6rem" : "3rem")};
+  bottom: ${({ $grid }) => ($grid ? "5.6rem" : "4.6rem")};
   width: 4.4rem;
   height: 4.4rem;
   border-radius: 50%;

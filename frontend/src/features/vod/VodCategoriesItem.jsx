@@ -28,7 +28,7 @@ function VodCategoriesItem() {
     ref, data, isFetchingNextPage, status, hasNextPage, fetchNextPage, refetch, isFetchNextPageError,
   } = useInfiniteScrolling("vod", categoryIdFromURL, getAllCategoriesChannel, {
     autoLoad: !controls.isFiltering,
-    loadAll: controls.isFiltering,
+
   });
   const allTitles = data?.pages.flatMap((group) => group.data) ?? [];
   const titles = controls.apply(allTitles, (t) => t.name);
@@ -42,13 +42,14 @@ function VodCategoriesItem() {
         <Heading $type="display">{getOrignalNmae(categoryId)}</Heading>
         {status === "pending" && <FilterSkeleton />}
         {allTitles.length > 0 && <FilterDock {...controls.dockProps} searchPlaceholder="Search titles" />}
+        {controls.isFiltering && hasNextPage && <p role="status">{titles.length} matches in loaded titles</p>}
       </PageHeader>
       {status === "pending" ? <GridSkeleton /> :
         status === "error" && !data ? <CatalogState title="Couldn’t load this genre" retry={refetch} /> :
         !titles.length && !hasNextPage ? <CatalogState title={allTitles.length ? "No titles match your search" : "No titles in this genre"} /> :
         <GridBox>
           {titles.map(renderSeries)}
-          {hasNextPage && !controls.isFiltering && (
+          {hasNextPage && (
             <Footer ref={ref}>
               <MoreButton type="button" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
                 {isFetchingNextPage ? "Loading titles…" : isFetchNextPageError ? "Retry loading titles" : "Load more titles"}

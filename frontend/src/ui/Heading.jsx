@@ -31,5 +31,7 @@ export const Heading = styled.h1`
   display: inline-block;
   line-height: 1.3;
   min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   ${(prop) => styles[prop.$type]}
 `;

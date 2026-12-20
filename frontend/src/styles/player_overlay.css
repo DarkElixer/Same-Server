@@ -181,7 +181,19 @@
   }
 }
 
-/* Compact Episode List Styles (Mobile Only) */
+/* Keep the range picker reachable when opening an older episode. */
+.episode-navigation {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #17121c;
+  box-shadow: 0 -1.5rem #17121c;
+}
+.compact-episode-item { scroll-margin-top: 13rem; }
+@media (max-height: 550px) {
+  .episode-navigation { position: static; }
+}
+
 .compact-episode-list-container {
   padding: 1.5rem;
   background-color: #17121c;
@@ -319,7 +331,7 @@
 /* Keep episodes available alongside the player on wide screens. */
 .player-page-container {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(27rem, 25vw, 36rem);
+  grid-template-columns: minmax(0, 1fr) clamp(26rem, 22vw, 34rem);
   grid-template-rows: minmax(0, 1fr); /* lets the episode list scroll inside its column */
   min-height: 100dvh;
   height: 100dvh;

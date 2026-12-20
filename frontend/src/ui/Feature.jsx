@@ -14,7 +14,7 @@ const Panel = styled.section`
   display: flex;
   width: 100%;
   margin-top: calc(-1 * (var(--app-header-height) + env(safe-area-inset-top, 0px)));
-  min-height: ${({ $art, $featured }) => (!$art ? "34rem" : $featured ? "clamp(48rem,65svh,74rem)" : "clamp(42rem,56svh,66rem)")};
+  min-height: ${({ $art, $featured }) => (!$art ? "auto" : $featured ? "clamp(48rem,65svh,74rem)" : "clamp(42rem,56svh,66rem)")};
   padding: calc(12rem + env(safe-area-inset-top, 0px))
     max(var(--page-px), calc((100vw - var(--page-max)) / 2 + var(--page-px))) 5rem;
   align-items: flex-end;
@@ -42,6 +42,18 @@ const Panel = styled.section`
       animation: none;
     }
   }
+  /* Limit highlights behind the copy without darkening already dark artwork. */
+  &:before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    mix-blend-mode: darken;
+    background: linear-gradient(95deg, #887989, #b5abb9 38%, white 72%);
+    @media (max-width: 768px) {
+      background: linear-gradient(0deg, #77697a, #aca0ae 40%, white 74%);
+    }
+  }
   &:after {
     content: "";
     position: absolute;
@@ -52,13 +64,15 @@ const Panel = styled.section`
       linear-gradient(90deg, #100b17ed 0%, #100b17af 32%, transparent 78%);
   }
   article {
+    min-width: 0;
+    overflow-wrap: anywhere;
     width: min(50%, 68rem);
     overflow-wrap: anywhere;
   }
   h1 {
     font-size: clamp(3.6rem, 4.4vw, 6.8rem);
     line-height: 1.18;
-    letter-spacing: -0.045em;
+    letter-spacing: -0.04em;
     overflow-wrap: anywhere;
   }
   small {
@@ -100,7 +114,7 @@ const Panel = styled.section`
     margin-top: 1.8rem;
   }
   @media (max-width: 768px) {
-    min-height: ${({ $art, $featured }) => (!$art ? "30rem" : $featured ? "clamp(39rem,56svh,52rem)" : "clamp(34rem,49svh,48rem)")};
+    min-height: ${({ $art, $featured }) => (!$art ? "auto" : $featured ? "clamp(39rem,56svh,52rem)" : "clamp(34rem,49svh,48rem)")};
     padding: calc(12rem + env(safe-area-inset-top, 0px)) var(--page-px)
       ${({ $featured }) => ($featured ? "5rem" : "2rem")};
     &:after {
@@ -215,6 +229,7 @@ export default function Feature({ item: original, play, label, featured = false 
     <Panel data-feature $art={art} $featured={featured}>
       <Artwork
         key={item.id}
+        kind={art === backdrop ? "hero" : "poster"}
         src={art !== item.poster ? art : null}
         fetchPriority="high"
         onError={() => setBroken((previous) => [...previous, art])}
@@ -223,6 +238,7 @@ export default function Feature({ item: original, play, label, featured = false 
           <img
             key={item.poster}
             fetchPriority="high"
+            decoding="async"
             src={item.poster}
             alt=""
             onError={() => setBroken((previous) => [...previous, item.poster])}
