@@ -53,11 +53,11 @@ test("blocked targets are refused before any upstream call", async () => {
   assert.strictEqual(lastCall, undefined);
 });
 
-test("segment cache policy: live never cached, VOD private only", async () => {
-  for (const [isLive, expected] of [[true, "no-store"], [false, "private, max-age=3600"]]) {
+test("segment cache policy: neither live nor VOD persists on disk", async () => {
+  for (const isLive of [true, false]) {
     reply = () => ({ status: 200, headers: { "content-type": "video/mp2t" }, data: new PassThrough().end("x") });
     const res = fakeRes();
     await proxySegment(fakeReq("https://cdn.example.org/s.ts"), res, { isLive });
-    assert.strictEqual(res.headers["cache-control"], expected);
+    assert.strictEqual(res.headers["cache-control"], "no-store");
   }
 });

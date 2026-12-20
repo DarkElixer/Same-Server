@@ -1,3 +1,5 @@
+import SeekPreview from "./SeekPreview";
+import { bufferedTrack, vodBufferConfig } from "./vodBuffer";
 import { stallTimeout, watchPlayback } from "./playbackWatchdog";
 import { createPlaybackCheckpoint } from "./playbackCheckpoint";
 import { createLiveRecovery } from "./liveRecovery";
@@ -8,6 +10,7 @@ import {
   useEffect,
   useId,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -349,6 +352,10 @@ function HlsPlayer(
   const hideTimerRef = useRef(null);
   const pointerType = useRef(null);
   const tapRef = useRef(null);
+  const thumbnails = useMemo(() => ({ src, frames: new Map() }), [src]);
+  const previewTimeout = useRef(null);
+  useEffect(() => () => clearTimeout(previewTimeout.current), []);
+  const [dragTime, setDragTime] = useState(null);
   const [preview, setPreview] = useState(null);
   const [speed, setSpeed] = useState(1);
 
@@ -357,7 +364,7 @@ function HlsPlayer(
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [buffered, setBuffered] = useState(0);
+  const [buffered, setBuffered] = useState("none");
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
   const { status: boostStatus, percent: boostPercent, prepareBoost, changeBoost } = useVolumeBoost(videoRef);
@@ -388,6 +395,7 @@ function HlsPlayer(
     if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
     hideTimerRef.current = setTimeout(() => {
       const player = containerRef.current;
+      if (player?.querySelector('[data-timeline] output') && player.querySelector('[data-timeline] input:hover')) return;
       if (
         document.documentElement.hasAttribute("data-remote") &&
         !videoRef.current?.paused &&
@@ -573,9 +581,6 @@ function HlsPlayer(
     function handleTimeUpdate() {
       if (!live && !checkpoint.track(video)) return;
       setCurrentTime(video.currentTime);
-      if (video.buffered.length > 0) {
-        setBuffered(video.buffered.end(video.buffered.length - 1));
-      }
       onProgress?.(video.currentTime, video.duration);
       if (!onTimeUpdate) return;
       const now = Date.now();
@@ -621,6 +626,12 @@ function HlsPlayer(
 
     setPlaybackError(null);
     setCurrentLevel(-1);
+    setBuffered("none");
+    setDragTime(null);
+    setPreview(null);
+    function updateBuffer() {
+      if (!live) setBuffered(bufferedTrack(video));
+    }
 
     let disposed = false;
     let interrupted = false;
@@ -697,9 +708,9 @@ function HlsPlayer(
       const hls = new Hls({
         startPosition: live ? -1 : startTime,
         lowLatencyMode: isLiveSrc,
-        maxBufferLength: isLiveSrc ? 12 : 30,
-        maxMaxBufferLength: isLiveSrc ? 20 : 60,
-        backBufferLength: 30,
+        ...(live
+          ? { maxBufferLength: 12, maxMaxBufferLength: 20, backBufferLength: 30 }
+          : vodBufferConfig(Hls.DefaultConfig.loader, navigator)),
         capLevelToPlayerSize: true,
         abrEwmaDefaultEstimate: 500000,
         fragLoadingMaxRetry: 6,
@@ -707,6 +718,10 @@ function HlsPlayer(
         levelLoadingMaxRetry: 4,
       });
       hlsRef.current = hls;
+      if (!live) {
+        hls.on(Hls.Events.FRAG_BUFFERED, updateBuffer);
+        hls.on(Hls.Events.BUFFER_FLUSHED, updateBuffer);
+      }
       hls.loadSource(src);
       hls.attachMedia(video);
       hls.on(Hls.Events.MANIFEST_PARSED, (_event, data) => {
@@ -730,9 +745,13 @@ function HlsPlayer(
     // Safari has native HLS support, no hls.js needed
     if (video.canPlayType("application/vnd.apple.mpegurl")) {
       video.src = src;
+      video.addEventListener("progress", updateBuffer);
+      video.addEventListener("seeked", updateBuffer);
       video.addEventListener("loadedmetadata", handleReady);
       return () => {
         cleanup();
+        video.removeEventListener("progress", updateBuffer);
+        video.removeEventListener("seeked", updateBuffer);
         video.removeEventListener("loadedmetadata", handleReady);
       };
     }
@@ -778,8 +797,19 @@ function HlsPlayer(
   }
 
   function handleScrub(event) {
+    if (dragTime !== null && event.type === "change") {
+      const time = Number(event.target.value);
+      setDragTime(time);
+      setPreview(time / duration);
+      return;
+    }
     const video = videoRef.current;
     if (video && Number.isFinite(duration) && duration > 0) {
+      if (event.type === "change") {
+        setPreview(Number(event.target.value) / duration);
+        clearTimeout(previewTimeout.current);
+        previewTimeout.current = setTimeout(() => setPreview(null), 1200);
+      }
       video.currentTime = Number(event.target.value);
       setCurrentTime(video.currentTime);
     }
@@ -857,8 +887,8 @@ function HlsPlayer(
     }
   }
 
-  const bufferedPct = isLive || !duration ? 0 : (buffered / duration) * 100;
-  const progressPct = isLive || !duration ? 0 : (currentTime / duration) * 100;
+  const seekTime = dragTime ?? currentTime;
+  const progressPct = isLive || !duration ? 0 : (seekTime / duration) * 100;
   const VolumeIcon =
     muted || volume === 0 ? PiSpeakerNoneFill : volume < 0.5 ? PiSpeakerLowFill : PiSpeakerHighFill;
 
@@ -962,25 +992,42 @@ function HlsPlayer(
                 <Timeline data-timeline>
                   <span>{formatTime(currentTime)}</span>
                   <div>
-                    {preview !== null && (
-                      <output style={{ left: `clamp(36px, ${preview * 100}%, 100% - 36px)` }}>
-                        {formatTime(preview * duration)}
-                      </output>
+                    {visible && preview !== null && duration > 0 && (
+                      <SeekPreview
+                        key={src}
+                        src={src}
+                        player={hlsRef}
+                        playback={videoRef}
+                        frames={thumbnails.frames}
+                        position={preview}
+                        time={Math.min(preview * duration, Math.max(0, duration - 0.1))}
+                        label={formatTime(preview * duration)}
+                      />
                     )}
                     <input
                       type="range"
                       aria-label="Seek"
-                      aria-valuetext={formatTime(currentTime)}
+                      aria-valuetext={formatTime(seekTime)}
                       min={0}
                       max={duration || 1}
                       step={1}
-                      value={currentTime}
+                      value={seekTime}
                       disabled={!duration}
                       style={{
                         "--played": `${progressPct}%`,
-                        "--loaded": `${Math.max(progressPct, bufferedPct)}%`,
+                        "--loaded": buffered,
+                      }}
+                      onPointerDown={(event) => {
+                        if (!event.isPrimary || event.button !== 0) return;
+                        clearTimeout(previewTimeout.current);
+                        event.currentTarget.setPointerCapture(event.pointerId);
+                        clearTimeout(hideTimerRef.current);
+                        setDragTime(currentTime);
+                        setPreview(currentTime / duration);
                       }}
                       onPointerMove={(event) => {
+                        if (dragTime !== null || event.pointerType === "touch") return;
+                        clearTimeout(previewTimeout.current);
                         const rect = event.currentTarget.getBoundingClientRect();
                         const pos =
                           rect.height > rect.width
@@ -988,8 +1035,22 @@ function HlsPlayer(
                             : (event.clientX - rect.left) / rect.width;
                         setPreview(Math.max(0, Math.min(1, pos)));
                       }}
-                      onPointerLeave={() => setPreview(null)}
-                      onPointerUp={() => setPreview(null)}
+                      onPointerLeave={() => {
+                        if (dragTime === null) {
+                          setPreview(null);
+                          scheduleHide();
+                        }
+                      }}
+                      onPointerUp={(event) => {
+                        if (dragTime !== null && event.isPrimary) handleScrub(event);
+                        setDragTime(null);
+                        setPreview(null);
+                      }}
+                      onLostPointerCapture={() => {
+                        setDragTime(null);
+                        setPreview(null);
+                      }}
+                      onBlur={() => setPreview(null)}
                       onChange={handleScrub}
                     />
                   </div>

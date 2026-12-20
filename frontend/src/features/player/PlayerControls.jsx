@@ -162,13 +162,11 @@ export const Timeline = styled.div`
     margin: 0;
     width: 100%;
     height: 32px;
-    background: linear-gradient(
-        to right,
-        var(--rose) var(--played),
-        #ffffff94 var(--played) var(--loaded),
-        #ffffff40 var(--loaded)
-      )
-      center / 100% 5px no-repeat;
+    touch-action: none;
+    background:
+      linear-gradient(to right, var(--rose) var(--played), transparent var(--played)) center / 100% 4px no-repeat,
+      var(--loaded) center / 100% 6px no-repeat,
+      linear-gradient(#ffffff40, #ffffff40) center / 100% 4px no-repeat;
   }
   input::-webkit-slider-thumb {
     appearance: none;
@@ -182,13 +180,49 @@ export const Timeline = styled.div`
     border: none;
   }
   output {
+    --half: min(50%, clamp(56px, 10cqw, 98px), 16cqh);
     position: absolute;
-    bottom: 100%;
+    bottom: calc(100% + 4px);
+    left: clamp(var(--half), var(--position), 100% - var(--half));
     transform: translateX(-50%);
-    padding: 5px 10px;
-    border-radius: 8px;
-    background: #201624;
+    width: calc(2 * var(--half));
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    color: white;
+    text-shadow: 0 1px 4px black, 0 0 8px black;
     pointer-events: none;
+    > span {
+      display: block;
+      position: relative;
+    }
+    canvas:not([hidden]) ~ small {
+      display: none;
+    }
+    small {
+      display: block;
+      width: max-content;
+      max-width: 100%;
+      margin: 0 auto 5px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: #100c14d9;
+    }
+    canvas:not([hidden]) {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: contain;
+      background: #100c14;
+      border: 2px solid #ffffffb3;
+      border-radius: 8px;
+      box-shadow: 0 4px 18px #0008;
+      margin-bottom: 5px;
+    }
+    canvas + canvas {
+      position: absolute;
+      inset: 0;
+      box-shadow: none;
+    }
   }
 `;
 

@@ -117,7 +117,7 @@ const ALLOWED_HEADERS = [
   "etag",
 ];
 
-async function proxySegment(req, res, { isLive = false } = {}) {
+async function proxySegment(req, res) {
   const segmentUrl = parseProxyUrl(req.query.url);
   if (!segmentUrl) {
     return res.status(400).send("Invalid or blocked segment URL");
@@ -137,12 +137,8 @@ async function proxySegment(req, res, { isLive = false } = {}) {
       }
     });
 
-    if (isLive) {
-      res.setHeader("Cache-Control", "no-store");
-    } else {
-      // No verified stable identity for the URL, so no public/immutable caching.
-      res.setHeader("Cache-Control", "private, max-age=3600");
-    }
+    // VOD replay uses a bounded in-memory loader instead of the browser disk cache.
+    res.setHeader("Cache-Control", "no-store");
 
     req.on("close", () => {
       if (response.data && typeof response.data.destroy === "function") {

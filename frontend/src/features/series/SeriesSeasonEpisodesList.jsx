@@ -12,7 +12,7 @@ import { useInfiniteSeriesScrolling } from "./useInfiniteSeriesScrolling";
 
 import { getSeriesOrMovie } from "../../services/apiVod";
 import { Footer } from "../../ui/Footer";
-import StyledSelect from "../../ui/Select";
+import SeriesDropdown from "./SeriesDropdown";
 import styled from "styled-components";
 import { PiPlayFill } from "react-icons/pi";
 import { getProgress } from "../../util/continueWatching";
@@ -42,11 +42,6 @@ const Toolbar = styled.fieldset`
     font-size: 1.4rem;
     color: #bdaec4;
   }
-  select {
-    min-width: 0;
-    font-size: 1.4rem;
-    padding-inline: 1.2rem;
-  }
   input {
     font-size: 1.4rem;
   }
@@ -62,9 +57,12 @@ const Toolbar = styled.fieldset`
       width: 100%;
       max-width: none;
     }
-    select {
+    > button {
       flex: 1 1 0;
-      padding-inline: 0.8rem;
+      @media (max-width: 360px) {
+        padding-inline: 0.9rem;
+        gap: 0.4rem;
+      }
     }
     input {
       font-size: 1.6rem;
@@ -299,36 +297,25 @@ function SeriesSeasonEpisodesList({ selected: seasonNo, picker, switching, poste
           )}
         </div>
         {ranges.length > 1 && (
-          <StyledSelect
-            aria-label="Episode range"
-            value={page || 0}
-            onChange={(event) => {
-              const start = Number(event.target.value);
-              setSelectedEpisodeRange({ start: start || 1, end: start || Infinity });
-            }}
-          >
-            <option value={0}>All episodes</option>
-            {ranges.map((label, i) => (
-              <option key={label} value={i + 1}>Ep. {label}</option>
-            ))}
-          </StyledSelect>
+          <SeriesDropdown
+            label="Episode range"
+            value={Number(page) || 0}
+            options={[[0, "All episodes"], ...ranges.map((label, i) => [i + 1, "Ep. " + label])]}
+            onChange={(start) => setSelectedEpisodeRange({ start: start || 1, end: start || Infinity })}
+          />
         )}
-        <StyledSelect
-          aria-label="Sort episodes"
+        <SeriesDropdown
+          label="Sort episodes"
           value={sortAsc ? "az" : sort}
-          onChange={(event) => {
-            const order = event.target.value;
+          options={[["name-desc", "Latest first"], ["name-asc", "Oldest first"], ["az", "Title A–Z"]]}
+          onChange={(order) => {
             if (order === "az") {
               const next = new URLSearchParams(params);
               next.set("sort", "az");
               updateFilters(next);
             } else setSelectedEpisodeRange({ start: 1, end: Infinity }, order);
           }}
-        >
-          <option value="name-desc">Latest first</option>
-          <option value="name-asc">Oldest first</option>
-          <option value="az">Title A–Z</option>
-        </StyledSelect>
+        />
         <FilterDock
           search={dockProps.search}
           onSearchChange={(value) => {

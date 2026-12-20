@@ -1,7 +1,7 @@
 import { newestEntry } from "./seriesOrder";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import styled from "styled-components";
+
 import { useTitleQuery } from "../vod/useTitle";
 import { Summary } from "../vod/TitleDetails";
 import { getContinueWatching } from "../../util/continueWatching";
@@ -17,81 +17,11 @@ import { useSeriesPoster } from "./useSeriesPoster";
 import { getOrignalNmae } from "../../util/helper";
 import { getSeriesOrMovie } from "../../services/apiVod";
 import { Footer } from "../../ui/Footer";
-import StyledSelect from "../../ui/Select";
+import SeriesDropdown, { Trigger, Seasons } from "./SeriesDropdown";
 import { BannerSkeleton, ListSkeleton } from "../../ui/PageSkeletons";
 import CatalogState from "../../ui/CatalogState";
 
 import { MoreButton } from "../../ui/catalogStyles";
-
-const Trigger = styled(Popover.Trigger)`
-  display: inline-flex;
-  align-items: center;
-  gap: 1rem;
-  font-size: 1.8rem;
-  font-weight: 600;
-  background: #f2a4d114;
-  color: inherit;
-  border: 1px solid #f2a4d138;
-  border-radius: 99rem;
-  padding: 0 1.5rem;
-  &:hover, &[data-popup-open] { background: #f2a4d126; }
-  min-height: 4.4rem;
-  cursor: pointer;
-  svg {
-    font-size: 1.4rem;
-    color: #f2a4d1;
-    @media (prefers-reduced-motion: no-preference) { transition: transform 180ms ease; }
-  }
-  &[data-popup-open] svg {
-    transform: rotate(180deg);
-  }
-`;
-
-const Seasons = styled(Popover.Popup)`
-  width: min(34rem, 92vw);
-  @media (prefers-reduced-motion: no-preference) {
-    transition: opacity 160ms ease, transform 160ms ease;
-    &[data-starting-style], &[data-ending-style] {
-      opacity: 0;
-      transform: translateY(-0.5rem);
-    }
-  }
-  max-height: min(46rem, var(--available-height));
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: #67516a transparent;
-  background: #241b2a;
-  color: #faf6fc;
-  border: 1px solid #ffffff1f;
-  border-radius: 1.6rem;
-  box-shadow: 0 12px 40px #0006;
-  padding: 0 1rem 1rem;
-  font-size: 1.5rem;
-  section {
-    position: sticky;
-    top: 0;
-    background: #241b2a;
-    padding: 1rem 0;
-    display: grid;
-    gap: 0.8rem;
-  }
-  a {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 1.4rem;
-    border-radius: 1rem;
-    min-height: 4.4rem;
-  }
-  a:hover {
-    background: #ffffff0d;
-  }
-  a[aria-current] {
-    color: #ffbee4;
-    background: #f2a4d11c;
-  }
-`;
 
 function SeriesSeasonsList() {
   const { query, sortAsc, apply, dockProps } = useListControls("season");
@@ -152,14 +82,12 @@ function SeriesSeasonsList() {
             <Seasons aria-label="Choose season">
               <section>
                 <FilterDock {...dockProps} searchPlaceholder="Search seasons" />
-                <StyledSelect
-                  aria-label="Sort seasons"
-                  onChange={(event) => setSort(event.target.value)}
+                <SeriesDropdown
+                  label="Sort seasons"
+                  onChange={setSort}
                   value={sort}
-                >
-                  <option value="name-desc">Latest season first</option>
-                  <option value="name-asc">Season number</option>
-                </StyledSelect>
+                  options={[["name-desc", "Latest season first"], ["name-asc", "Season number"]]}
+                />
               </section>
               {seasons.map((season) => {
                 const slug = `season-${season.season_number}-${season.id}`;
