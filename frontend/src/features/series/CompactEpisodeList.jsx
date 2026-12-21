@@ -1,3 +1,4 @@
+import { scrollToPlaying } from "../player/scrollToPlaying";
 import { getProgress } from "../../util/continueWatching";
 import { getHistory } from "../../util/history";
 import EpisodeCredits from "./EpisodeCredits";
@@ -14,6 +15,7 @@ import { useEpisodeDetails } from "./useEpisodeDetails";
 
 function CompactEpisodeList({
   episodes = [],
+  onSelect,
   currentEpisodeId,
   seriesName,
   seasonNo,
@@ -42,26 +44,25 @@ function CompactEpisodeList({
 
   const ranges = episodeRanges(numbers, "name-desc");
   const { playingPage } = playbackPages(numbers, playingNumber);
+  const hasPlaying = items.some(item => String(item.id) === String(currentEpisodeId));
   const list = useRef(null);
   const jumpToPlaying = useRef(false);
 
   useLayoutEffect(() => {
     if (!list.current || isPageLoading) return;
-    list.current.scrollTop = 0;
-    if (jumpToPlaying.current || playingPage === page) {
-      const shouldFocus = jumpToPlaying.current;
-      jumpToPlaying.current = false;
-      const active = list.current.querySelector("[aria-current]");
-      if (shouldFocus) active?.focus({ preventScroll: true });
-      if (active) {
-        const area = list.current.getBoundingClientRect();
-        const row = active.getBoundingClientRect();
-        if (row.bottom > area.bottom) {
-          list.current.scrollTop = row.top - area.top - (area.height - row.height) / 2;
-        }
-      }
+    const area = list.current;
+    const active = area.querySelector("[aria-current]");
+    if (!active) {
+      area.scrollTop = 0;
+      return;
     }
-  }, [page, playingPage, currentEpisodeId, isPageLoading]);
+    if (jumpToPlaying.current) active.focus({ preventScroll: true });
+    jumpToPlaying.current = false;
+
+    const header = area.querySelector(".episode-navigation");
+    const inset = getComputedStyle(header).position === "sticky" ? header.offsetHeight : 0;
+    scrollToPlaying(area, active, inset);
+  }, [page, playingPage, currentEpisodeId, isPageLoading, hasPlaying]);
 
   if (!retry && !isPageLoading && !items.length && !numbers.length) return null;
 
@@ -105,6 +106,7 @@ function CompactEpisodeList({
           return (
             <Link
               key={episode.id}
+              onClick={onSelect}
               to={episodeUrl}
               replace
               viewTransition={!isCurrent}

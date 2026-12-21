@@ -195,6 +195,7 @@
 }
 
 .compact-episode-list-container {
+  position: relative;
   padding: 1.5rem;
   background-color: #17121c;
   overflow-y: auto;
@@ -373,15 +374,32 @@
   }
 }
 
-/* Hide when player is in fullscreen */
-:fullscreen .compact-episode-list-container {
-  display: none !important;
+[data-mobile-sheet] .compact-episode-list-container {
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 100%;
+  background: transparent;
+  padding: 0 1.2rem 1.2rem;
+  border: 0;
+  overscroll-behavior: contain;
 }
 
-:-webkit-full-screen .compact-episode-list-container {
-  display: none !important;
+[data-mobile-sheet] .episode-navigation {
+  position: static;
+  background: transparent;
+  box-shadow: none;
 }
 
-:-ms-fullscreen .compact-episode-list-container {
-  display: none !important;
+[data-mobile-sheet] .compact-list-title,
+[data-mobile-sheet] .compact-list-header:not(:has(button)) {
+  display: none;
+}
+
+[data-mobile-sheet] .compact-pagination {
+  margin-bottom: 0.8rem;
+  padding-bottom: 0.8rem;
+}
+
+[data-mobile-sheet] .compact-episode-thumb {
+  flex-basis: min(34%, 14rem);
 }

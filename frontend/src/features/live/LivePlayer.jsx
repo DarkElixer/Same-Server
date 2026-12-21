@@ -80,11 +80,17 @@ function LivePlayer() {
     );
 
   const channels = (siblings?.pages.flatMap((page) => page.data) ?? []).map((channel) => ({
-    id: channel.playbackId ?? getLiveCmdURL(channel.cmd),
+    id: String(channel.playbackId ?? getLiveCmdURL(channel.cmd)),
     name: channel.name,
     mark: initials(channel.name),
     now: "",
   }));
+
+  // A restored category may only have its first page cached.
+  if (category && !channels.some(channel => channel.id === channelId)) {
+    const name = getOrignalNmae(channelname);
+    channels.unshift({ id: channelId, name, mark: initials(name), now: "" });
+  }
 
   const hasChannels = channels.length > 1 || hasNextPage;
   const trigger = (

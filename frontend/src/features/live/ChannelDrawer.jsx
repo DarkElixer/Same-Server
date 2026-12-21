@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { scrollToPlaying } from "../player/scrollToPlaying";
+import { useLayoutEffect, useRef, useState } from "react";
 import { PiMagnifyingGlass, PiPlayFill } from "react-icons/pi";
 import styled from "styled-components";
 import { glassHi } from "../../styles/mixins";
@@ -21,6 +22,7 @@ const Drawer = styled.aside`
     position: static;
     width: 100%;
     max-height: none;
+    flex: 0 1 auto;
     min-height: 0;
     border-radius: 0;
     background: transparent;
@@ -42,6 +44,10 @@ const Drawer = styled.aside`
 `;
 
 const Head = styled.div`
+  [data-mobile-sheet] & {
+    flex: none;
+    padding: 0.4rem 1.2rem 0.8rem;
+  }
   padding: 1.6rem 1.8rem;
   display: flex;
   flex-direction: column;
@@ -95,7 +101,10 @@ const JumpField = styled.div`
 `;
 
 const List = styled.div`
-  flex: 1;
+  position: relative;
+  min-height: 0;
+  overscroll-behavior: contain;
+  flex: 1 1 auto;
   overflow-y: auto;
   padding: 1rem;
   display: flex;
@@ -104,6 +113,7 @@ const List = styled.div`
 `;
 
 const Row = styled.button`
+  flex: none;
   display: flex;
   align-items: center;
   gap: 1.1rem;
@@ -173,6 +183,15 @@ function ChannelDrawer({ channels = [], activeChannelId, onSelect, loadMore, loa
     ? channels.filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase()))
     : channels;
 
+  const list = useRef(null);
+  const activeIndex = filtered.findIndex(channel => channel.id === activeChannelId);
+  useLayoutEffect(() => {
+    const area = list.current;
+    const active = area.querySelector("[aria-current]");
+    if (active) scrollToPlaying(area, active);
+    else area.scrollTop = 0;
+  }, [activeChannelId, activeIndex]);
+
   return (
     <Drawer data-channel-drawer aria-label="Channel switcher">
       <Head>
@@ -189,14 +208,7 @@ function ChannelDrawer({ channels = [], activeChannelId, onSelect, loadMore, loa
           />
         </JumpField>
       </Head>
-      <List ref={node => {
-        if (!node || node.dataset.initialized) return;
-        const active = node.querySelector("[aria-current]");
-        if (active) {
-          node.scrollTop = active.getBoundingClientRect().top - node.getBoundingClientRect().top - node.clientHeight / 3;
-          node.dataset.initialized = "true";
-        }
-      }}>
+      <List ref={list}>
         {!filtered.length && <p>No matches in loaded channels</p>}
         {filtered.map((channel) => {
           const active = channel.id === activeChannelId;
@@ -205,7 +217,7 @@ function ChannelDrawer({ channels = [], activeChannelId, onSelect, loadMore, loa
               <Mark $active={active}>{channel.mark}</Mark>
               <Info $active={active}>
                 <div>{channel.name}</div>
-                <div>{channel.now}</div>
+                <div>{active ? "Now playing" : channel.now}</div>
               </Info>
               {active && <PiPlayFill />}
             </Row>

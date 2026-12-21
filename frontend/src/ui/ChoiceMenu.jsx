@@ -102,6 +102,7 @@ const Seasons = styled.div`
   }
   [data-mobile-sheet] & {
     width: 100%;
+    overflow-x: hidden;
     max-height: none;
     min-height: 0;
     border: none;
@@ -112,8 +113,14 @@ const Seasons = styled.div`
     a,
     > button {
       min-height: 5rem;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-align: start;
+      line-height: 1.35;
+      svg { flex: none; }
     }
     section {
+      grid-template-columns: minmax(0, 1fr);
       z-index: 1;
     }
     @media (max-height: 480px) {

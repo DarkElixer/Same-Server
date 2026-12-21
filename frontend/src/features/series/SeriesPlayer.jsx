@@ -7,7 +7,9 @@ import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import styled from "styled-components";
-import { PiSkipForwardFill } from "react-icons/pi";
+import { MobileSheet } from "../../ui/MobileSheet";
+import { useMobileSheet } from "../../ui/useMobileSheet";
+import { PiListBullets, PiSkipForwardFill } from "react-icons/pi";
 import { glassHi } from "../../styles/mixins";
 import "../../styles/player_overlay.css";
 import { getProgress, removeProgress, saveProgress } from "../../util/continueWatching";
@@ -56,6 +58,19 @@ function SeriesPlayer() {
   const [dismissedPath, setDismissedPath] = useState(null);
   const [playerElement, setPlayerElement] = useState(null);
   const [selection, selectPage] = useState(null);
+
+  const mobile = useMobileSheet();
+  const [episodesOpen, setEpisodesOpen] = useState(false);
+  const [fullscreen, setFullscreen] = useState(Boolean(document.fullscreenElement));
+  useEffect(() => {
+    function syncFullscreen() {
+      setFullscreen(Boolean(document.fullscreenElement));
+      setEpisodesOpen(false);
+    }
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, []);
+  const episodeSheet = mobile && fullscreen;
 
   const navigate = useNavigate();
 
@@ -244,6 +259,23 @@ function SeriesPlayer() {
     );
   };
 
+  const episodeList = (
+    <CompactEpisodeList
+      onSelect={episodeSheet ? () => setEpisodesOpen(false) : undefined}
+      episodes={currentPageData?.data}
+      currentEpisodeId={episodeIdFromURL}
+      seriesName={seriesName}
+      seasonNo={seasonNo}
+      poster={poster}
+      numbers={seasonData?.data?.[0]?.series ?? currentPageData?.data?.[0]?.series ?? []}
+      playingNumber={episodeNumber}
+      page={page}
+      setPage={(page) => selectPage({ path: resumeKey, page })}
+      retry={pageFailed ? retryPage : null}
+      isPageLoading={isPageLoading}
+    />
+  );
+
   return (
     <div className="player-page-container">
       <div className="player-wrapper">
@@ -261,12 +293,32 @@ function SeriesPlayer() {
             title={displaySeriesName}
             subtitle={`${displaySeasonName} • Episode ${episodeNumber}`}
             topBarAction={
-              nextEpisode && (
-                <NextEpisodeButton type="button" aria-label="Next episode" onClick={handleNextEpisode}>
-                  <span>Next Episode</span>
-                  <PiSkipForwardFill />
-                </NextEpisodeButton>
-              )
+              <>
+                {episodeSheet && (
+                  <MobileSheet
+                    label="Episodes"
+                    open={episodesOpen}
+                    onOpenChange={(open) => {
+                      if (open) selectPage(null);
+                      setEpisodesOpen(open);
+                    }}
+                    trigger={
+                      <NextEpisodeButton type="button" aria-label="Episodes">
+                        <PiListBullets />
+                        <span>Episodes</span>
+                      </NextEpisodeButton>
+                    }
+                  >
+                    {episodeList}
+                  </MobileSheet>
+                )}
+                {nextEpisode && (
+                  <NextEpisodeButton type="button" aria-label="Next episode" onClick={handleNextEpisode}>
+                    <span>Next Episode</span>
+                    <PiSkipForwardFill />
+                  </NextEpisodeButton>
+                )}
+              </>
             }
             autoPlay
             fullscreen={false}
@@ -290,19 +342,7 @@ function SeriesPlayer() {
         {renderOverlays()}
       </div>
 
-      <CompactEpisodeList
-        episodes={currentPageData?.data}
-        currentEpisodeId={episodeIdFromURL}
-        seriesName={seriesName}
-        seasonNo={seasonNo}
-        poster={poster}
-        numbers={seasonData?.data?.[0]?.series ?? currentPageData?.data?.[0]?.series ?? []}
-        playingNumber={episodeNumber}
-        page={page}
-        setPage={(page) => selectPage({ path: resumeKey, page })}
-        retry={pageFailed ? retryPage : null}
-        isPageLoading={isPageLoading}
-      />
+      {!episodeSheet && episodeList}
     </div>
   );
 }

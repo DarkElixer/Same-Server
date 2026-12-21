@@ -1,8 +1,30 @@
-import { useRef } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { SheetLayer } from "../navigation/BackBoundary";
 import { Drawer } from "@base-ui/react/drawer";
 import { PiXBold } from "react-icons/pi";
 import styled from "styled-components";
+
+// Match the player's CSS rotation when the browser cannot lock landscape.
+const portrait = window.matchMedia("(pointer: coarse) and (orientation: portrait)");
+
+function subscribeOrientation(update) {
+  portrait.addListener(update);
+  document.addEventListener("fullscreenchange", update);
+  return () => {
+    portrait.removeListener(update);
+    document.removeEventListener("fullscreenchange", update);
+  };
+}
+
+function fullscreenPlayer() {
+  return document.fullscreenElement?.querySelector(":scope > [data-player]")
+    ? document.fullscreenElement
+    : null;
+}
+
+function sheetOrientation() {
+  return fullscreenPlayer() && portrait.matches ? "left" : "down";
+}
 
 const Shade = styled(Drawer.Backdrop)`
   position: fixed;
@@ -22,27 +44,59 @@ const Shade = styled(Drawer.Backdrop)`
 const Viewport = styled(Drawer.Viewport)`
   position: fixed;
   inset: 0;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  &[data-rotated] {
+    inset: 50% auto auto 50%;
+    width: 100dvh;
+    height: 100dvw;
+    transform: translate(-50%, -50%) rotate(90deg);
+    --safe-top: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-left, 0px);
+    --safe-side: max(env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px));
+  }
   pointer-events: none;
   z-index: 3100;
 `;
 
 const Sheet = styled(Drawer.Popup)`
-  position: fixed;
+  position: absolute;
   z-index: 3100;
   pointer-events: auto;
   bottom: 0;
   transform: translate3d(0, var(--drawer-swipe-movement-y, 0px), 0);
+  &[data-swipe-direction="left"][data-swiping] {
+    /* Override the drawer's inline screen-axis translation inside the rotated viewport. */
+    transform: translateY(calc(-1 * var(--drawer-swipe-movement-x, 0px))) !important;
+  }
   inset-inline: 0;
   margin: auto;
-  max-width: 54rem;
+  box-sizing: border-box;
+  width: min(100%, 54rem);
+  max-width: calc(100% - 2 * var(--safe-side));
+  min-width: 0;
+  overflow-x: clip;
+  > * {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
   background: #241b2a;
   color: #faf6fc;
   border-radius: 2.2rem 2.2rem 0 0;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: var(--safe-bottom);
   display: flex;
   flex-direction: column;
   max-height: 85vh;
-  max-height: min(85dvh, 64rem);
+  max-height: min(85%, 64rem, calc(100% - var(--safe-top)));
+  @media (orientation: landscape) {
+    max-height: min(64rem, calc(100% - var(--safe-top) - 8px));
+  }
+  [data-rotated] & {
+    max-height: min(64rem, calc(100% - var(--safe-top) - 8px));
+  }
   @media (prefers-reduced-motion: no-preference) {
     transition: transform 280ms cubic-bezier(0.22, 0.8, 0.25, 1);
     &[data-swiping] {
@@ -59,6 +113,7 @@ const Sheet = styled(Drawer.Popup)`
   }
   > header {
     position: relative;
+    flex: none;
     touch-action: none;
     user-select: none;
     &::before {
@@ -76,6 +131,10 @@ const Sheet = styled(Drawer.Popup)`
     align-items: center;
     justify-content: space-between;
     padding: 1.6rem 1.2rem 0.5rem 2.4rem;
+    @media (max-height: 540px) {
+      padding-block: 1rem 0;
+    }
+    [data-rotated] & { padding-block: 1rem 0; }
     h2 {
       overflow-wrap: anywhere;
       line-height: 1.25;
@@ -101,7 +160,8 @@ const Sheet = styled(Drawer.Popup)`
   }
   > [data-sheet-body] {
     min-height: 0;
-    overflow: auto;
+    overflow-y: auto;
+    overflow-x: hidden;
     overscroll-behavior: contain;
     padding: 0 1.6rem 1.6rem;
     font-size: 1.6rem;
@@ -110,12 +170,13 @@ const Sheet = styled(Drawer.Popup)`
 
 export function MobileSheet({ label, trigger, open, onOpenChange, children, closeLabel = "Close" }) {
   const actions = useRef(null);
+  const direction = useSyncExternalStore(subscribeOrientation, sheetOrientation);
   return (
-    <Drawer.Root actionsRef={actions} open={open} onOpenChange={onOpenChange}>
+    <Drawer.Root swipeDirection={direction} actionsRef={actions} open={open} onOpenChange={onOpenChange}>
       {trigger && <Drawer.Trigger render={trigger} />}
       <Drawer.Portal container={document.fullscreenElement || undefined}>
         <Shade />
-        <Viewport>
+        <Viewport data-rotated={direction === "left" || undefined}>
           <SheetLayer actions={actions}>
             <Sheet data-mobile-sheet="">
               <header>
