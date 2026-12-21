@@ -5,6 +5,7 @@ const { getSeasonMetadata, getTitleMetadata } = require("../services/tmdb");
 
 router.post("/title-metadata", getTitleMetadata);
 router.post("/season-metadata", getSeasonMetadata);
+router.post("/episode-fallback", require("../services/episodeFallback").getEpisodeFallback);
 
 router.route("/play").post(vodController.getVodStreamLink);
 router.route("/categories").post(vodController.getCategories);

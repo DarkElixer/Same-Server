@@ -1,3 +1,4 @@
+import { useCaptureFrame } from "./episodeFrames";
 import { playbackPages } from "./seriesOrder";
 import { useSeriesPoster } from "./useSeriesPoster";
 import { getSeriesLiveLink, getSeriesOrMovie } from "../../services/apiVod";
@@ -93,6 +94,8 @@ function SeriesPlayer() {
       }),
     ...playbackQueryOptions,
   });
+
+  useCaptureFrame(playerElement, episodeIdFromURL, seriesLink);
 
   // Share pages with details and with Up Next, including page one.
   const episodePage = (number) => ({
