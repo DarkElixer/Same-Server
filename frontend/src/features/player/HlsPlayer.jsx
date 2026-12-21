@@ -27,6 +27,7 @@ import { MAX_VOLUME_BOOST, NORMAL_VOLUME_PERCENT, useVolumeBoost } from "./useVo
 import {
   PiPlayFill,
   PiGearSix,
+  PiResize,
   PiX,
   PiPauseFill,
   PiSpeakerHighFill,
@@ -184,6 +185,18 @@ const videoModes = {
   "4:3": { ratio: 4 / 3 },
   "21:9": { ratio: 21 / 9 },
 };
+
+const aspectModes = Object.keys(videoModes);
+
+const AspectButton = styled(IconButton)`
+  align-content: center;
+  font-size: 21px;
+  > span {
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 14px;
+  }
+`;
 
 const aspectPreference = "same-server:aspect";
 
@@ -975,18 +988,6 @@ function HlsPlayer(
           />
         </label>
       )}
-      <label data-aspect title={`Aspect ratio · ${aspect}`}>
-        Aspect ratio
-        <PlaybackChoice
-          label="Aspect ratio"
-          value={aspect}
-          onChange={(value) => {
-            if (sourceRatio) videoRef.current.setAttribute("data-resizing", "");
-            setAspect(value);
-          }}
-          options={Object.keys(videoModes).map((mode) => [mode, mode])}
-        />
-      </label>
       {boostStatus !== "unsupported" && (
         <IconButton
           ref={boostButtonRef}
@@ -1224,6 +1225,18 @@ function HlsPlayer(
                     <PiPictureInPictureFill />
                   </IconButton>
                 )}
+                <AspectButton
+                  type="button"
+                  aria-label={`Switch aspect ratio, currently ${aspect}`}
+                  title={`Switch aspect ratio · ${aspect}`}
+                  onClick={() => {
+                    if (sourceRatio) videoRef.current?.setAttribute("data-resizing", "");
+                    setAspect(aspectModes[(aspectModes.indexOf(aspect) + 1) % aspectModes.length]);
+                  }}
+                >
+                  <PiResize aria-hidden="true" />
+                  <span aria-live="polite">{aspect}</span>
+                </AspectButton>
                 <IconButton
                   onClick={toggleFullscreen}
                   aria-label={isFullscreenActive ? "Exit fullscreen" : "Fullscreen"}
