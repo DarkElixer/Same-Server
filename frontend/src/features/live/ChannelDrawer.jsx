@@ -17,6 +17,15 @@ const Drawer = styled.aside`
   overflow: hidden;
   z-index: 6;
 
+  [data-mobile-sheet] && {
+    position: static;
+    width: 100%;
+    max-height: none;
+    min-height: 0;
+    border-radius: 0;
+    background: transparent;
+    input { font-size: 1.6rem; min-width: 0; }
+  }
   [aria-current] { scroll-margin-block: 1rem; }
   @media (max-height: 480px) {
     && { top: 0; right: 0; bottom: 0; left: auto; max-height: 100%; width: min(38rem, 85%); }
@@ -41,6 +50,7 @@ const Head = styled.div`
 `;
 
 const HeadRow = styled.div`
+  [data-mobile-sheet] & { display: none; }
   display: flex;
   align-items: center;
   gap: 0.8rem;

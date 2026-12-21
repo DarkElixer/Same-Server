@@ -1,3 +1,5 @@
+import { useMobileSheet } from "../../ui/useMobileSheet";
+import { MobileSheet } from "../../ui/MobileSheet";
 import { recordHistory } from "../../util/history";
 import { getLiveChannelLink } from "../../services/apiLive";
 import { getAllCategoriesChannel } from "../../services/apiIptv";
@@ -46,6 +48,7 @@ function LivePlayer() {
   const navigate = useNavigate();
   // Set by the channel list; absent on direct links, which get no switcher.
   const category = useLocation().state?.category;
+  const mobile = useMobileSheet();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const channelId = channelname.split("-").pop();
   const { data, isLoading, refetch } = useQuery({
@@ -83,6 +86,35 @@ function LivePlayer() {
     now: "",
   }));
 
+  const hasChannels = channels.length > 1 || hasNextPage;
+  const trigger = (
+    <ChannelsButton
+      data-channels
+      type="button"
+      aria-expanded={drawerOpen}
+      onClick={mobile ? undefined : () => setDrawerOpen(!drawerOpen)}
+    >
+      <PiListBullets aria-hidden="true" /> Channels
+    </ChannelsButton>
+  );
+  const switcher = (
+    <ChannelDrawer
+      channels={channels}
+      loadMore={hasNextPage ? () => fetchNextPage({ cancelRefetch: false }) : null}
+      loading={isFetchingNextPage}
+      failed={isFetchNextPageError}
+      activeChannelId={channelId}
+      onSelect={(channel) => {
+        setDrawerOpen(false);
+        if (channel.id === channelId) return;
+        navigate(`/live/play/${replaceSpecialChars(channel.name)}-${channel.id}`, {
+          replace: true,
+          viewTransition: true,
+          state: { category },
+        });
+      }}
+    />
+  );
   return (
     <Stage>
       <HlsPlayer
@@ -106,37 +138,18 @@ function LivePlayer() {
         backTo={backTo}
         title={getOrignalNmae(channelname)}
         topBarAction={
-          (channels.length > 1 || hasNextPage) && (
-            <ChannelsButton
-              data-channels
-              type="button"
-              aria-expanded={drawerOpen}
-              onClick={() => setDrawerOpen(!drawerOpen)}
-            >
-              <PiListBullets aria-hidden="true" /> Channels
-            </ChannelsButton>
-          )
+          hasChannels &&
+          (mobile ? (
+            <MobileSheet label="Channels" open={drawerOpen} onOpenChange={setDrawerOpen} trigger={trigger}>
+              {switcher}
+            </MobileSheet>
+          ) : (
+            trigger
+          ))
         }
         autoPlay
       >
-        {drawerOpen && (channels.length > 1 || hasNextPage) && (
-          <ChannelDrawer
-            channels={channels}
-            loadMore={hasNextPage ? () => fetchNextPage({ cancelRefetch: false }) : null}
-            loading={isFetchingNextPage}
-            failed={isFetchNextPageError}
-            activeChannelId={channelId}
-            onSelect={(channel) => {
-              setDrawerOpen(false);
-              if (channel.id === channelId) return;
-              navigate(`/live/play/${replaceSpecialChars(channel.name)}-${channel.id}`, {
-                replace: true,
-                viewTransition: true,
-                state: { category },
-              });
-            }}
-          />
-        )}
+        {!mobile && drawerOpen && hasChannels && switcher}
       </HlsPlayer>
     </Stage>
   );

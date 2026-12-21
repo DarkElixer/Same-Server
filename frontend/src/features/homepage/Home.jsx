@@ -1,3 +1,5 @@
+import { lazy, Suspense, useState } from "react";
+import { useMobileSheet } from "../../ui/useMobileSheet";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import styled from "styled-components";
@@ -60,8 +62,18 @@ const Modes = styled.nav`
     }
   }
 `;
+const CollectionPicker = lazy(() => import("../../ui/CollectionPicker"));
+
 const filters = { all: "For you", movie: "Movies", series: "Series" };
 export default function Home() {
+  const mobile = useMobileSheet();
+  const [pickerOpen, setPickerOpen] = useState(null);
+  const genreButton = (
+    <button type="button" aria-label="Browse languages and genres" aria-haspopup="dialog">
+      Genres <PiCaretDown />
+    </button>
+  );
+  const initialButton = <button {...genreButton.props} onClick={() => setPickerOpen(true)} />;
   const [params, setParams] = useSearchParams();
   const mode = Object.hasOwn(filters, params.get("feed")) ? params.get("feed") : "all";
   const genres = useQuery({ queryKey: ["vodCategories"], queryFn: () => getAllCategories("vod") });
@@ -122,9 +134,20 @@ export default function Home() {
             {name}
           </button>
         ))}
-        <Link to="/vod/categories" aria-label="Browse languages and genres">
-          Genres <PiCaretDown />
-        </Link>
+        {!mobile ? (
+          <Link to="/vod/categories" aria-label="Browse languages and genres">
+            Genres <PiCaretDown />
+          </Link>
+        ) : pickerOpen === null ? initialButton : (
+          <Suspense fallback={initialButton}>
+            <CollectionPicker
+              items={(genres.data ?? []).filter((item) => item.title !== "All")}
+              trigger={genreButton}
+              open={pickerOpen}
+              onOpenChange={setPickerOpen}
+            />
+          </Suspense>
+        )}
       </Modes>
       {mode !== "all" && !genres.isLoading && !rows.length && (
         <VodRow omit={featuredIds} title={filters[mode]} categoryId="*" mode={mode} />

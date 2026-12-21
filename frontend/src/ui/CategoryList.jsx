@@ -82,7 +82,7 @@ export default function CategoryList({ items, live }) {
     <List>
       {items.map(({ id, title }) => (
         <li key={id}>
-          <Category to={`${replaceSpecialChars(title)}-${id}`}>
+          <Category to={`/${live ? "live" : "vod"}/categories/${replaceSpecialChars(title)}-${id}`}>
             <Icon aria-hidden="true" />
             <span>{title}</span>
             {artwork(id)}

@@ -1,3 +1,7 @@
+import { BackBoundary } from "../../navigation/BackBoundary";
+import { useMobileSheet } from "../../ui/useMobileSheet";
+import { MobileSheet } from "../../ui/MobileSheet";
+import ChoiceMenu from "../../ui/ChoiceMenu";
 import SeekPreview from "./SeekPreview";
 import { bufferedTrack, vodBufferConfig } from "./vodBuffer";
 import { stallTimeout, watchPlayback } from "./playbackWatchdog";
@@ -52,6 +56,19 @@ const Settings = styled.dialog`
   background: #211927;
   font-size: max(16px, 1.65rem);
   pointer-events: auto;
+  &[data-sheet-body] {
+    position: static;
+    width: 100%;
+    margin: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    --rose: #f2a4d1;
+    label {
+      gap: 1.2rem;
+      min-height: 5.8rem;
+    }
+  }
   &::backdrop {
     background: #09061099;
   }
@@ -85,6 +102,24 @@ const Settings = styled.dialog`
     color: #ffacd4;
   }
 `;
+
+function PlaybackChoice({ label, options, value, onChange }) {
+  const mobile = useMobileSheet();
+  if (mobile) return <ChoiceMenu label={label} options={options} value={value} onChange={onChange} />;
+  return (
+    <select
+      aria-label={label}
+      value={value}
+      onChange={(event) => onChange(options[event.target.selectedIndex][0])}
+    >
+      {options.map(([id, text]) => (
+        <option key={id} value={id}>
+          {text}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 const HIDE_DELAY = 3000;
 
@@ -330,6 +365,7 @@ function HlsPlayer(
   },
   ref,
 ) {
+  const mobile = useMobileSheet();
   const navigate = useNavigate();
   const containerRef = useRef(null);
   const videoRef = useRef(null);
@@ -395,7 +431,11 @@ function HlsPlayer(
     if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
     hideTimerRef.current = setTimeout(() => {
       const player = containerRef.current;
-      if (player?.querySelector('[data-timeline] output') && player.querySelector('[data-timeline] input:hover')) return;
+      if (
+        player?.querySelector("[data-timeline] output") &&
+        player.querySelector("[data-timeline] input:hover")
+      )
+        return;
       if (
         document.documentElement.hasAttribute("data-remote") &&
         !videoRef.current?.paused &&
@@ -485,6 +525,7 @@ function HlsPlayer(
 
   useEffect(() => {
     function handleKeyDown(e) {
+      if (e.target?.closest?.("[data-mobile-sheet]")) return;
       const mediaKey = e.key?.startsWith("Media") || [10252, 415, 19, 412, 417].includes(e.keyCode);
       if (
         e.defaultPrevented ||
@@ -773,8 +814,7 @@ function HlsPlayer(
       });
   }
 
-  function handleLevelChange(e) {
-    const value = Number(e.target.value);
+  function handleLevelChange(value) {
     if (hlsRef.current) hlsRef.current.currentLevel = value;
     setCurrentLevel(value);
   }
@@ -872,7 +912,20 @@ function HlsPlayer(
     else toggleControls();
   }
 
+  function fullscreenExit() {
+    if (fullscreenRef.current && document.fullscreenElement === fullscreenRef.current) {
+      return () => document.exitFullscreen().catch(() => {});
+    }
+    const video = videoRef.current;
+    if (video?.webkitDisplayingFullscreen && video.webkitExitFullscreen) {
+      return () => video.webkitExitFullscreen();
+    }
+    return null;
+  }
+
   function handleBack() {
+    const exit = fullscreenExit();
+    if (exit) return exit();
     if (window.history.state?.idx > 0) navigate(-1);
     else navigate(backTo, { replace: true, viewTransition: true });
   }
@@ -894,8 +947,92 @@ function HlsPlayer(
 
   const waitingForInternet =
     !online && !playbackError && (failure || reconnecting || (isBuffering && isPlaying));
+  const settingsContent = (
+    <>
+      {!isLive && (
+        <label>
+          Speed
+          <PlaybackChoice
+            label="Playback speed"
+            value={speed}
+            onChange={(value) => {
+              const rate = Number(value);
+              videoRef.current.playbackRate = rate;
+              setSpeed(rate);
+            }}
+            options={[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((rate) => [rate, rate + "×"])}
+          />
+        </label>
+      )}
+      {levels.length > 1 && (
+        <label>
+          Quality
+          <PlaybackChoice
+            label="Video quality"
+            value={currentLevel}
+            onChange={handleLevelChange}
+            options={[[-1, "Auto"], ...levels.map((level, i) => [i, level.height + "p"])]}
+          />
+        </label>
+      )}
+      <label data-aspect title={`Aspect ratio · ${aspect}`}>
+        Aspect ratio
+        <PlaybackChoice
+          label="Aspect ratio"
+          value={aspect}
+          onChange={(value) => {
+            if (sourceRatio) videoRef.current.setAttribute("data-resizing", "");
+            setAspect(value);
+          }}
+          options={Object.keys(videoModes).map((mode) => [mode, mode])}
+        />
+      </label>
+      {boostStatus !== "unsupported" && (
+        <IconButton
+          ref={boostButtonRef}
+          type="button"
+          aria-label="Volume boost settings"
+          aria-controls={boostOpen ? boostId : undefined}
+          aria-expanded={boostOpen}
+          onClick={() => {
+            if (!boostOpen) prepareBoost();
+            setBoostOpen(!boostOpen);
+          }}
+        >
+          {boostPercent > NORMAL_VOLUME_PERCENT ? `${boostPercent}%` : "Boost"}
+        </IconButton>
+      )}
+      {boostOpen && (
+        <BoostPanel id={boostId}>
+          {boostStatus === "ready" ? (
+            <>
+              <label htmlFor={`${boostId}-slider`}>Volume boost</label>
+              <input
+                ref={boostSliderRef}
+                id={`${boostId}-slider`}
+                type="range"
+                min={NORMAL_VOLUME_PERCENT}
+                max={MAX_VOLUME_BOOST}
+                step={5}
+                value={boostPercent}
+                aria-valuetext={`${boostPercent}%`}
+                onChange={(event) => changeBoost(event.target.valueAsNumber)}
+              />
+              <output htmlFor={`${boostId}-slider`} aria-hidden="true">
+                {boostPercent}%
+              </output>
+            </>
+          ) : (
+            <p role="status">
+              {boostStatus === "failed" ? "Volume boost unavailable" : "Starting volume boost…"}
+            </p>
+          )}
+        </BoostPanel>
+      )}
+    </>
+  );
   const visible = settings || showControls || boostOpen || !!playbackError || !!children;
-  return (
+  const player = (
     <PlayerContainer
       as="main"
       data-player
@@ -1094,126 +1231,50 @@ function HlsPlayer(
                   {isFullscreenActive ? <PiArrowsInSimple /> : <PiArrowsOutSimple />}
                 </IconButton>
               </Tools>
-              {settings && (
-                <Settings
-                  role="dialog"
-                  aria-label="Playback settings"
-                  ref={(node) => {
-                    if (node && !node.hasAttribute("open")) {
-                      if (node.showModal) node.showModal();
-                      else {
-                        node.setAttribute("open", "");
-                        node.querySelector("button").focus();
-                      }
-                    }
-                  }}
-                  onClose={closeSettings}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape" && !boostOpen) {
-                      event.preventDefault();
-                      closeSettings();
-                    }
+              {mobile ? (
+                <MobileSheet
+                  label="Playback settings"
+                  closeLabel="Close settings"
+                  open={settings}
+                  onOpenChange={(next) => {
+                    if (!next) closeSettings();
                   }}
                 >
-                  <header>
-                    Playback settings
-                    <IconButton aria-label="Close settings" onClick={closeSettings}>
-                      <PiX />
-                    </IconButton>
-                  </header>
-                  {!isLive && (
-                    <label>
-                      Speed
-                      <select
-                        aria-label="Playback speed"
-                        value={speed}
-                        onChange={(event) => {
-                          const rate = Number(event.target.value);
-                          videoRef.current.playbackRate = rate;
-                          setSpeed(rate);
-                        }}
-                      >
-                        {[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((rate) => (
-                          <option key={rate} value={rate}>
-                            {rate}×
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  {levels.length > 1 && (
-                    <label>
-                      Quality
-                      <select aria-label="Video quality" value={currentLevel} onChange={handleLevelChange}>
-                        <option value={-1}>Auto</option>
-                        {levels.map((level, i) => (
-                          <option key={i} value={i}>
-                            {level.height}p
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  <label data-aspect title={`Aspect ratio · ${aspect}`}>
-                    Aspect ratio
-                    <select
-                      aria-label="Aspect ratio"
-                      value={aspect}
-                      onChange={(event) => {
-                        if (sourceRatio) videoRef.current.setAttribute("data-resizing", "");
-                        setAspect(event.target.value);
-                      }}
-                    >
-                      {Object.keys(videoModes).map((mode) => (
-                        <option key={mode} value={mode}>
-                          {mode}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {boostStatus !== "unsupported" && (
-                    <IconButton
-                      ref={boostButtonRef}
-                      type="button"
-                      aria-label="Volume boost settings"
-                      aria-controls={boostOpen ? boostId : undefined}
-                      aria-expanded={boostOpen}
-                      onClick={() => {
-                        if (!boostOpen) prepareBoost();
-                        setBoostOpen(!boostOpen);
-                      }}
-                    >
-                      {boostPercent > NORMAL_VOLUME_PERCENT ? `${boostPercent}%` : "Boost"}
-                    </IconButton>
-                  )}
-                  {boostOpen && (
-                    <BoostPanel id={boostId}>
-                      {boostStatus === "ready" ? (
-                        <>
-                          <label htmlFor={`${boostId}-slider`}>Volume boost</label>
-                          <input
-                            ref={boostSliderRef}
-                            id={`${boostId}-slider`}
-                            type="range"
-                            min={NORMAL_VOLUME_PERCENT}
-                            max={MAX_VOLUME_BOOST}
-                            step={5}
-                            value={boostPercent}
-                            aria-valuetext={`${boostPercent}%`}
-                            onChange={(event) => changeBoost(event.target.valueAsNumber)}
-                          />
-                          <output htmlFor={`${boostId}-slider`} aria-hidden="true">
-                            {boostPercent}%
-                          </output>
-                        </>
-                      ) : (
-                        <p role="status">
-                          {boostStatus === "failed" ? "Volume boost unavailable" : "Starting volume boost…"}
-                        </p>
-                      )}
-                    </BoostPanel>
-                  )}
-                </Settings>
+                  <Settings as="div" data-sheet-body="">
+                    {settingsContent}
+                  </Settings>
+                </MobileSheet>
+              ) : (
+                settings && (
+                  <Settings
+                    role="dialog"
+                    aria-label="Playback settings"
+                    ref={(node) => {
+                      if (node && !node.hasAttribute("open")) {
+                        if (node.showModal) node.showModal();
+                        else {
+                          node.setAttribute("open", "");
+                          node.querySelector("button").focus();
+                        }
+                      }
+                    }}
+                    onClose={closeSettings}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape" && !boostOpen) {
+                        event.preventDefault();
+                        closeSettings();
+                      }
+                    }}
+                  >
+                    <header>
+                      Playback settings
+                      <IconButton aria-label="Close settings" onClick={closeSettings}>
+                        <PiX />
+                      </IconButton>
+                    </header>
+                    {settingsContent}
+                  </Settings>
+                )
               )}
             </Bar>
           </>
@@ -1222,6 +1283,7 @@ function HlsPlayer(
       {children}
     </PlayerContainer>
   );
+  return <BackBoundary fallback={fullscreenExit}>{player}</BackBoundary>;
 }
 
 const Stream = forwardRef(HlsPlayer);

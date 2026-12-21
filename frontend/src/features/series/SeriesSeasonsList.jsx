@@ -7,8 +7,7 @@ import { Summary } from "../vod/TitleDetails";
 import { getContinueWatching } from "../../util/continueWatching";
 import Feature from "../../ui/Feature";
 import SeriesSeasonEpisodesList from "./SeriesSeasonEpisodesList";
-import { Popover } from "@base-ui/react/popover";
-import { PiCaretDownBold, PiCheckBold } from "react-icons/pi";
+import { PiCheckBold } from "react-icons/pi";
 import { useState } from "react";
 import { useListControls } from "../../hooks/useListControls";
 import FilterDock from "../live/FilterDock";
@@ -17,7 +16,7 @@ import { useSeriesPoster } from "./useSeriesPoster";
 import { getOrignalNmae } from "../../util/helper";
 import { getSeriesOrMovie } from "../../services/apiVod";
 import { Footer } from "../../ui/Footer";
-import SeriesDropdown, { Trigger, Seasons } from "./SeriesDropdown";
+import SeriesDropdown, { SeriesMenu } from "./SeriesDropdown";
 import { BannerSkeleton, ListSkeleton } from "../../ui/PageSkeletons";
 import CatalogState from "../../ui/CatalogState";
 
@@ -72,58 +71,48 @@ function SeriesSeasonsList() {
   const seasonLabel = "Season " + selected?.split("-")[1];
   const picker =
     loaded.length > 1 || hasNextPage ? (
-      <Popover.Root open={open} onOpenChange={setOpen}>
-        <Trigger>
-          {seasonLabel}
-          <PiCaretDownBold />
-        </Trigger>
-        <Popover.Portal>
-          <Popover.Positioner align="start" sideOffset={6} style={{ zIndex: 3000 }}>
-            <Seasons aria-label="Choose season">
-              <section>
-                <FilterDock {...dockProps} searchPlaceholder="Search seasons" />
-                <SeriesDropdown
-                  label="Sort seasons"
-                  onChange={setSort}
-                  value={sort}
-                  options={[["name-desc", "Latest season first"], ["name-asc", "Season number"]]}
-                />
-              </section>
-              {seasons.map((season) => {
-                const slug = `season-${season.season_number}-${season.id}`;
-                return (
-                  <Link
-                    key={season.id}
-                    aria-current={selected === slug ? "page" : undefined}
-                    to={`${root}/${slug}`}
-                    onClick={async (event) => {
-                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                      event.preventDefault();
-                      setOpen(false);
-                      setSwitching(true);
-                      try {
-                        await navigate(`${root}/${slug}`, { preventScrollReset: true });
-                      } finally {
-                        setSwitching(false);
-                      }
-                    }}
-                  >
-                    {season.name} {selected === slug && <PiCheckBold />}
-                  </Link>
-                );
-              })}
-              {hasNextPage && (
-                <Footer ref={ref}>
-                  <MoreButton onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
-                    {isFetchingNextPage ? "Loading…" : isFetchNextPageError ? "Retry" : "More seasons"}
-                  </MoreButton>
-                </Footer>
-              )}
-              {query && !seasons.length && <p>No matching seasons</p>}
-            </Seasons>
-          </Popover.Positioner>
-        </Popover.Portal>
-      </Popover.Root>
+      <SeriesMenu label="Choose season" selected={seasonLabel} open={open} setOpen={setOpen} searchable>
+        <section>
+          <FilterDock {...dockProps} searchPlaceholder="Search seasons" />
+          <SeriesDropdown
+            label="Sort seasons"
+            onChange={setSort}
+            value={sort}
+            options={[["name-desc", "Latest season first"], ["name-asc", "Season number"]]}
+          />
+        </section>
+        {seasons.map((season) => {
+          const slug = `season-${season.season_number}-${season.id}`;
+          return (
+            <Link
+              key={season.id}
+              aria-current={selected === slug ? "page" : undefined}
+              to={`${root}/${slug}`}
+              onClick={async (event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                setOpen(false);
+                setSwitching(true);
+                try {
+                  await navigate(`${root}/${slug}`, { preventScrollReset: true });
+                } finally {
+                  setSwitching(false);
+                }
+              }}
+            >
+              {season.name} {selected === slug && <PiCheckBold />}
+            </Link>
+          );
+        })}
+        {hasNextPage && (
+          <Footer ref={ref}>
+            <MoreButton onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
+              {isFetchingNextPage ? "Loading…" : isFetchNextPageError ? "Retry" : "More seasons"}
+            </MoreButton>
+          </Footer>
+        )}
+        {query && !seasons.length && <p>No matching seasons</p>}
+      </SeriesMenu>
     ) : (
       <strong>{seasonLabel}</strong>
     );

@@ -1,3 +1,5 @@
+import { useMobileSheet } from "./useMobileSheet";
+import { MobileSheet } from "./MobileSheet";
 import { Shape } from "./PageSkeletons";
 import VodRow from "../features/homepage/VodRow";
 import { Link, useNavigate } from "react-router-dom";
@@ -160,6 +162,82 @@ export default function SearchPanel({ trigger, open, setOpen, input, setInput })
 
   const suggestions = data?.data?.slice(0, 6) ?? [];
 
+  const mobile = useMobileSheet();
+  const content = (
+    <>
+      <Form role="search" onSubmit={handleSubmit}>
+        <Input
+          type="search"
+          aria-label="Search movies and series"
+          placeholder="Movies or series"
+          value={input}
+          onChange={(event) => setInput(event.target.value)}
+        />
+        <Button type="submit" aria-label="Show search results">
+          <PiMagnifyingGlassBold aria-hidden="true" />
+        </Button>
+        {!mobile && (
+          <Dialog.Close
+            render={
+              <Button type="button" aria-label="Close search">
+                <PiX aria-hidden="true" />
+              </Button>
+            }
+          />
+        )}
+      </Form>
+      {!input.trim() && <VodRow title="Newly added" categoryId="*" />}
+      {isLoading && (
+        <Suggestions role="status" aria-label="Searching titles">
+          {[0, 1, 2].map((i) => (
+            <Shape as="li" key={i} $height="8rem" style={{ marginBlock: "1rem" }} />
+          ))}
+        </Suggestions>
+      )}
+      {input.trim().length === 1 && (
+        <p role="status">Enter another character for suggestions or submit to search.</p>
+      )}
+      {debouncedQuery.length > 1 && debouncedQuery === input.trim() && !suggestions.length && (
+        <p role="status">
+          {isError
+            ? "Suggestions unavailable. Submit to try a full search."
+            : isSuccess
+              ? "No matches. Try a different title."
+              : ""}
+        </p>
+      )}
+      {suggestions.length > 0 && (
+        <Suggestions aria-label="Suggested titles">
+          {suggestions.map((item) => {
+            const movie = String(item.is_series) === "0";
+            return (
+              <li key={item.id}>
+                <Link viewTransition to={catalogItem(item).url} onClick={() => setOpen(false)}>
+                  {item.screenshot_uri && <img src={catalogItem(item).poster} alt="" />}
+                  <div>
+                    {item.name}
+                    <span>{movie ? "Movie" : "Series"}</span>
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </Suggestions>
+      )}
+    </>
+  );
+  if (mobile)
+    return (
+      <MobileSheet
+        label="Search movies and series"
+        closeLabel="Close search"
+        trigger={trigger}
+        open={open}
+        onOpenChange={setOpen}
+      >
+        <div data-sheet-body="">{content}</div>
+      </MobileSheet>
+    );
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger render={trigger} />
@@ -175,53 +253,7 @@ export default function SearchPanel({ trigger, open, setOpen, input, setInput })
           >
             Search movies and series
           </Dialog.Title>
-          <Form role="search" onSubmit={handleSubmit}>
-            <Input
-              type="search"
-              aria-label="Search movies and series"
-              placeholder="Movies or series"
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-            />
-            <Button type="submit" aria-label="Show search results">
-              <PiMagnifyingGlassBold aria-hidden="true" />
-            </Button>
-            <Dialog.Close
-              render={
-                <Button type="button" aria-label="Close search">
-                  <PiX aria-hidden="true" />
-                </Button>
-              }
-            />
-          </Form>
-          {!input.trim() && <VodRow title="Newly added" categoryId="*" />}
-          {isLoading && (
-            <Suggestions role="status" aria-label="Searching titles">
-              {[0, 1, 2].map((i) => <Shape as="li" key={i} $height="8rem" style={{ marginBlock: "1rem" }} />)}
-            </Suggestions>
-          )}
-          {input.trim().length === 1 && <p role="status">Enter another character for suggestions or submit to search.</p>}
-          {debouncedQuery.length > 1 && debouncedQuery === input.trim() && !suggestions.length && (
-            <p role="status">{isError ? "Suggestions unavailable. Submit to try a full search." : isSuccess ? "No matches. Try a different title." : ""}</p>
-          )}
-          {suggestions.length > 0 && (
-            <Suggestions aria-label="Suggested titles">
-              {suggestions.map((item) => {
-                const movie = String(item.is_series) === "0";
-                return (
-                  <li key={item.id}>
-                    <Link viewTransition to={catalogItem(item).url} onClick={() => setOpen(false)}>
-                      {item.screenshot_uri && <img src={catalogItem(item).poster} alt="" />}
-                      <div>
-                        {item.name}
-                        <span>{movie ? "Movie" : "Series"}</span>
-                      </div>
-                    </Link>
-                  </li>
-                );
-              })}
-            </Suggestions>
-          )}
+          {content}
         </Popup>
       </Dialog.Portal>
     </Dialog.Root>

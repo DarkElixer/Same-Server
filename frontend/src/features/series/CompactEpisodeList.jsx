@@ -4,7 +4,7 @@ import EpisodeCredits from "./EpisodeCredits";
 import { useLayoutEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Shape } from "../../ui/PageSkeletons";
-import StyledSelect from "../../ui/Select";
+import SeriesDropdown from "./SeriesDropdown";
 import { getOrignalNmae } from "../../util/helper";
 import { useTitle } from "../vod/useTitle";
 import EpisodeArtwork from "./EpisodeArtwork";
@@ -83,17 +83,12 @@ function CompactEpisodeList({
         </div>
         {ranges.length > 1 && (
           <div className="compact-pagination">
-            <StyledSelect
-              aria-label="Episode range"
+            <SeriesDropdown
+              label="Episode range"
               value={page}
-              onChange={(e) => setPage(Number(e.target.value))}
-            >
-              {ranges.map((label, index) => (
-                <option key={index} value={index + 1}>
-                  {index === 0 ? "Latest · " : ""}Ep. {label}
-                </option>
-              ))}
-            </StyledSelect>
+              onChange={setPage}
+              options={ranges.map((range, index) => [index + 1, (index === 0 ? "Latest · " : "") + "Ep. " + range])}
+            />
           </div>
         )}
       </div>

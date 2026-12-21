@@ -226,7 +226,7 @@
   cursor: pointer;
 }
 
-.compact-pagination select {
+.compact-pagination button {
   width: 100%;
   font-size: 1.4rem;
 }

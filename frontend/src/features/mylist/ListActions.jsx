@@ -1,3 +1,7 @@
+import { useMobileSheet } from "../../ui/useMobileSheet";
+import { MobileSheet } from "../../ui/MobileSheet";
+import ChoiceMenu from "../../ui/ChoiceMenu";
+import { Drawer } from "@base-ui/react/drawer";
 import { useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { PiDotsThreeBold } from "react-icons/pi";
@@ -24,6 +28,12 @@ const Panel = styled(Dialog.Popup)`
   border-radius: 2.2rem;
   padding: 2.4rem;
   background: ${({ theme }) => theme.colors.surface};
+  &[data-sheet-body] {
+    position: static;
+    transform: none;
+    width: 100%;
+    background: transparent;
+  }
   h2 {
     font-size: 2rem;
     line-height: 1.25;
@@ -73,55 +83,78 @@ export default function ListActions({ item, lists }) {
     setOpen(false);
     setFavoriteList(item.id, name.trim());
   }
+  const mobile = useMobileSheet();
+  const Close = mobile ? Drawer.Close : Dialog.Close;
+  function changeOpen(value) {
+    if (value) setName(item.list || "");
+    setOpen(value);
+  }
+  const form = (
+    <form onSubmit={save}>
+      {lists.length > 0 && (
+        <label>
+          Move to
+          {mobile ? (
+            <ChoiceMenu
+              label="Move to"
+              value={lists.includes(name) ? name : ""}
+              onChange={setName}
+              options={[["", "My List"], ...lists.map((list) => [list, list])]}
+            />
+          ) : (
+            <StyledSelect
+              value={lists.includes(name) ? name : ""}
+              onChange={(event) => setName(event.target.value)}
+            >
+              <option value="">My List</option>
+              {lists.map((list) => (
+                <option key={list}>{list}</option>
+              ))}
+            </StyledSelect>
+          )}
+        </label>
+      )}
+      <label>
+        List name
+        <input
+          value={name}
+          maxLength={60}
+          placeholder="Create a list"
+          onChange={(event) => setName(event.target.value)}
+        />
+      </label>
+      <footer>
+        <FilterButton type="submit" $active>
+          Save
+        </FilterButton>
+        <Close render={<FilterButton type="button" />}>Cancel</Close>
+        <FilterButton type="button" onClick={() => removeFavorite(item.id)}>
+          Remove
+        </FilterButton>
+      </footer>
+    </form>
+  );
+  const trigger = (
+    <button type="button" aria-label={`Manage ${item.title}`}>
+      <PiDotsThreeBold />
+    </button>
+  );
+  if (mobile)
+    return (
+      <MobileSheet label={item.title} trigger={trigger} open={open} onOpenChange={changeOpen}>
+        <Panel as="div" data-sheet-body="">
+          {form}
+        </Panel>
+      </MobileSheet>
+    );
   return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={(value) => {
-        if (value) setName(item.list || "");
-        setOpen(value);
-      }}
-    >
-      <Dialog.Trigger aria-label={`Manage ${item.title}`}>
-        <PiDotsThreeBold />
-      </Dialog.Trigger>
+    <Dialog.Root open={open} onOpenChange={changeOpen}>
+      <Dialog.Trigger render={trigger} />
       <Dialog.Portal>
         <Backdrop />
         <Panel>
           <Dialog.Title>{item.title}</Dialog.Title>
-          <form onSubmit={save}>
-            {lists.length > 0 && (
-              <label>
-                Move to
-                <StyledSelect
-                  value={lists.includes(name) ? name : ""}
-                  onChange={(event) => setName(event.target.value)}
-                >
-                  <option value="">My List</option>
-                  {lists.map((list) => (
-                    <option key={list}>{list}</option>
-                  ))}
-                </StyledSelect>
-              </label>
-            )}
-            <label>
-              List name
-              <input
-                value={name}
-                maxLength={60}
-                placeholder="Create a list"
-                onChange={(event) => setName(event.target.value)}
-              />
-            </label>
-            <footer>
-              <FilterButton type="submit" $active>
-                Save
-              </FilterButton>
-              <Dialog.Close render={<FilterButton type="button" />}>Cancel</Dialog.Close>
-              <FilterButton type="button" onClick={() => removeFavorite(item.id)}>
-                Remove
-              </FilterButton>
-            </footer>
-          </form>
+          {form}
         </Panel>
       </Dialog.Portal>
     </Dialog.Root>
