@@ -33,8 +33,8 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
-      injectRegister: 'inline',
+      registerType: 'prompt',
+      injectRegister: false,
       devOptions: {
         // A dev service worker caches modules and swallows Vite hot updates.
         enabled: false,
@@ -43,6 +43,9 @@ export default defineConfig({
       // /authenticate, /profile, /search, or proxied streams — those must always
       // hit the network so live channels, tokens, and playback stay correct.
       workbox: {
+        skipWaiting: false,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         // Fetch the streaming engine on first playback, not during app installation.
         globIgnores: ['assets/streaming-*.js'],
         // Provider images use the HTTP cache. Opaque responses incur storage padding.
