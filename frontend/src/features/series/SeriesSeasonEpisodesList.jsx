@@ -12,8 +12,8 @@ import { useInfiniteSeriesScrolling } from "./useInfiniteSeriesScrolling";
 
 import { getSeriesOrMovie } from "../../services/apiVod";
 import { Footer } from "../../ui/Footer";
-import SeriesDropdown from "./SeriesDropdown";
 import styled from "styled-components";
+import { press } from "../../styles/mixins";
 import { PiPlayFill } from "react-icons/pi";
 import { getProgress } from "../../util/continueWatching";
 import { ListSkeleton } from "../../ui/PageSkeletons";
@@ -40,13 +40,10 @@ const Toolbar = styled.fieldset`
   }
   span {
     font-size: 1.4rem;
-    color: #bdaec4;
-  }
-  input {
-    font-size: 1.4rem;
+    color: var(--muted);
   }
   > div:last-child {
-    width: 24rem;
+    width: 34rem;
   }
   @media (max-width: 840px) {
     gap: 1rem;
@@ -57,31 +54,18 @@ const Toolbar = styled.fieldset`
       width: 100%;
       max-width: none;
     }
-    > button {
-      flex: 1 1 0;
-      @media (max-width: 360px) {
-        padding-inline: 0.9rem;
-        gap: 0.4rem;
-      }
-    }
-    input {
-      font-size: 1.6rem;
-    }
   }
 `;
 
 const Episodes = styled(MediaList)`
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 48rem), 1fr));
-  gap: 2rem 3.2rem;
+  gap: 1.2rem;
   &[aria-busy="true"] {
     opacity: 0.5;
     pointer-events: none;
   }
   @media (prefers-reduced-motion: no-preference) {
     transition: opacity 160ms ease;
-  }
-  @media (max-width: 600px) {
-    gap: 1.6rem;
   }
 `;
 
@@ -90,24 +74,18 @@ const Card = styled(Link)`
   align-items: center;
   gap: clamp(1.2rem, 1.4vw, 2rem);
   min-width: 0;
-  border-radius: 1.2rem;
-  padding: 0.8rem;
-  margin: -0.8rem;
-  @media (prefers-reduced-motion: no-preference) {
-    transition: background-color 180ms ease;
-    strong, svg { transition: color 180ms ease, background-color 180ms ease; }
-    img { transition: opacity 250ms ease, transform 260ms ease-out; }
-    &:hover img, &:focus-visible img { transform: scale(1.035); }
+  padding: 1rem;
+  border-radius: 2.2rem;
+  ${press}
+  background: ${({ theme }) => theme.colors.surface};
+  svg {
+    transition: background-color 220ms var(--ease-out);
   }
   &:hover,
   &:focus-visible {
-    background: #f2a4d10d;
-    strong {
-      color: #ffc3e6;
-    }
+    background: ${({ theme }) => theme.colors.surfaceRaised};
     svg {
-      background: #f2a4d1;
-      color: #241b2a;
+      background: ${({ theme }) => theme.colors.accent};
     }
   }
 `;
@@ -117,18 +95,12 @@ const Still = styled.div`
   flex: 0 0 40%;
   aspect-ratio: 16 / 10;
   overflow: hidden;
-  border-radius: 1.2rem;
+  border-radius: 1.6rem;
   img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     object-position: center 30%;
-  }
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(35deg, #0d0815a8, transparent 58%);
   }
   > svg {
     position: absolute;
@@ -140,8 +112,7 @@ const Still = styled.div`
     height: auto;
     aspect-ratio: 1;
     padding: 0.8rem;
-    border: 1px solid #ffffff60;
-    background: #140b1e99;
+    background: var(--scrim);
     color: white;
   }
   progress {
@@ -151,7 +122,6 @@ const Still = styled.div`
     left: 0;
     width: 100%;
     height: 0.5rem;
-    accent-color: #f2a4d1;
   }
 `;
 
@@ -161,10 +131,10 @@ const Info = styled.div`
   gap: 0.6rem;
   line-height: 1.4;
   font-size: 1.35rem;
-  color: #c2b6c7;
+  color: var(--muted);
   small {
-    color: #f2a4d1;
-    font-size: 1.2rem;
+    color: var(--on-tint);
+    font-size: 1.25rem;
     font-weight: 600;
   }
   strong,
@@ -178,7 +148,8 @@ const Info = styled.div`
   }
   strong {
     font-size: clamp(1.5rem, 1.35vw, 2rem);
-    color: #faf6fc;
+    color: var(--ink);
+    font-weight: 700;
   }
   @media (max-width: 600px) {
     gap: 0.3rem;
@@ -296,26 +267,6 @@ function SeriesSeasonEpisodesList({ selected: seasonNo, picker, switching, poste
             </span>
           )}
         </div>
-        {ranges.length > 1 && (
-          <SeriesDropdown
-            label="Episode range"
-            value={Number(page) || 0}
-            options={[[0, "All episodes"], ...ranges.map((label, i) => [i + 1, "Ep. " + label])]}
-            onChange={(start) => setSelectedEpisodeRange({ start: start || 1, end: start || Infinity })}
-          />
-        )}
-        <SeriesDropdown
-          label="Sort episodes"
-          value={sortAsc ? "az" : sort}
-          options={[["name-desc", "Latest first"], ["name-asc", "Oldest first"], ["az", "Title A–Z"]]}
-          onChange={(order) => {
-            if (order === "az") {
-              const next = new URLSearchParams(params);
-              next.set("sort", "az");
-              updateFilters(next);
-            } else setSelectedEpisodeRange({ start: 1, end: Infinity }, order);
-          }}
-        />
         <FilterDock
           search={dockProps.search}
           onSearchChange={(value) => {
@@ -325,6 +276,31 @@ function SeriesSeasonEpisodesList({ selected: seasonNo, picker, switching, poste
             updateFilters(next);
           }}
           searchPlaceholder="Search episodes"
+          groups={[
+            {
+              label: "Sort by",
+              value: sortAsc ? "az" : sort,
+              options: [["name-desc", "Latest first"], ["name-asc", "Oldest first"], ["az", "Title A–Z"]],
+              onChange: (order) => {
+                if (order === "az") {
+                  const next = new URLSearchParams(params);
+                  next.set("sort", "az");
+                  updateFilters(next);
+                } else setSelectedEpisodeRange({ start: 1, end: Infinity }, order);
+              },
+            },
+            ...(ranges.length > 1
+              ? [
+                  {
+                    label: "Episodes",
+                    value: Number(page) || 0,
+                    options: [[0, "All"], ...ranges.map((label, i) => [i + 1, label])],
+                    onChange: (start) => setSelectedEpisodeRange({ start: start || 1, end: start || Infinity }),
+                  },
+                ]
+              : []),
+          ]}
+          onReset={() => setSelectedEpisodeRange({ start: 1, end: Infinity }, "name-desc")}
         />
       </Toolbar>
       {status === "pending" ? (

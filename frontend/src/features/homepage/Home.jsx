@@ -3,7 +3,7 @@ import { useMobileSheet } from "../../ui/useMobileSheet";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import styled from "styled-components";
-import { PiCaretDown } from "react-icons/pi";
+import { PiCaretDown, PiMagnifyingGlassBold } from "react-icons/pi";
 import { getAllCategories } from "../../services/apiIptv";
 import { vodRowQuery } from "./vodRowQuery";
 import { replaceSpecialChars } from "../../util/helper";
@@ -15,51 +15,41 @@ import VodRow from "./VodRow";
 import { HeroSkeleton } from "./HomeSkeleton";
 import VodRowSkeleton from "./VodRowSkeleton";
 import Spotlight from "./Spotlight";
+import { pill, press } from "../../styles/mixins";
+import Segmented from "../../ui/Segmented";
 
 const Modes = styled.nav`
   display: flex;
   align-items: center;
-  gap: clamp(0.6rem, 1.6vw, 2.4rem);
-  width: 100%;
+  justify-content: space-between;
+  gap: 1rem;
   max-width: var(--page-max);
   padding: 0 var(--page-px);
-  margin: 0 auto;
-  button,
-  a {
-    color: #cabbd0;
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-size: 1.55rem;
+  margin: 2rem auto 0;
+  > button,
+  > a {
+    ${pill}
+    flex: none;
+  }
+`;
+const SearchLink = styled(Link)`
+  display: none;
+
+  @media (max-width: 768px) {
+    ${press}
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    min-height: 4.4rem;
-    padding: 0 1.6rem;
-    border-radius: 2.5rem;
+    gap: 0.9rem;
+    height: 5.2rem;
+    margin: 0.8rem var(--page-px) 0;
+    padding-inline: 1.8rem;
+    border-radius: 99rem;
+    background: ${({ theme }) => theme.colors.surface};
+    color: ${({ theme }) => theme.colors.muted};
+    font-size: 1.6rem;
   }
-  button[aria-pressed="true"] {
-    background: #542e46;
-    color: #ffe5f4;
-    box-shadow: inset 0 0 0 1px #ffacd436;
-  }
-  button:hover,
-  a:hover {
-    color: white;
-  }
-  a {
-    margin-left: auto;
-  }
-  @media (max-width: 600px) {
-    justify-content: space-between;
-    button,
-    a {
-      font-size: 1.35rem;
-      padding: 0 0.9rem;
-    }
-    a {
-      margin: 0;
-    }
+  html[data-tv] & {
+    display: none;
   }
 `;
 const CollectionPicker = lazy(() => import("../../ui/CollectionPicker"));
@@ -111,6 +101,9 @@ export default function Home() {
   if (!featuredIds.length && records.length) featuredIds.push(records[0].id);
   return (
     <>
+      <SearchLink viewTransition to="/search">
+        <PiMagnifyingGlassBold aria-hidden="true" /> Search movies and series
+      </SearchLink>
       {!records.length &&
       (featured.isLoading ||
         (mode === "all" && (genres.isLoading || movies.isLoading)) ||
@@ -125,15 +118,12 @@ export default function Home() {
         />
       )}
       <Modes data-collections aria-label="Home collections">
-        {Object.entries(filters).map(([key, name]) => (
-          <button
-            key={key}
-            aria-pressed={key === mode}
-            onClick={() => setParams(key === "all" ? {} : { feed: key }, { replace: true })}
-          >
-            {name}
-          </button>
-        ))}
+        <Segmented
+          label="Home feed"
+          options={Object.entries(filters)}
+          value={mode}
+          onChange={(key) => setParams(key === "all" ? {} : { feed: key }, { replace: true })}
+        />
         {!mobile ? (
           <Link to="/vod/categories" aria-label="Browse languages and genres">
             Genres <PiCaretDown />

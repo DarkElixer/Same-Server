@@ -29,10 +29,10 @@ function sheetOrientation() {
 const Shade = styled(Drawer.Backdrop)`
   position: fixed;
   inset: 0;
-  background: #08050cb3;
+  background: rgba(0, 0, 0, 0.6);
   opacity: calc(1 - var(--drawer-swipe-progress, 0));
   @media (prefers-reduced-motion: no-preference) {
-    transition: opacity 200ms ease;
+    transition: opacity 240ms var(--ease-out);
     &[data-starting-style],
     &[data-ending-style] {
       opacity: 0;
@@ -65,6 +65,10 @@ const Sheet = styled(Drawer.Popup)`
   z-index: 3100;
   pointer-events: auto;
   bottom: 0;
+  /* The sheet itself takes focus on open; its controls keep their rings. */
+  &:focus {
+    outline: none;
+  }
   transform: translate3d(0, var(--drawer-swipe-movement-y, 0px), 0);
   &[data-swipe-direction="left"][data-swiping] {
     /* Override the drawer's inline screen-axis translation inside the rotated viewport. */
@@ -83,9 +87,9 @@ const Sheet = styled(Drawer.Popup)`
     max-width: 100%;
     overflow-wrap: anywhere;
   }
-  background: #241b2a;
-  color: #faf6fc;
-  border-radius: 2.2rem 2.2rem 0 0;
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 2.6rem 2.6rem 0 0;
   padding-bottom: var(--safe-bottom);
   display: flex;
   flex-direction: column;
@@ -98,13 +102,13 @@ const Sheet = styled(Drawer.Popup)`
     max-height: min(64rem, calc(100% - var(--safe-top) - 8px));
   }
   @media (prefers-reduced-motion: no-preference) {
-    transition: transform 280ms cubic-bezier(0.22, 0.8, 0.25, 1);
+    transition: transform 420ms var(--ease-standard);
     &[data-swiping] {
       transition: none;
     }
     &[data-ending-style] {
       transition-duration: calc(240ms * var(--drawer-swipe-strength, 1));
-      transition-timing-function: ease-out;
+      transition-timing-function: var(--ease-sheet);
     }
     &[data-starting-style],
     &[data-ending-style] {
@@ -125,24 +129,28 @@ const Sheet = styled(Drawer.Popup)`
       width: 4rem;
       height: 0.4rem;
       border-radius: 99rem;
-      background: #bdaec480;
+      background: var(--line);
     }
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 1.6rem 1.2rem 0.5rem 2.4rem;
+    padding: 2.4rem 1.6rem 1rem;
     @media (max-height: 540px) {
       padding-block: 1rem 0;
     }
     [data-rotated] & { padding-block: 1rem 0; }
     h2 {
+      flex: 1;
+      padding-left: 4.4rem;
+      text-align: center;
       overflow-wrap: anywhere;
       line-height: 1.25;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
-      font-size: 1.8rem;
+      font-size: 2rem;
+      font-weight: 700;
       margin: 0;
     }
     button {
@@ -153,7 +161,7 @@ const Sheet = styled(Drawer.Popup)`
       display: grid;
       place-items: center;
       color: inherit;
-      background: #ffffff0d;
+      background: var(--surface-raised);
       font-size: 1.6rem;
       border: 0;
     }

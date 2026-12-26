@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { PiPlayFill } from "react-icons/pi";
 import styled from "styled-components";
+import { tile } from "../styles/mixins";
 import TitlePoster from "./TitlePoster";
 import { getContinueWatching, getProgress } from "../util/continueWatching";
 
@@ -10,7 +11,7 @@ export const MediaList = styled.div.attrs({ "data-reveal": "" })`
   padding: 0 var(--page-px);
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 46rem), 1fr));
-  gap: 1.4rem 3rem;
+  gap: 1.2rem;
   > footer {
     grid-column: 1/-1;
   }
@@ -20,7 +21,10 @@ const Entry = styled.article`
   align-items: center;
   gap: 0.6rem;
   min-width: 0;
+  ${tile}
+  padding: 1rem;
   a {
+    border-radius: 1.6rem;
     display: flex;
     gap: 1.4rem;
     align-items: center;
@@ -29,8 +33,8 @@ const Entry = styled.article`
   }
   strong {
     display: block;
-    font-size: 1.5rem;
-    line-height: 1.4;
+    font-size: 1.6rem;
+    line-height: 1.35;
     overflow-wrap: anywhere;
   }
   small {
@@ -51,9 +55,9 @@ const Entry = styled.article`
 `;
 const Art = styled.div`
   position: relative;
-  flex: 0 0 37%;
+  flex: 0 0 34%;
   aspect-ratio: 16/10;
-  border-radius: 1.2rem;
+  border-radius: 1.6rem;
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -63,15 +67,13 @@ const Art = styled.div`
     padding: 0.8rem;
     width: 3.6rem;
     height: 3.6rem;
-    border: 1px solid #ffffff70;
-    background: #140b1e99;
+    background: var(--scrim);
   }
   progress {
     position: absolute;
     bottom: 0;
     width: 100%;
     height: 0.5rem;
-    accent-color: #f2a4d1;
   }
 `;
 export default function MediaRow({ item, subtitle, children }) {

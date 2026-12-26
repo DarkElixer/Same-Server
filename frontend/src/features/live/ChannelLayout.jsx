@@ -20,7 +20,8 @@ const Layout = styled.div`
     padding: 0.5rem var(--page-px);
   }
   nav a {
-    ${pill} min-height:4.4rem;
+    ${pill}
+    flex: none;
   }
   nav a.active {
     ${pillOn}
@@ -29,6 +30,7 @@ const Layout = styled.div`
     display: grid;
     grid-template-columns: 26rem minmax(0, 1fr);
     padding-left: var(--page-px);
+    padding-right: max(0px, calc(var(--page-px) - 2.4rem));
     nav {
       position: sticky;
       top: 10rem;
@@ -38,8 +40,8 @@ const Layout = styled.div`
     }
     nav a {
       white-space: normal;
-      line-height: 1.3;
-      flex: none;
+      padding-block: 1rem;
+      border-radius: 2.2rem;
     }
     & > div {
       --page-px: 2.4rem;

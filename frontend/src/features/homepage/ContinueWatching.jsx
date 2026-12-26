@@ -1,33 +1,30 @@
 import Rail from "./Rail";
 import { Link } from "react-router-dom";
-import { PiInfo, PiX } from "react-icons/pi";
+import { PiInfoBold, PiXBold } from "react-icons/pi";
 import styled from "styled-components";
 import { useState } from "react";
 import { getContinueWatching, removeProgress } from "../../util/continueWatching";
 import { Heading } from "../../ui/Heading";
 import Image from "../../ui/Image";
-import { Wrapper, Card, CardLink, Title, Subtitle } from "./homeRowStyles";
-
-const Scrim = styled.div`
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(0deg, rgba(23, 14, 27, 1), #170e1bbb 36%, transparent 82%);
-`;
+import { Art } from "../../ui/catalogStyles";
+import { Wrapper, RowHeader, Card, CardLink, Title, Subtitle } from "./homeRowStyles";
 
 const Info = styled(Link)`
   position: absolute;
-  left: 0;
-  top: 0;
+  left: 0.6rem;
+  top: 0.6rem;
   z-index: 3;
   display: grid;
   place-items: center;
   width: 4.4rem;
   height: 4.4rem;
   svg {
-    background: #170e1bbb;
+    box-sizing: border-box;
+    width: 3.4rem;
+    height: 3.4rem;
+    padding: 0.8rem;
     border-radius: 50%;
-    font-size: 2.4rem;
+    background: ${({ theme }) => theme.colors.overlay};
   }
 `;
 function details(item) {
@@ -36,37 +33,27 @@ function details(item) {
 }
 
 const ProgressTrack = styled.div`
-  position: relative;
-  z-index: 2;
-  height: 3px;
-  margin-top: 0.9rem;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.14);
+  height: 0.6rem;
+  margin: 1rem 0.6rem 0.2rem;
+  border-radius: 99rem;
+  background: ${({ theme }) => theme.colors.border};
+  overflow: hidden;
 `;
 
 const ProgressFill = styled.div`
   height: 100%;
-  border-radius: 2px;
-  background: ${({ theme }) => theme.colors.gradientBar};
+  border-radius: inherit;
+  background: ${({ theme }) => theme.colors.accent};
   width: ${({ $pct }) => $pct}%;
 `;
 
-const RemoveButton = styled.button`
-  position: absolute;
-  top: 0.6rem;
+const RemoveButton = styled(Info).attrs({ as: "button" })`
+  left: auto;
   right: 0.6rem;
-  z-index: 3;
-  background: ${({ theme }) => theme.colors.overlay};
-  color: ${({ theme }) => theme.colors.text};
-  border: none;
-  border-radius: ${({ theme }) => theme.radii.circle};
-  width: 4.4rem;
-  height: 4.4rem;
+  border: 0;
+  background: none;
+  color: inherit;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.7rem;
 `;
 
 function minutesLeft(item) {
@@ -89,15 +76,18 @@ function ContinueWatching({ mode }) {
 
   return (
     <Wrapper>
-      <Heading as="h2" $type="title">
-        Continue Watching
-      </Heading>
+      <RowHeader>
+        <Heading as="h2" $type="title">
+          Continue Watching
+        </Heading>
+      </RowHeader>
       <Rail title="Continue Watching">
         {visible.map((item) => (
           <Card key={item.url}>
             <CardLink viewTransition to={item.url}>
-              <Image src={item.poster} altText="" />
-              <Scrim />
+              <Art $ratio="16 / 10">
+                <Image src={item.poster} altText="" />
+              </Art>
               <Title>{item.title}</Title>
               <Subtitle>{minutesLeft(item)}</Subtitle>
               <ProgressTrack>
@@ -105,13 +95,13 @@ function ContinueWatching({ mode }) {
               </ProgressTrack>
             </CardLink>
             <Info aria-label={`About ${item.title}`} to={details(item)}>
-              <PiInfo />
+              <PiInfoBold />
             </Info>
             <RemoveButton
               onClick={(e) => handleRemove(e, item.url)}
               aria-label="Remove from Continue Watching"
             >
-              <PiX />
+              <PiXBold />
             </RemoveButton>
           </Card>
         ))}

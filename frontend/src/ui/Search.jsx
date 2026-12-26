@@ -1,20 +1,9 @@
-import { lazy, Suspense, useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useEffect } from "react";
+import { NavLink, useNavigate } from "react-router-dom";
 import { PiMagnifyingGlassBold } from "react-icons/pi";
 
-const SearchPanel = lazy(() => import("./SearchPanel"));
-
 export default function Search() {
-  // Once opened, retain the dialog trigger so focus can return to it.
-  const [open, setOpen] = useState(null);
-  const [input, setInput] = useState("");
-  const location = useLocation();
-  const initialQuery = location.pathname === "/search" ? new URLSearchParams(location.search).get("q") ?? "" : "";
-
-  function changeOpen(next) {
-    if (next && location.pathname === "/search") setInput(initialQuery);
-    setOpen(next);
-  }
+  const navigate = useNavigate();
 
   // "/" opens search on desktop unless the viewer is typing somewhere.
   useEffect(() => {
@@ -23,22 +12,18 @@ export default function Search() {
       if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
       if (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
       event.preventDefault();
-      changeOpen(true);
+      const field = document.querySelector("[data-search-page]");
+      if (field) field.focus();
+      else navigate("/search", { viewTransition: true });
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  });
+  }, [navigate]);
 
-  const trigger = (
-    <button type="button" aria-label="Search" aria-haspopup="dialog" title="Search (/)">
-      <PiMagnifyingGlassBold aria-hidden="true" />
-    </button>
-  );
-  const button = <button {...trigger.props} onClick={() => changeOpen(true)} aria-busy={open} />;
-  if (open === null) return button;
   return (
-    <Suspense fallback={button}>
-      <SearchPanel trigger={trigger} open={open} setOpen={changeOpen} input={input} setInput={setInput} />
-    </Suspense>
+    <NavLink viewTransition to="/search" title="Search (/)">
+      <PiMagnifyingGlassBold aria-hidden="true" />
+      <span>Search</span>
+    </NavLink>
   );
 }

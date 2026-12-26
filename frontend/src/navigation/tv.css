@@ -18,7 +18,7 @@ html[data-tv] #main-content {
   position: fixed;
   inset: 0 auto 0 0;
   z-index: 1500;
-  background: #140f19;
+  background: var(--bg);
   width: var(--sidebar);
   overflow: hidden;
 }
@@ -43,53 +43,37 @@ html[data-tv] #main-content {
   height: 5rem;
   width: 5rem;
   overflow: hidden;
-  color: #dbd1e1;
+  color: var(--muted);
   background: transparent;
   border: none;
-  border-radius: 1.2rem;
-  font:
-    600 1.85rem Inter,
-    sans-serif;
+  border-radius: 99rem;
+  font: inherit;
+  font-size: 1.85rem;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-}
-[data-tv-nav] button::after {
-  content: attr(title);
-}
-[data-tv-nav] button[aria-label="Search"]::after {
-  content: "Search";
 }
 [data-tv-nav] svg {
   flex: none;
   font-size: 2.5rem;
 }
 [data-tv-nav] [aria-current] {
-  color: #ffb2dc;
-  background: #502c44;
+  color: var(--on-brand);
+  background: var(--brand);
 }
 [data-tv-nav]:focus-within {
   width: 23rem;
-  box-shadow: 6rem 0 10rem #100815de;
+  box-shadow: 6rem 0 10rem rgba(0, 0, 0, 0.6);
 }
 [data-tv-nav]:focus-within :is(a, button) {
   width: 20.8rem;
 }
 html[data-tv] header[data-tv-nav] nav :is(a, button):focus {
-  color: #20121d;
-  background: #fff2fa;
+  color: var(--bg);
+  background: var(--ink);
   outline: none !important;
   box-shadow: none !important;
 }
-html[data-tv] [data-account] {
-  top: auto;
-  bottom: 10vh;
-  left: 8rem;
-  width: 28rem;
-}
-html[data-tv] [data-account] :is(a, button, p) {
-  font-size: 1.65rem;
-}
-
 /* Place the collection switcher over the artwork only when a feature is present. */
 html[data-tv] :is([aria-label="Featured titles"], [data-loading-feature]) + [data-collections] {
   position: absolute;
@@ -99,18 +83,25 @@ html[data-tv] :is([aria-label="Featured titles"], [data-loading-feature]) + [dat
 html[data-tv] [data-collections] {
   gap: 2.2rem;
 }
+html[data-tv] [data-collections] > div {
+  display: contents;
+}
+html[data-tv] [data-collections] > div::before {
+  content: none;
+}
 html[data-tv] [data-collections] :is(a, button) {
+  border-color: transparent;
   background: transparent;
   font-size: 1.85rem;
   font-weight: 600;
   padding: 0 0.65rem;
   border-radius: 0.5rem;
-  color: #e3d9e6;
-  text-shadow: 0 2px 5px #160d1f;
+  color: rgba(255, 255, 255, 0.86);
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
 }
 html[data-tv] [data-collections] [aria-pressed="true"] {
   color: white;
-  box-shadow: inset 0 -0.28rem #f2a4d1;
+  box-shadow: inset 0 -0.28rem var(--brand);
 }
 html[data-tv] [data-feature] {
   min-height: 55vh;
@@ -119,8 +110,8 @@ html[data-tv] [data-feature] {
 }
 html[data-tv] [data-feature]::after {
   background:
-    linear-gradient(0deg, #17121c, transparent 55%), linear-gradient(180deg, #100b17cf, transparent 35%),
-    linear-gradient(90deg, #140f19 0%, #140f19af 35%, transparent 78%);
+    linear-gradient(0deg, var(--bg), transparent 55%), linear-gradient(180deg, rgba(15, 15, 17, 0.8), transparent 35%),
+    linear-gradient(90deg, var(--bg) 0%, rgba(15, 15, 17, 0.68) 35%, transparent 78%);
 }
 html[data-tv] [data-feature] article {
   width: 55%;
@@ -141,7 +132,6 @@ html[data-tv] [data-feature] nav :is(a, button) {
   min-height: 4.8rem;
   font-size: 1.8rem;
   padding-inline: 2.1rem;
-  border-radius: 1rem;
 }
 html[data-tv] [data-picks] {
   left: auto;
@@ -153,7 +143,7 @@ html[data-tv] [data-picks] button[data-pick] {
   width: 5rem;
 }
 html[data-tv] [data-picks] button[aria-pressed="true"] {
-  border-color: #ffb4de;
+  border-color: white;
 }
 
 html[data-tv] [data-rail] {
@@ -169,7 +159,6 @@ html[data-tv] [data-rail] > * {
 }
 html[data-tv] [data-portrait] > * {
   flex-basis: 15.5vw;
-  height: 23.25vw;
 }
 html[data-tv] [data-rail] a p {
   font-size: 1.5rem;
@@ -180,10 +169,6 @@ html[data-tv] [data-grid="posters"] {
 html[data-tv] [data-poster] p {
   font-size: 1.55rem;
   line-height: 1.25;
-  height: 3.9rem;
-}
-html[data-tv] [data-poster] a > span {
-  bottom: 5.5rem;
 }
 html[data-tv] :is([data-portrait], [data-poster]) :is(button, a:not(:first-child)),
 html[data-tv] [data-slide] {
@@ -191,14 +176,14 @@ html[data-tv] [data-slide] {
 }
 
 html[data-tv][data-remote] :is(a, button, select, input):focus {
-  outline: 0.28rem solid #fff6fc !important;
+  outline: 0.28rem solid white !important;
   outline-offset: 0.25rem !important;
-  box-shadow: 0 0.6rem 1.6rem #09050cb3 !important;
+  box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.7) !important;
 }
 html[data-tv][data-remote] :is([data-rail] > *, [data-poster]):focus-within {
-  outline: 0.3rem solid #fff6fc;
+  outline: 0.3rem solid white;
   outline-offset: 0.18rem;
-  border-radius: 1.2rem;
+  border-radius: 2.2rem;
   z-index: 3;
 }
 html[data-tv][data-remote] :is([data-rail], [data-poster]) a:focus::after {
@@ -213,7 +198,7 @@ html[data-tv][data-remote] :is([data-rail], [data-poster]) a:focus {
     transition: width 170ms ease-out;
   }
   html[data-tv] :is([data-rail] > *, [data-poster], [data-feature] nav > *) {
-    transition: transform 170ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 170ms var(--ease-out);
   }
   html[data-tv][data-remote] :is([data-rail] > *, [data-poster], [data-feature] nav > *):focus-within {
     transform: scale(1.04);

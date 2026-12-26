@@ -13,17 +13,17 @@ const Frame = styled.div`
     width: 4.4rem;
     height: 4.4rem;
     border-radius: 50%;
-    background: #271e2dee;
+    background: var(--surface-raised);
     color: inherit;
     font-size: 2rem;
-    border: 1px solid #ffffff30;
+    border: 1px solid var(--line);
     cursor: pointer;
     display: grid;
     place-items: center;
     opacity: 0;
     pointer-events: none;
     @media (prefers-reduced-motion: no-preference) {
-      transition: opacity 160ms ease-out;
+      transition: opacity 200ms var(--ease-out), scale 180ms var(--ease-out);
     }
   }
   &:hover button[data-slide],

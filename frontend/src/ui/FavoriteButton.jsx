@@ -1,34 +1,49 @@
-import { PiHeart, PiHeartFill } from "react-icons/pi";
-import styled from "styled-components";
+import { PiHeartBold, PiHeartFill } from "react-icons/pi";
+import styled, { keyframes } from "styled-components";
 import { useIsFavorite, toggleFavorite } from "../util/favorites";
+
+// The icon remounts when it flips between outline and filled, which replays this.
+const pop = keyframes`
+  from { scale: 0.8; }
+`;
 
 const Button = styled.button`
   position: absolute;
   top: 0.6rem;
   right: 0.6rem;
   z-index: 101;
-  background: rgba(23, 14, 27, 0.86);
-  border: 1px solid ${({ theme }) => theme.colors.border};
-  color: ${({ $favorited, theme }) => ($favorited ? theme.colors.accentSoft : theme.colors.text)};
-  border-radius: ${({ theme }) => theme.radii.circle};
   width: 4.4rem;
   height: 4.4rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: ${({ theme }) => theme.colors.text};
   cursor: pointer;
-  font-size: 1.9rem;
-  transition: background 0.2s ease, color 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 
-  &:hover {
-    background: #252137;
-    transform: scale(1.08);
+  /* A 34px disc inside a 44px target. */
+  svg {
+    box-sizing: border-box;
+    width: 3.4rem;
+    height: 3.4rem;
+    padding: 0.8rem;
+    border-radius: 50%;
+    background: ${({ theme }) => theme.colors.overlay};
+    color: ${({ $favorited, theme }) => ($favorited ? theme.colors.danger : "inherit")};
+    transition: background-color 220ms var(--ease-out);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    transition: background 0.15s linear, color 0.15s linear;
-    &:hover {
-      transform: none;
+  &:hover svg {
+    background: ${({ theme }) => theme.colors.background};
+  }
+
+  &:active {
+    scale: 0.9;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    svg {
+      animation: ${pop} 340ms var(--ease-out);
     }
   }
 `;
@@ -50,7 +65,7 @@ function FavoriteButton({ item, onToggle }) {
       $favorited={favorited}
       aria-label={`${favorited ? "Remove" : "Save"} ${item.title} ${favorited ? "from" : "to"} My List`}
     >
-      {favorited ? <PiHeartFill /> : <PiHeart />}
+      {favorited ? <PiHeartFill /> : <PiHeartBold />}
     </Button>
   );
 }

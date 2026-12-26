@@ -1,10 +1,9 @@
 /* Scoped to directional input. Pointer users keep the normal hover states. */
 html[data-remote] :is(a, button, input, select, textarea, [tabindex]):focus {
-  outline: 3px solid #fff2fa !important;
+  outline: 3px solid white !important;
   outline-offset: -3px !important;
   box-shadow:
-    inset 0 0 0 6px #bb498e,
-    0 0 18px #ed83c54d !important;
+    inset 0 0 0 6px var(--brand) !important;
   scroll-margin: 12px;
 }
 html[data-remote] input:focus {
@@ -29,8 +28,8 @@ html[data-remote] [data-poster] > a:focus::after {
   inset: 0;
   border-radius: inherit;
   box-shadow:
-    inset 0 0 0 4px #fff2fa,
-    inset 0 0 0 7px #b53783;
+    inset 0 0 0 4px white,
+    inset 0 0 0 7px var(--brand);
   z-index: 5;
   pointer-events: none;
 }
@@ -49,7 +48,7 @@ html[data-remote] [data-volume]:focus + [data-volume-hint] {
   position: absolute;
   left: 4rem;
   bottom: 5rem;
-  background: #211927;
+  background: var(--surface);
   padding: 1rem;
   border-radius: 0.8rem;
   z-index: 2;

@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { spotlightFrame } from "../styles/mixins";
 import PageHeader from "./PageHeader";
 import { MediaList } from "./MediaRow";
 import { SkeletonBlock } from "./skeletonStyles";
@@ -7,7 +8,7 @@ import VodRowSkeleton from "../features/homepage/VodRowSkeleton";
 export const Shape = styled(SkeletonBlock)`
   width: min(100%, ${({ $width }) => $width || "100%"});
   height: ${({ $height }) => $height || "1.6rem"};
-  border-radius: 0.8rem;
+  border-radius: 1.4rem;
 `;
 
 export function FilterSkeleton({ count, types }) {
@@ -25,13 +26,15 @@ const Banner = styled.div`
   align-content: end;
   gap: 1.6rem;
   padding: 8rem max(var(--page-px), calc((100% - var(--page-max)) / 2 + var(--page-px))) 5rem;
-  background: linear-gradient(115deg, #352134, #17121c);
+  background: ${({ theme }) => theme.colors.surface};
   margin-top: calc(-1 * (var(--app-header-height) + env(safe-area-inset-top, 0px)));
   height: ${({ $home }) => ($home ? "clamp(48rem,65svh,74rem)" : "clamp(42rem,56svh,66rem)")};
   @media (max-width: 768px) {
     height: ${({ $home }) => ($home ? "clamp(39rem,56svh,52rem)" : "clamp(34rem,49svh,48rem)")};
     padding-bottom: ${({ $home }) => ($home ? "5rem" : "2rem")};
   }
+  ${({ $home }) => $home && spotlightFrame}
+  ${({ $home }) => $home && "padding: clamp(2rem, 3.4vw, 4.4rem);"}
   html[data-tv] & {
     height: 55vh;
     padding-bottom: 2rem;
@@ -56,7 +59,7 @@ const ListItem = styled.div`
   > :first-child {
     flex: 0 0 40%;
     aspect-ratio: 16 / 10;
-    border-radius: 1.2rem;
+    border-radius: 1.6rem;
   }
   > :last-child {
     flex: 1;

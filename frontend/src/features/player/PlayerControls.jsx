@@ -3,14 +3,13 @@ import styled from "styled-components";
 export const Controls = styled.div`
   --edge: clamp(12px, 3cqw, 56px);
   --pad: clamp(6px, 4cqh, 40px);
-  --rose: ${({ theme }) => theme.colors.accent};
   position: absolute;
   inset: 0;
   color: white;
-  background: linear-gradient(#090610dc, transparent 32%, transparent 60%, #090610ed);
+  background: linear-gradient(rgba(15, 15, 17, 0.86), transparent 32%, transparent 60%, rgba(15, 15, 17, 0.92));
   opacity: ${({ $visible }) => ($visible ? 1 : 0)};
   pointer-events: none;
-  transition: opacity 180ms ease;
+  transition: opacity 220ms linear;
 
   button,
   input,
@@ -19,13 +18,13 @@ export const Controls = styled.div`
     pointer-events: ${({ $visible }) => ($visible ? "auto" : "none")};
   }
   input {
-    accent-color: var(--rose);
+    accent-color: var(--brand);
     cursor: pointer;
   }
   button:focus-visible,
   input:focus-visible,
   select:focus-visible {
-    outline: 2px solid var(--rose);
+    outline: 2px solid var(--on-tint);
     outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -46,12 +45,12 @@ export const IconButton = styled.button`
   color: white;
   cursor: pointer;
   font-size: 24px;
+  transition:
+    background-color 220ms var(--ease-out),
+    scale 180ms var(--ease-out);
   &:hover,
   &[aria-expanded="true"] {
-    background: #ffffff21;
-  }
-  &:active {
-    transform: scale(0.94);
+    background: var(--scrim);
   }
 `;
 
@@ -63,10 +62,10 @@ export const Header = styled.div`
   gap: clamp(6px, 1cqw, 18px);
   text-shadow: 0 1px 5px #000;
   > button:first-child {
-    background: #120e1980;
+    background: var(--scrim);
   }
   > button:first-child:hover {
-    background: #352639;
+    background: var(--surface-raised);
   }
   > button:last-child {
     flex-shrink: 0;
@@ -90,7 +89,7 @@ export const Header = styled.div`
   }
   div span {
     font-size: clamp(12px, 1.1cqw, 16px);
-    color: #e5dae9;
+    color: rgba(255, 255, 255, 0.86);
   }
 `;
 
@@ -103,13 +102,13 @@ export const Transport = styled.div`
   gap: clamp(18px, 4cqw, 72px);
   align-items: center;
   button {
-    background: #0c071066;
+    background: var(--scrim);
     width: clamp(46px, 7cqh, 62px);
     height: auto;
     aspect-ratio: 1;
   }
   button:hover {
-    background: #271c30c9;
+    background: var(--surface-raised);
   }
   button svg,
   button span {
@@ -119,17 +118,18 @@ export const Transport = styled.div`
     font-size: 34px;
   }
   button span {
-    font: 600 11px/1 sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
     padding-top: 2px;
   }
   button[data-primary] {
     width: clamp(56px, 10cqh, 86px);
-    background: linear-gradient(145deg, #ffe6f8, var(--rose));
-    color: #321829;
-    box-shadow: 0 4px 24px #0004;
+    background: var(--brand);
+    color: var(--on-brand);
   }
   button[data-primary]:hover {
-    filter: brightness(1.1);
+    background: var(--brand-press);
   }
   @container (height < 300px) {
     top: 45%;
@@ -164,19 +164,21 @@ export const Timeline = styled.div`
     height: 32px;
     touch-action: none;
     background:
-      linear-gradient(to right, var(--rose) var(--played), transparent var(--played)) center / 100% 4px no-repeat,
+      linear-gradient(to right, var(--brand) var(--played), transparent var(--played)) center / 100% 4px no-repeat,
       var(--loaded) center / 100% 6px no-repeat,
       linear-gradient(#ffffff40, #ffffff40) center / 100% 4px no-repeat;
   }
   input::-webkit-slider-thumb {
     appearance: none;
-    background: var(--rose);
-    width: 14px;
-    height: 14px;
+    background: var(--brand);
+    width: 18px;
+    height: 18px;
+    border: 4px solid white;
+    box-sizing: border-box;
     border-radius: 50%;
   }
   input::-moz-range-thumb {
-    background: var(--rose);
+    background: var(--brand);
     border: none;
   }
   output {
@@ -205,16 +207,16 @@ export const Timeline = styled.div`
       margin: 0 auto 5px;
       padding: 4px 6px;
       border-radius: 6px;
-      background: #100c14d9;
+      background: var(--scrim);
     }
     canvas:not([hidden]) {
       display: block;
       width: 100%;
       aspect-ratio: 16 / 9;
       object-fit: contain;
-      background: #100c14;
-      border: 2px solid #ffffffb3;
-      border-radius: 8px;
+      background: var(--bg);
+      border: 2px solid white;
+      border-radius: 14px;
       box-shadow: 0 4px 18px #0008;
       margin-bottom: 5px;
     }
@@ -245,17 +247,16 @@ export const BoostPanel = styled.div`
   grid-template-columns: 1fr auto;
   gap: 12px;
   width: 100%;
-  background: #211927;
-  border: 1px solid #ffffff26;
+  background: var(--surface);
+  border: 1px solid var(--line);
   padding: 18px;
-  border-radius: 16px;
-  box-shadow: 0 10px 40px #0006;
+  border-radius: 20px;
   input {
     grid-row: 2;
     grid-column: 1 / -1;
     width: 100%;
   }
   output {
-    color: var(--rose);
+    color: var(--on-tint);
   }
 `;

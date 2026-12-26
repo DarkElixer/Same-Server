@@ -4,13 +4,12 @@ import CatalogState from "../../ui/CatalogState";
 import Rail from "./Rail";
 import { useQueries } from "@tanstack/react-query";
 import styled from "styled-components";
-import { Link } from "react-router-dom";
 import { vodRowQuery } from "./vodRowQuery";
 import { catalogItem as toCatalogItem } from "../../util/catalog";
-import { tile } from "../../styles/mixins";
 import { Heading } from "../../ui/Heading";
 import TitlePoster from "../../ui/TitlePoster";
 import FavoriteButton from "../../ui/FavoriteButton";
+import { Art, PosterCard, PosterLink } from "../../ui/catalogStyles";
 import { RowHeader, Wrapper } from "./homeRowStyles";
 
 const TRENDING_LIMIT = 10;
@@ -22,56 +21,21 @@ const TrendingWrapper = styled(Wrapper)`
   margin-top: 2rem;
 `;
 
-const RankedCard = styled.article`
-  position: relative;
-  flex: 0 0 clamp(14rem, 14vw, 21rem);
-  aspect-ratio: 2/3;
-`;
-const PosterFrame = styled.div`
-  ${tile} height:100%;
-`;
-const PosterLink = styled(Link)`
-  display: block;
-  position: relative;
-  height: 100%;
-`;
-const Scrim = styled.div`
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(0deg, #150d1b, transparent 42%);
-`;
 const Rank = styled.span`
   position: absolute;
-  top: 0;
-  left: 1rem;
+  top: 0.8rem;
+  left: 0.8rem;
   z-index: 3;
   display: grid;
   place-items: center;
-  width: 3.2rem;
-  height: 4rem;
-  background: linear-gradient(150deg, #ffdaf1, #de88bf);
-  color: #291627;
-  font-size: 1.8rem;
-  font-weight: 800;
-  border-radius: 0 0 1rem 1rem;
-  box-shadow: 0 3px 12px #10091e45;
-`;
-
-const Title = styled.p`
-  position: absolute;
-  right: 0.8rem;
-  bottom: 0.85rem;
-  left: 0.8rem;
-  z-index: 2;
-  font-size: 1.25rem;
+  min-width: 3rem;
+  height: 3rem;
+  padding-inline: 0.6rem;
+  border-radius: ${({ theme }) => theme.radii.pill};
+  background: ${({ theme }) => theme.colors.accent};
+  color: ${({ theme }) => theme.colors.onAccent};
+  font-size: 1.5rem;
   font-weight: 700;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow-wrap: anywhere;
-  line-height: 1.3;
-  overflow: hidden;
-  text-overflow: ellipsis;
 `;
 
 function popularityScore(item) {
@@ -116,18 +80,17 @@ function TrendingHindi({ categories: allCategories, omit = [] }) {
         {items.map((item, index) => {
           const catalogItem = toCatalogItem(item);
           return (
-            <RankedCard key={catalogItem.id}>
-              <PosterFrame>
-                <PosterLink viewTransition to={catalogItem.url}>
+            <PosterCard key={catalogItem.id}>
+              <PosterLink viewTransition to={catalogItem.url}>
+                <Art>
                   <TitlePoster item={catalogItem} mini />
-                  <Scrim />
                   <Rank aria-hidden="true">{index + 1}</Rank>
-                  <Title>{catalogItem.title}</Title>
-                </PosterLink>
-                <QuickPlay item={catalogItem} />
-                <FavoriteButton item={catalogItem} />
-              </PosterFrame>
-            </RankedCard>
+                </Art>
+                <p>{catalogItem.title}</p>
+              </PosterLink>
+              <QuickPlay item={catalogItem} />
+              <FavoriteButton item={catalogItem} />
+            </PosterCard>
           );
         })}
       </Rail>

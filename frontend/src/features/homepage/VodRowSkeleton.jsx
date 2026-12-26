@@ -9,15 +9,9 @@ const TitleSkeleton = styled(SkeletonBlock)`
 `;
 
 const CardSkeleton = styled(SkeletonBlock)`
-  flex: 0 0 176px;
-  height: 264px;
-  border-radius: ${({ theme }) => theme.radii.md};
-
-  @media (max-width: 600px) {
-    flex-basis: 132px;
-    height: 198px;
-  }
-  ${({ $ranked }) => $ranked && "flex-basis: clamp(14rem, 14vw, 21rem); height: auto; aspect-ratio: 2/3;"}
+  flex: 0 0 clamp(14.8rem, 14vw, 20rem);
+  aspect-ratio: 2 / 3.6;
+  border-radius: 2.2rem;
 `;
 
 function VodRowSkeleton({ count = 10, ranked = false }) {
@@ -28,7 +22,7 @@ function VodRowSkeleton({ count = 10, ranked = false }) {
       </RowHeader>
       <Row data-rail="" data-portrait style={{ overflowX: "hidden" }}>
         {Array.from({ length: count }).map((_, i) => (
-          <CardSkeleton key={i} $ranked={ranked} />
+          <CardSkeleton key={i} />
         ))}
       </Row>
     </Wrapper>

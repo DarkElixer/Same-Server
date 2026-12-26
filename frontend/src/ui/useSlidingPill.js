@@ -1,48 +1,35 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 
-// Drives a pill that rests on the active link and follows hover/focus.
+// Keeps a pill under the active link.
 export default function useSlidingPill() {
   const { pathname } = useLocation();
   const navRef = useRef(null);
   const pillRef = useRef(null);
   const [ready, setReady] = useState(false);
-  const [hidden, setHidden] = useState(true);
 
-  const moveTo = useCallback((el) => {
-    const pill = pillRef.current;
-    if (!pill) return;
-    setHidden(!el);
-    if (!el) return;
-    pill.style.setProperty("--x", `${el.offsetLeft}px`);
-    pill.style.setProperty("--w", `${el.offsetWidth}px`);
-  }, []);
-
-  const rest = useCallback(
-    () => moveTo(navRef.current?.querySelector("a.active")),
-    [moveTo]
-  );
-
-  // Skip the slide-in from 0 on first paint.
   useLayoutEffect(() => {
+    const nav = navRef.current;
+    const pill = pillRef.current;
+    if (!nav) return; // The TV layout has its own navigation.
+    function rest() {
+      const link = nav.querySelector("a.active");
+      pill.hidden = !link;
+      if (!link) return;
+      pill.style.width = `${link.offsetWidth}px`;
+      pill.style.transform = `translateX(${link.offsetLeft}px)`;
+    }
     rest();
+    // Skip the slide-in from 0 on first paint.
     const raf = requestAnimationFrame(() => setReady(true));
-    window.addEventListener("resize", rest);
+    // Labels change width when the web font arrives.
+    const observer = new ResizeObserver(rest);
+    observer.observe(nav);
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("resize", rest);
+      observer.disconnect();
     };
-  }, [pathname, rest]);
+  }, [pathname]);
 
-  const onHover = (e) => {
-    const link = e.target.closest("a");
-    if (link) moveTo(link);
-  };
-
-  return {
-    navRef,
-    pillRef,
-    pillProps: { "data-ready": ready, "data-hidden": hidden, "aria-hidden": true },
-    navProps: { onMouseOver: onHover, onFocus: onHover, onMouseLeave: rest, onBlur: rest },
-  };
+  return { navRef, pillRef, pillProps: { "data-ready": ready, "aria-hidden": true } };
 }

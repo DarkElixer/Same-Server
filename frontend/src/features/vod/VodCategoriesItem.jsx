@@ -1,12 +1,11 @@
 import { FilterSkeleton } from "../../ui/PageSkeletons";
 import { useParams } from "react-router-dom";
-import { PiArrowLeft } from "react-icons/pi";
 import { useListControls } from "../../hooks/useListControls";
 import FilterDock from "../live/FilterDock";
 import { useInfiniteScrolling } from "../../hooks/useInfiniteScrolling";
 import { getOrignalNmae } from "../../util/helper";
 import { getAllCategoriesChannel } from "../../services/apiIptv";
-import { Heading } from "../../ui/Heading";
+import ScreenHeader from "../../ui/ScreenHeader";
 import { GridBox } from "../../ui/GridBox";
 import { Footer } from "../../ui/Footer";
 import { catalogItem } from "../../util/catalog";
@@ -14,7 +13,7 @@ import GridSkeleton from "../../ui/GridSkeleton";
 import CatalogCard from "../../ui/CatalogCard";
 import CatalogState from "../../ui/CatalogState";
 import PageHeader from "../../ui/PageHeader";
-import { BackLink, MoreButton } from "../../ui/catalogStyles";
+import { MoreButton } from "../../ui/catalogStyles";
 
 function renderSeries(series) {
   return <CatalogCard key={series.id} item={catalogItem(series)} />;
@@ -35,11 +34,8 @@ function VodCategoriesItem() {
 
   return (
     <>
+      <ScreenHeader title={getOrignalNmae(categoryId)} fallback="/vod/categories" />
       <PageHeader>
-        <BackLink to="/vod/categories">
-          <PiArrowLeft aria-hidden="true" /> Movies &amp; Series
-        </BackLink>
-        <Heading $type="display">{getOrignalNmae(categoryId)}</Heading>
         {status === "pending" && <FilterSkeleton />}
         {allTitles.length > 0 && <FilterDock {...controls.dockProps} searchPlaceholder="Search titles" />}
         {controls.isFiltering && hasNextPage && <p role="status">{titles.length} matches in loaded titles</p>}

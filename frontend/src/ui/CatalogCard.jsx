@@ -1,29 +1,19 @@
 import QuickPlay from "./QuickPlay";
-import { Link } from "react-router-dom";
-import styled from "styled-components";
-import { Box } from "./Box";
 import TitlePoster from "./TitlePoster";
 import FavoriteButton from "./FavoriteButton";
-
-const Target = styled(Link)`
-  display: block;
-  position: absolute;
-  inset: 0;
-
-  &:focus-visible {
-    outline-offset: -3px;
-  }
-`;
+import { Art, PosterCard, PosterLink } from "./catalogStyles";
 
 export default function CatalogCard({ item, onToggle }) {
   return (
-    <Box data-poster as="article" $variant={item.type === "live" ? "small" : undefined}>
-      <Target viewTransition to={item.url}>
-        <TitlePoster item={item} />
+    <PosterCard data-poster>
+      <PosterLink viewTransition to={item.url}>
+        <Art>
+          <TitlePoster item={item} />
+        </Art>
         <p>{item.title}</p>
-      </Target>
-      <QuickPlay item={item} grid />
+      </PosterLink>
+      <QuickPlay item={item} />
       <FavoriteButton item={item} onToggle={onToggle} />
-    </Box>
+    </PosterCard>
   );
 }

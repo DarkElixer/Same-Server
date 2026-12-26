@@ -1,13 +1,13 @@
 import { scrollToPlaying } from "../player/scrollToPlaying";
 import { useLayoutEffect, useRef, useState } from "react";
-import { PiMagnifyingGlass, PiPlayFill } from "react-icons/pi";
+import { PiPlayFill } from "react-icons/pi";
+import SearchField from "../../ui/SearchField";
 import styled from "styled-components";
-import { glassHi } from "../../styles/mixins";
+import { raised } from "../../styles/mixins";
 
 const Drawer = styled.aside`
-  ${glassHi}
+  ${raised}
   position: absolute;
-  background: #211727f5;
   top: 9.6rem;
   bottom: 15rem;
   right: 2.6rem;
@@ -62,41 +62,20 @@ const HeadRow = styled.div`
   gap: 0.8rem;
 
   span:first-child {
-    font: 700 1.35rem/1 "Inter", sans-serif;
+    font: 700 1.8rem/1.2 "Urbanist", sans-serif;
   }
 `;
 
 const HintLabel = styled.span`
   margin-left: auto;
-  font: 600 1rem/1 "Inter", sans-serif;
+  font: 600 1rem/1 "Urbanist", sans-serif;
   letter-spacing: 0.18em;
   color: ${({ theme }) => theme.colors.faint};
 `;
 
 const JumpField = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  height: 4.4rem;
-  padding: 0 1.2rem;
-  border-radius: ${({ theme }) => theme.radii.pill};
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid ${({ theme }) => theme.colors.border};
-  color: ${({ theme }) => theme.colors.muted};
-  font-size: 1.25rem;
-
-  input {
-    flex: 1;
-    background: none;
-    border: none;
-    outline: none;
-    color: ${({ theme }) => theme.colors.text};
-    font-size: 1.25rem;
-    font-family: inherit;
-
-    &::placeholder {
-      color: ${({ theme }) => theme.colors.muted};
-    }
+  > div {
+    background: ${({ theme }) => theme.colors.background};
   }
 `;
 
@@ -118,23 +97,24 @@ const Row = styled.button`
   align-items: center;
   gap: 1.1rem;
   padding: 1rem;
-  border-radius: 1.3rem;
-  border: 1px solid transparent;
+  border-radius: 1.6rem;
+  border: 0;
   background: transparent;
+  color: inherit;
   cursor: pointer;
   text-align: left;
-  transition: background 0.2s ease;
+  transition:
+    background-color 220ms var(--ease-out),
+    scale 180ms var(--ease-out);
 
   &:hover {
-    background: rgba(255, 255, 255, 0.07);
+    background: ${({ theme }) => theme.colors.border};
   }
 
-  ${({ $active }) =>
+  ${({ $active, theme }) =>
     $active &&
     `
-    background: rgba(242, 164, 209, 0.12);
-    border-color: #f2a4d1;
-    &:hover { background: rgba(242, 164, 209, 0.12); }
+    &, &:hover { background: ${theme.colors.tint}; }
   `}
 `;
 
@@ -146,10 +126,8 @@ const Mark = styled.span`
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 700 1.15rem/1 "Inter", sans-serif;
-  background: ${({ $active }) =>
-    $active ? "rgba(255,255,255,.16)" : "rgba(255,255,255,.08)"};
-  border: 1px solid ${({ $active, theme }) => ($active ? "transparent" : theme.colors.border)};
+  font: 700 1.15rem/1 "Urbanist", sans-serif;
+  background: ${({ $active, theme }) => ($active ? theme.colors.accent : theme.colors.border)};
   color: ${({ theme }) => theme.colors.text};
 `;
 
@@ -158,14 +136,17 @@ const Info = styled.div`
   flex: 1;
 
   div:first-child {
-    font: 600 1.25rem/1.25;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.3;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   div:last-child {
-    font: 400 1.1rem/1.25;
-    color: ${({ theme, $active }) => ($active ? "#faf6fc" : theme.colors.muted)};
+    font-size: 1.25rem;
+    line-height: 1.3;
+    color: ${({ theme, $active }) => ($active ? theme.colors.accentSoft : theme.colors.muted)};
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -200,12 +181,7 @@ function ChannelDrawer({ channels = [], activeChannelId, onSelect, loadMore, loa
           <HintLabel>LIVE TV</HintLabel>
         </HeadRow>
         <JumpField>
-          <PiMagnifyingGlass />
-          <input
-            aria-label="Find channel" placeholder="Find channel"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+          <SearchField label="Find channel" value={query} onChange={setQuery} />
         </JumpField>
       </Head>
       <List ref={list}>

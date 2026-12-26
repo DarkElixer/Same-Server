@@ -10,8 +10,8 @@ const Frame = styled.span`
   place-items: center;
   overflow: hidden;
   border-radius: inherit;
-  background: linear-gradient(155deg, #312235, #17121c);
-  color: #ad9bb4;
+  background: var(--surface-raised);
+  color: var(--muted);
 
   svg {
     width: min(24%, 3.2rem);
@@ -25,9 +25,9 @@ const StyledImage = styled.img`
   width: 100%;
   height: 100%;
   object-fit: ${({ $variant }) => $variant === "small" ? "contain" : "cover"};
-  background:#271e2d;
+  background: var(--surface-raised);
   opacity: ${({ $loaded }) => $loaded ? 1 : 0};
-  transition: opacity 0.25s ease;
+  transition: opacity 220ms linear;
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;

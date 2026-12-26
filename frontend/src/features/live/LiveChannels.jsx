@@ -2,8 +2,9 @@ import { FilterSkeleton } from "../../ui/PageSkeletons";
 import ChannelLayout from "./ChannelLayout";
 import { useListControls } from "../../hooks/useListControls";
 import { Link, useParams } from "react-router-dom";
-import { PiArrowLeft, PiPlayFill } from "react-icons/pi";
+import { PiPlayFill } from "react-icons/pi";
 import styled from "styled-components";
+import { tile } from "../../styles/mixins";
 import { useInfiniteScrolling } from "../../hooks/useInfiniteScrolling";
 import { getLiveCmdURL, getOrignalNmae, replaceSpecialChars } from "../../util/helper";
 import { getAllCategoriesChannel } from "../../services/apiIptv";
@@ -15,19 +16,14 @@ import CatalogState from "../../ui/CatalogState";
 import { portal } from "../../constants/servicesConstants";
 import Image from "../../ui/Image";
 import FavoriteButton from "../../ui/FavoriteButton";
+import ScreenHeader from "../../ui/ScreenHeader";
 import PageHeader from "../../ui/PageHeader";
-import { BackLink, HeaderDescription, MoreButton } from "../../ui/catalogStyles";
+import { HeaderDescription, MoreButton } from "../../ui/catalogStyles";
 import FilterDock from "./FilterDock";
 
 const Tile = styled.article`
-  position: relative;
-  border-radius: 1.2rem;
-  border: 1px solid ${({ theme }) => theme.colors.border};
-  background: ${({ theme }) => theme.colors.surface};
-
-  &:hover {
-    background: ${({ theme }) => theme.colors.surfaceRaised};
-  }
+  ${tile}
+  padding: 0;
 `;
 
 const ChannelLink = styled(Link)`
@@ -38,7 +34,7 @@ const ChannelLink = styled(Link)`
   min-height: 8.4rem;
   padding: 1rem 5.7rem 1rem 1.2rem;
   border-radius: inherit;
-  font-size: 1.45rem;
+  font-size: 1.5rem;
   line-height: 1.35;
   font-weight: 700;
 
@@ -47,10 +43,19 @@ const ChannelLink = styled(Link)`
   }
 
   small {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
     margin-top: 0.4rem;
-    font-size: 1.1rem;
+    font-size: 1.2rem;
     color: ${({ theme }) => theme.colors.live};
+  }
+  small::before {
+    content: "";
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: currentColor;
   }
   > svg {
     color: ${({ theme }) => theme.colors.accentSoft};
@@ -61,7 +66,7 @@ const Mark = styled.span`
   position: relative;
   width: 4.6rem;
   height: 4.6rem;
-  border-radius: 0.9rem;
+  border-radius: 1.4rem;
 `;
 
 const Save = styled.div`
@@ -88,7 +93,7 @@ function renderChannel(channel, category) {
         </Mark>
         <span>
           {channel.name}
-          <small>● Live</small>
+          <small>Live</small>
         </span>
         <PiPlayFill aria-hidden="true" />
       </ChannelLink>
@@ -104,15 +109,17 @@ function renderChannel(channel, category) {
 function LiveChannels() {
   const { categoryId } = useParams();
   return (
-    <ChannelLayout>
-      <LiveChannelCatalog key={categoryId} categoryId={categoryId} />
-    </ChannelLayout>
+    <>
+      <ScreenHeader title={getOrignalNmae(categoryId)} fallback="/live/categories" />
+      <ChannelLayout>
+        <LiveChannelCatalog key={categoryId} categoryId={categoryId} />
+      </ChannelLayout>
+    </>
   );
 }
 
 export function LiveChannelCatalog({ categoryId, embedded = false }) {
   const categoryIdFromURL = categoryId.split("-").pop();
-  const categoryName = getOrignalNmae(categoryId);
   const { query, sortAsc, dockProps } = useListControls();
 
   const isFiltering = Boolean(query) || sortAsc;
@@ -131,14 +138,11 @@ export function LiveChannelCatalog({ categoryId, embedded = false }) {
   return (
     <>
       <PageHeader>
-        {!embedded && (
-          <BackLink to="/live/categories">
-            <PiArrowLeft aria-hidden="true" /> Live TV
-          </BackLink>
+        {embedded && (
+          <Heading as="h2" $type="heading">
+            {getOrignalNmae(categoryId)}
+          </Heading>
         )}
-        <Heading as={embedded ? "h2" : "h1"} $type={embedded ? "heading" : "display"}>
-          {categoryName}
-        </Heading>
         {data && (
           <HeaderDescription>
             {totalCount} {Number(totalCount) === 1 ? "channel" : "channels"}

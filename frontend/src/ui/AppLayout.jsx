@@ -7,26 +7,25 @@ import { NavLink, Outlet, ScrollRestoration, useLocation, useNavigation, useNavi
 import styled, { keyframes } from "styled-components";
 import Search from "./Search";
 import TabBar from "./TabBar";
+import { BackButton } from "./ScreenHeader";
 import useSlidingPill from "./useSlidingPill";
+import { press, track, trackPill } from "../styles/mixins";
 
 const Header = styled.header`
   position: sticky;
   top: 0;
   padding-top: env(safe-area-inset-top, 0px);
   z-index: 1500;
-  background: rgba(23, 18, 28, 0.93);
-  box-shadow: inset 0 -1px ${({ theme }) => theme.colors.border};
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  background: ${({ theme }) => theme.colors.background};
+  transition: background-color 220ms linear;
 
-  ${({ $overlay }) =>
-    $overlay &&
-    `
-    background:linear-gradient(#0c0814db,transparent);
-    box-shadow:none;
-    backdrop-filter:none;
-    -webkit-backdrop-filter:none;
-  `}
+  ${({ $overlay }) => $overlay && "background: transparent;"}
+
+  /* Inner screens bring their own back button. Titles keep the space, since artwork sits under it. */
+  @media (max-width: 768px) {
+    ${({ $inner }) => $inner && "display: none;"}
+    ${({ $immersive }) => $immersive && "visibility: hidden;"}
+  }
 `;
 
 const HeaderInner = styled.div`
@@ -52,27 +51,51 @@ const HeaderInner = styled.div`
 const Tools = styled.div`
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.8rem;
 
-  > button {
+  > a {
+    ${press}
     position: relative;
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9rem;
     width: 4.4rem;
     height: 4.4rem;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: white;
-    cursor: pointer;
-    font-size: 2.4rem;
-    filter: drop-shadow(0 1px 3px #10091699);
+    border-radius: ${({ theme }) => theme.radii.pill};
+    background: ${({ theme, $overlay }) => ($overlay ? theme.colors.overlay : theme.colors.surface)};
+    color: ${({ theme }) => theme.colors.text};
+    font-size: 2rem;
   }
 
-  > button:hover,
-  > button[aria-expanded="true"] {
-    background: rgba(28, 17, 33, 0.65);
-    color: ${({ theme }) => theme.colors.accentSoft};
+  > a > span {
+    display: none;
+    font-size: 1.5rem;
+    color: ${({ theme }) => theme.colors.muted};
+  }
+
+  > a:hover {
+    background: ${({ theme }) => theme.colors.surfaceRaised};
+  }
+
+  /* With room to spare, search is a field rather than an icon. */
+  @media (min-width: 1020px) {
+    > a[href="/search"] {
+      width: 24rem;
+      padding-inline: 1.6rem;
+      justify-content: flex-start;
+      > span {
+        display: inline;
+      }
+    }
+  }
+
+  /* The search page has its own field; phones get one on Home too. */
+  > a[href="/search"].active {
+    display: none;
+  }
+  @media (max-width: 768px) {
+    ${({ $home }) => $home && '> a[href="/search"] { display: none; }'}
   }
 `;
 
@@ -81,9 +104,8 @@ const Brand = styled(NavLink)`
   align-items: center;
   min-height: 4.4rem;
   gap: 0.9rem;
-  font:
-    700 1.7rem/1 "Inter",
-    sans-serif;
+  font-size: 2rem;
+  font-weight: 700;
   white-space: nowrap;
 
   img {
@@ -94,7 +116,7 @@ const Brand = styled(NavLink)`
 
   @media (max-width: 380px) {
     gap: 0.5rem;
-    font-size: 1.5rem;
+    font-size: 1.8rem;
     img {
       width: 3rem;
       height: 3rem;
@@ -103,71 +125,58 @@ const Brand = styled(NavLink)`
 `;
 
 const Nav = styled.nav`
-  position: relative;
+  ${track}
   display: flex;
-  align-items: center;
-  gap: clamp(0.2rem, 1vw, 0.6rem);
-  align-self: stretch;
-  justify-self: start;
-  margin-left: clamp(1rem, 4vw, 6rem);
+  justify-self: center;
+  view-transition-name: primary-nav;
 
   @media (max-width: 768px) {
     display: none;
   }
 `;
 
-/* One pill slides between items: it follows hover/focus and rests on the active route. */
 const Pill = styled.span`
-  position: absolute;
-  top: 50%;
-  left: 0;
-  height: 3.6rem;
-  border-radius: ${({ theme }) => theme.radii.pill};
-  background: ${({ theme }) => theme.colors.surfaceRaised};
-  pointer-events: none;
-  opacity: 0;
-  transform: translate(var(--x, 0), -50%);
-  width: var(--w, 0);
+  ${trackPill}
 
-  &[data-ready="true"] {
-    opacity: 1;
-    transition:
-      transform 380ms cubic-bezier(0.16, 1, 0.3, 1),
-      width 380ms cubic-bezier(0.16, 1, 0.3, 1),
-      opacity 200ms ease-out;
-  }
-
-  &[data-hidden="true"] {
-    opacity: 0;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none !important;
+  &[data-ready="false"] {
+    transition: none;
   }
 `;
 
 const NavItem = styled(NavLink)`
+  ${press}
   position: relative;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   display: grid;
   place-items: center;
-  padding: 1.4rem clamp(0.7rem, 1vw, 1.6rem);
-  font-size: 1.4rem;
-  font-weight: 500;
+  height: 4rem;
+  padding-inline: clamp(1.2rem, 1.6vw, 2.2rem);
+  border-radius: ${({ theme }) => theme.radii.pill};
+  font-size: 1.5rem;
+  font-weight: 600;
   white-space: nowrap;
-  color: #eee5f0;
-  transition: color 200ms ease-out;
+  color: ${({ theme }) => theme.colors.muted};
 
-  &:hover,
-  &:focus-visible,
-  &.active {
+  &:hover {
     color: ${({ theme }) => theme.colors.text};
   }
 
-  &:focus-visible {
-    outline-offset: -2px;
-    border-radius: ${({ theme }) => theme.radii.pill};
+  &.active {
+    color: ${({ theme }) => theme.colors.onAccent};
+  }
+`;
+
+const FloatingBack = styled(BackButton)`
+  display: none;
+
+  @media (max-width: 768px) {
+    display: grid;
+    position: fixed;
+    top: calc(0.7rem + env(safe-area-inset-top, 0px));
+    left: var(--page-px);
+    z-index: 1500;
+    background: ${({ theme }) => theme.colors.overlay};
   }
 `;
 
@@ -187,13 +196,12 @@ const SkipLink = styled.a`
 `;
 
 const enter = keyframes`
-  from { opacity: 0.55; transform: translateY(var(--page-offset, 0.8rem)); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; transform: translateY(var(--page-offset, 0.8rem)); }
 `;
 
 const Page = styled.div`
   [data-action="POP"] > & { --page-offset: -0.8rem; }
-  animation: ${enter} 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: ${enter} 360ms var(--ease-standard);
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
@@ -225,23 +233,24 @@ function AppLayout() {
     window.addEventListener("scroll", update, { passive: true });
     return () => window.removeEventListener("scroll", update);
   }, []);
-  const immersive = pathname === "/" || pathname.startsWith("/series/") || pathname.startsWith("/movie/");
-  const { navRef, pillRef, pillProps, navProps } = useSlidingPill();
+  const immersive = pathname.startsWith("/series/") || pathname.startsWith("/movie/");
+  const inner = /^\/(search|account|history)$|^\/(vod|live)\/categories\/./.test(pathname);
+  const { navRef, pillRef, pillProps } = useSlidingPill();
 
   return (
     <>
       <Notices />
       <SkipLink href="#main-content">Skip to content</SkipLink>
       {tv ? (
-        <TvNavigation toggleLayout={toggleLayout} />
+        <TvNavigation />
       ) : (
-        <Header $overlay={immersive && !scrolled}>
+        <Header $overlay={immersive && !scrolled} $inner={inner} $immersive={immersive}>
           <HeaderInner>
             <Brand to="/" aria-label="Same Server home">
               <img src="/icons/icon-192.webp" width="36" height="36" alt="" />
               Same Server
             </Brand>
-            <Nav ref={navRef} aria-label="Primary navigation" {...navProps}>
+            <Nav ref={navRef} aria-label="Primary navigation">
               <Pill ref={pillRef} {...pillProps} />
               <NavItem viewTransition to="/" end>
                 Home
@@ -250,19 +259,20 @@ function AppLayout() {
               <NavItem viewTransition to="/vod/categories">Browse</NavItem>
               <NavItem viewTransition to="/my-list">My List</NavItem>
             </Nav>
-            <Tools>
+            <Tools $overlay={immersive && !scrolled} $home={pathname === "/"}>
               <Search />
-              <Expiry toggleLayout={toggleLayout} />
+              <Expiry />
             </Tools>
           </HeaderInner>
         </Header>
       )}
       <PageArea id="main-content" data-entry={key} data-action={action} tabIndex={-1} aria-busy={loading}>
         <Page key={pathname.startsWith("/series/") ? pathname.split("/")[2] : pathname}>
-          <Outlet />
+          <Outlet context={{ tv, toggleLayout }} />
         </Page>
       </PageArea>
-      {!tv && <TabBar />}
+      {!tv && immersive && <FloatingBack fallback="/vod/categories" />}
+      {!tv && !inner && !immersive && <TabBar />}
       <ScrollRestoration />
     </>
   );

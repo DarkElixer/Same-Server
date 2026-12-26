@@ -10,7 +10,7 @@ import styled from "styled-components";
 import { MobileSheet } from "../../ui/MobileSheet";
 import { useMobileSheet } from "../../ui/useMobileSheet";
 import { PiListBullets, PiSkipForwardFill } from "react-icons/pi";
-import { glassHi } from "../../styles/mixins";
+import { raised } from "../../styles/mixins";
 import "../../styles/player_overlay.css";
 import { getProgress, removeProgress, saveProgress } from "../../util/continueWatching";
 
@@ -22,7 +22,7 @@ import CompactEpisodeList from "./CompactEpisodeList";
 const AUTOPLAY_SECONDS = 10;
 
 const NextEpisodeButton = styled.button`
-  ${glassHi}
+  ${raised}
   display: flex;
   align-items: center;
   gap: 0.6rem;

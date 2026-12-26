@@ -4,23 +4,33 @@ import ErrorScreen from "./Error";
 import styled from "styled-components";
 import { useFavorites, toggleFavorite, isFavorite } from "../util/favorites";
 
-const Banner = styled.div`
+export const Toast = styled.div.attrs({ role: "status" })`
   position: fixed;
   inset: auto 0 calc(9rem + env(safe-area-inset-bottom));
   margin: auto;
   width: fit-content;
   max-width: 90vw;
   overflow-wrap: anywhere;
-  background: #302336;
-  border: 1px solid #ffffff30;
-  padding: 1rem 1.6rem;
-  border-radius: 1.6rem;
-  color: #fff;
-  font-size: 1.6rem;
-  z-index: 500;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 4.8rem;
+  padding: 0 2rem;
+  border-radius: 99rem;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 1.5rem;
+  font-weight: 700;
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.45);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: rise 380ms var(--ease-out);
+  }
+  z-index: 1600;
   button {
     background: transparent;
-    color: #ffacd4;
+    color: var(--brand-press);
+    border: 0;
+    font: inherit;
     min-height: 44px;
     padding-inline: 1rem;
     cursor: pointer;
@@ -56,7 +66,7 @@ export function Notices() {
   }, [notice]);
   if (!notice) return null;
   return (
-    <Banner role="status">
+    <Toast>
       {notice.text}
       {notice.removed && (
         <button
@@ -68,7 +78,7 @@ export function Notices() {
           Undo
         </button>
       )}
-    </Banner>
+    </Toast>
   );
 }
 

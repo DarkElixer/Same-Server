@@ -20,7 +20,7 @@ const IconWrap = styled.span`
   width: 6.4rem;
   height: 6.4rem;
   border-radius: ${({ theme }) => theme.radii.circle};
-  background: ${({ theme }) => theme.colors.surfaceLight};
+  background: ${({ theme }) => theme.colors.surfaceRaised};
   border: 1px solid ${({ theme }) => theme.colors.border};
   font-size: 2.8rem;
   color: ${({ theme }) => theme.colors.faint};

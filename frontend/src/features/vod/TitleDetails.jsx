@@ -6,46 +6,62 @@ import styled from "styled-components";
 import { useTitleDetails } from "./useTmdb";
 import { useTitleQuery } from "./useTitle";
 import { useParams, useSearchParams } from "react-router-dom";
-import { PiArrowLeft } from "react-icons/pi";
 import { getProgress } from "../../util/continueWatching";
 import { replaceSpecialChars } from "../../util/helper";
 import Feature from "../../ui/Feature";
+import { track, trackPill } from "../../styles/mixins";
 import PageHeader from "../../ui/PageHeader";
-import { HeaderDescription, BackLink } from "../../ui/catalogStyles";
+import { HeaderDescription } from "../../ui/catalogStyles";
 
-const TabList = styled(Tabs.List)`
+/* The content is a sheet pulled up over the bottom of the artwork. */
+const Body = styled(Tabs.Root)`
   position: relative;
+  z-index: 1;
+  margin-top: -2.6rem;
+  /* The TV hero is height-capped, so its buttons need the full height. */
+  html[data-tv] & {
+    margin-top: 0;
+  }
+  padding-top: 2.4rem;
+  border-radius: 2.6rem 2.6rem 0 0;
+  background: ${({ theme }) => theme.colors.background};
+`;
+const TabList = styled(Tabs.List)`
+  ${track}
   display: flex;
-  gap: clamp(1.6rem, 4vw, 4rem);
-  max-width: var(--page-max);
-  margin: auto;
-  padding: 0 var(--page-px);
-  border-bottom: 1px solid #ffffff18;
+  width: fit-content;
+  margin-inline: max(var(--page-px), calc((100% - var(--page-max)) / 2 + var(--page-px)));
   button {
-    font:
-      600 clamp(1.4rem, 1.4vw, 1.7rem) "Inter",
-      sans-serif;
-    min-height: 5rem;
-    background: none;
-    color: #bfaec5;
-    cursor: pointer;
+    position: relative;
+    z-index: 1;
+    flex: 1 0 auto;
+    min-height: 4.4rem;
+    padding: 0 clamp(1.4rem, 2vw, 2.4rem);
     border: 0;
-    transition: color 180ms ease;
+    border-radius: 99rem;
+    background: none;
+    color: ${({ theme }) => theme.colors.muted};
+    font-size: 1.5rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      color 220ms var(--ease-out),
+      scale 180ms var(--ease-out);
+  }
+  button:hover {
+    color: ${({ theme }) => theme.colors.text};
   }
   button[aria-selected="true"] {
-    color: white;
+    color: ${({ theme }) => theme.colors.onAccent};
   }
   [data-indicator] {
-    position: absolute;
-    bottom: -1px;
-    left: 0;
-    height: 2px;
-    background: #f2a4d1;
+    ${trackPill}
     width: var(--active-tab-width);
     transform: translateX(var(--active-tab-left));
-    @media (prefers-reduced-motion: no-preference) {
-      transition: transform 240ms ease-out, width 240ms ease-out;
-    }
+  }
+  @media (max-width: 600px) {
+    width: auto;
   }
 `;
 const DetailLayout = styled.div.attrs({ "data-reveal": "" })`
@@ -55,7 +71,7 @@ const DetailLayout = styled.div.attrs({ "data-reveal": "" })`
   > img {
     width: clamp(14rem, 15vw, 21rem);
     aspect-ratio: 2/3;
-    border-radius: 1.4rem;
+    border-radius: 2rem;
     object-fit: cover;
   }
   @media (max-width: 640px) {
@@ -88,13 +104,13 @@ const Credits = styled.div`
   line-height: 1.55;
   strong {
     font-weight: 600;
-    color: #ffc6e6;
+    color: ${({ theme }) => theme.colors.text};
   }
 `;
 export function Summary({ item: original, children }) {
   const item = useTitleDetails(original);
   return (
-    <Tabs.Root defaultValue={children ? "episodes" : "details"}>
+    <Body defaultValue={children ? "episodes" : "details"}>
       <TabList aria-label="Title information">
         {children && <Tabs.Tab value="episodes">Episodes</Tabs.Tab>}
         <Tabs.Tab value="details">Details</Tabs.Tab>
@@ -156,9 +172,6 @@ export function Summary({ item: original, children }) {
                   </HeaderDescription>
                 </aside>
               )}
-              <BackLink to="/vod/categories">
-                <PiArrowLeft /> Browse
-              </BackLink>
             </Credits>
           </DetailLayout>
         </PageHeader>
@@ -166,7 +179,7 @@ export function Summary({ item: original, children }) {
       <Tabs.Panel value="new">
         <VodRow title={item.type === "series" ? "More series" : "More movies"} related={item} mode={item.type} categoryId="*" excludeId={item.id.slice(4)} />
       </Tabs.Panel>
-    </Tabs.Root>
+    </Body>
   );
 }
 

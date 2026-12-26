@@ -73,7 +73,7 @@ function SeriesSeasonsList() {
     loaded.length > 1 || hasNextPage ? (
       <SeriesMenu label="Choose season" selected={seasonLabel} open={open} setOpen={setOpen} searchable>
         <section>
-          <FilterDock {...dockProps} searchPlaceholder="Search seasons" />
+          <FilterDock inline {...dockProps} searchPlaceholder="Search seasons" />
           <SeriesDropdown
             label="Sort seasons"
             onChange={setSort}

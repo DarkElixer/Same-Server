@@ -3,6 +3,7 @@ import { portal } from "../constants/servicesConstants";
 import { Link } from "react-router-dom";
 import { PiCaretRight, PiFilmSlate, PiTelevisionSimple } from "react-icons/pi";
 import styled from "styled-components";
+import { press } from "../styles/mixins";
 import { replaceSpecialChars } from "../util/helper";
 
 const List = styled.ul`
@@ -37,19 +38,12 @@ const Category = styled(Link)`
     opacity: 0.48;
     mask-image: linear-gradient(90deg, transparent, #000);
   }
-  min-height: 8rem;
+  min-height: 7.6rem;
   overflow-wrap: anywhere;
-  background: linear-gradient(110deg, #382338, #251c30);
-  li:nth-child(3n + 2) & {
-    background: linear-gradient(115deg, #352844, #24202e);
-  }
-  li:nth-child(3n) & {
-    background: linear-gradient(115deg, #44263a, #261d29);
-  }
-  padding: 1rem 1.4rem;
-  border: 1px solid ${({ theme }) => theme.colors.border};
-  border-radius: 1.2rem;
-
+  padding: 1rem 1.6rem 1rem 1.2rem;
+  border-radius: 2rem;
+  ${press}
+  background: ${({ theme }) => theme.colors.surface};
   font-size: 1.5rem;
   font-weight: 700;
   line-height: 1.3;
@@ -59,8 +53,13 @@ const Category = styled(Link)`
   }
 
   svg:first-child {
+    box-sizing: border-box;
+    width: 4.4rem;
+    height: 4.4rem;
+    padding: 1.2rem;
+    border-radius: 50%;
+    background: ${({ theme }) => theme.colors.tint};
     color: ${({ theme }) => theme.colors.accentSoft};
-    font-size: 2rem;
   }
 
   svg:last-child {

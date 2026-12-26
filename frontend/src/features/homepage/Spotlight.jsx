@@ -2,6 +2,7 @@ import TitlePoster from "../../ui/TitlePoster";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "react-router-dom";
 import styled from "styled-components";
+import { spotlightFrame } from "../../styles/mixins";
 import { useInView } from "react-intersection-observer";
 import { PiCaretLeft, PiCaretRight } from "react-icons/pi";
 import Feature from "../../ui/Feature";
@@ -13,24 +14,18 @@ const Stage = styled.div`
   touch-action: pan-y pinch-zoom;
   isolation: isolate;
   overflow: hidden;
-  margin-top: calc(-1 * (var(--app-header-height) + env(safe-area-inset-top, 0px)));
-  html[data-tv] & {
-    margin-top: 0;
-  }
+  ${spotlightFrame}
+  background: ${({ theme }) => theme.colors.surface};
 
   [data-feature] {
     margin-top: 0;
+    padding: clamp(2rem, 3.4vw, 4.4rem);
+    padding-bottom: clamp(2rem, 3.4vw, 4.4rem);
   }
-  background: #17121c;
-  /* Cover fractional pixels where the moving artwork meets the category tabs. */
-  &::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 -1px;
-    height: 3px;
-    background: inherit;
-    pointer-events: none;
-    z-index: 1;
+  @media (max-width: 950px) {
+    [data-feature] {
+      padding-bottom: 4.8rem;
+    }
   }
   [data-slide-state] [data-feature],
   [data-slide-state] [data-feature] > img:not([data-ready]) {
@@ -117,8 +112,11 @@ const Stage = styled.div`
 `;
 const Picks = styled.div`
   position: absolute;
-  bottom: 5rem;
-  right: max(var(--page-px), calc((100% - var(--page-max)) / 2 + var(--page-px)));
+  bottom: clamp(2rem, 3.4vw, 4.4rem);
+  right: clamp(2rem, 3.4vw, 4.4rem);
+  html[data-tv] & {
+    bottom: 2rem;
+  }
   display: flex;
   gap: 0.8rem;
   align-items: center;
@@ -127,8 +125,8 @@ const Picks = styled.div`
     display: grid;
     place-items: center;
     color: white;
-    background: #190d21aa;
-    border: 1px solid #ffffff55;
+    background: var(--scrim);
+    border: 0;
     width: 4.4rem;
     height: 4.4rem;
     border-radius: 50%;
@@ -143,14 +141,20 @@ const Picks = styled.div`
     height: auto;
     aspect-ratio: 3/4;
     overflow: hidden;
-    border-radius: 1rem;
+    border-radius: 1.4rem;
     border: 2px solid transparent;
-    opacity: 0.68;
+    opacity: 0.6;
+    transition:
+      opacity 220ms var(--ease-out),
+      border-color 220ms var(--ease-out),
+      scale 180ms var(--ease-out);
   }
   button[data-pick]:hover,
   button[aria-pressed="true"] {
     opacity: 1;
-    border-color: #f2a4d1;
+  }
+  button[aria-pressed="true"] {
+    border-color: white;
   }
   img {
     width: 100%;
@@ -163,26 +167,34 @@ const Picks = styled.div`
     bottom: 0;
     justify-content: center;
     gap: 0;
-    button {
-      background: none;
-      border: none;
+    > button:not([data-pick]) {
+      display: none;
     }
     button[data-pick] {
       border: 0;
-      width: 3.4rem;
+      background: none;
+      width: 2.4rem;
       height: 4.4rem;
       aspect-ratio: auto;
+      opacity: 1;
+      transition: width 260ms var(--ease-out);
     }
     button[data-pick]::before {
       content: "";
       width: 0.7rem;
       height: 0.7rem;
       border-radius: 1rem;
-      background: #ffffff99;
+      background: rgba(255, 255, 255, 0.4);
+      transition:
+        width 260ms var(--ease-out),
+        background-color 260ms var(--ease-out);
+    }
+    button[aria-pressed="true"] {
+      width: 3.6rem;
     }
     button[aria-pressed="true"]::before {
-      width: 2.4rem;
-      background: #f2a4d1;
+      width: 2rem;
+      background: white;
     }
     button[data-pick] > span {
       display: none;

@@ -3,7 +3,7 @@ import { PiHouse, PiTelevision, PiSquaresFour, PiHeart } from "react-icons/pi";
 import Search from "./Search";
 import Expiry from "./Expiry";
 
-export default function TvNavigation({ toggleLayout }) {
+export default function TvNavigation() {
   return (
     <header data-tv-nav>
       <img src="/icons/icon-192.webp" alt="Same Server" />
@@ -25,7 +25,7 @@ export default function TvNavigation({ toggleLayout }) {
           <PiHeart />
           My List
         </NavLink>
-        <Expiry tv toggleLayout={toggleLayout} />
+        <Expiry />
       </nav>
     </header>
   );

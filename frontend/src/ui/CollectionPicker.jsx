@@ -5,22 +5,22 @@ import { Dialog } from "@base-ui/react/dialog";
 import { useState } from "react";
 import { PiSquaresFour, PiX } from "react-icons/pi";
 import styled from "styled-components";
-import { pill } from "../styles/mixins";
+import { fadeIn, pill, swapIn } from "../styles/mixins";
 import CategoryList from "./CategoryList";
 import FilterDock from "../features/live/FilterDock";
 
 const Trigger = styled.button`
-  ${pill} min-height:4.4rem;
-  color: inherit;
+  ${pill}
   svg {
     font-size: 1.9rem;
-    color: #ffc6e6;
+    color: ${({ theme }) => theme.colors.accentSoft};
   }
 `;
 const Shade = styled(Dialog.Backdrop)`
   position: fixed;
   inset: 0;
-  background: #090510b8;
+  background: rgba(0, 0, 0, 0.6);
+  ${fadeIn}
   z-index: 2000;
 `;
 const Sheet = styled(Dialog.Popup)`
@@ -29,14 +29,17 @@ const Sheet = styled(Dialog.Popup)`
   right: 0;
   top: 0;
   bottom: 0;
-  background: #1b1421;
+  --from: 4rem 0;
+  ${swapIn}
+  background: var(--bg);
+  border-radius: 2.6rem 0 0 2.6rem;
   width: min(100%, 46rem);
   overflow: auto;
   --page-px: 2rem;
   header {
     position: sticky;
     top: 0;
-    background: #1b1421;
+    background: var(--bg);
     z-index: 1;
     padding: 2rem;
   }
@@ -62,7 +65,8 @@ const Sheet = styled(Dialog.Popup)`
     display: flex;
     min-height: 4.8rem;
     align-items: center;
-    color: #ffbee4;
+    color: var(--on-tint);
+    font-weight: 700;
   }
   &[data-sheet-body] {
     position: static;
@@ -71,7 +75,7 @@ const Sheet = styled(Dialog.Popup)`
     --page-px: 0px;
     header {
       padding: 0.8rem 0;
-      background: #241b2a;
+      background: var(--bg);
     }
   }
   @media (max-width: 600px) {
@@ -101,6 +105,7 @@ export default function CollectionPicker({
   );
   const filters = (
     <FilterDock
+      inline
       search={search}
       onSearchChange={setSearch}
       sortAsc={sort}

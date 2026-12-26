@@ -10,7 +10,7 @@ import { PiListBullets } from "react-icons/pi";
 import styled from "styled-components";
 import { getLiveCmdURL, getOrignalNmae, replaceSpecialChars } from "../../util/helper";
 import { useInfiniteScrolling } from "../../hooks/useInfiniteScrolling";
-import { glassHi } from "../../styles/mixins";
+import { raised } from "../../styles/mixins";
 import PlaybackUnavailable from "../../ui/PlaybackUnavailable";
 import HlsPlayer from "../player/HlsPlayer";
 import { playbackQueryOptions } from "../player/playbackQuery";
@@ -21,7 +21,7 @@ const Stage = styled.div`
 `;
 
 const ChannelsButton = styled.button`
-  ${glassHi}
+  ${raised}
   display: flex;
   align-items: center;
   gap: 0.6rem;

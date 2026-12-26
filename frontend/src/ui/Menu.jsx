@@ -1,9 +1,9 @@
 import { createContext, useContext, useState } from "react";
 import styled from "styled-components";
-import { glassHi } from "../styles/mixins";
+import { raised } from "../styles/mixins";
 
 const StyledOptions = styled.div`
-  ${glassHi}
+  ${raised}
   display: flex;
   flex-direction: column;
   border-radius: ${({ theme }) => theme.radii.md};
@@ -16,12 +16,12 @@ const StyledButton = styled.button`
   background: none;
   border: none;
   color: ${({ theme }) => theme.colors.text};
-  font: 500 1.3rem/1 "Inter", sans-serif;
+  font: 500 1.3rem/1 "Urbanist", sans-serif;
   cursor: pointer;
   transition: background 0.2s ease;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--surface-raised);
   }
 `;
 

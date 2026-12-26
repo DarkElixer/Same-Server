@@ -1,18 +1,40 @@
-/* Fade whole sections once on mount. Updating cards or moving focus won't restart it. */
-@keyframes content-reveal {
-  from { opacity: 0.12; }
-  to { opacity: 1; }
+/* Rise: sections lift 8px once on mount; rail cards follow one after another. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(0.8rem); }
+}
+@keyframes fade {
+  from { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :where([data-reveal], [data-grid], [data-feature], [data-player], .compact-episode-item):not([role="status"]) {
-    animation: content-reveal 320ms ease-out;
+  :where([data-reveal], [data-grid], .compact-episode-item):not([role="status"]) {
+    animation: rise 460ms var(--ease-out) backwards;
   }
+  :where([data-feature], [data-player]) {
+    animation: fade 320ms var(--ease-out);
+  }
+  /* TV browsers are slow enough that a whole rail animating at once drops frames. */
+  html:not([data-tv]) [data-reveal]:not([role="status"]) [data-rail] > * {
+    animation: rise 460ms var(--ease-out) calc(60ms + 55ms * var(--i, 8)) backwards;
+  }
+  [data-rail] > :nth-child(1) { --i: 0; }
+  [data-rail] > :nth-child(2) { --i: 1; }
+  [data-rail] > :nth-child(3) { --i: 2; }
+  [data-rail] > :nth-child(4) { --i: 3; }
+  [data-rail] > :nth-child(5) { --i: 4; }
+  [data-rail] > :nth-child(6) { --i: 5; }
+  [data-rail] > :nth-child(7) { --i: 6; }
+  [data-rail] > :nth-child(8) { --i: 7; }
 }
+
+/* Navigation stays live above page transitions so its pill can slide. */
+::view-transition-group(primary-nav) { animation: none; }
+::view-transition-old(primary-nav):not(:only-child) { display: none; }
+::view-transition-new(primary-nav):not(:only-child) { animation: none; }
 
 /* Keep the incoming page live beneath the outgoing snapshot. */
 @keyframes page-depart {
-  to { opacity: 0; transform: scale(1.018); }
+  to { opacity: 0; }
 }
 @keyframes detail-depart {
   to { opacity: 0; transform: scale(0.98); }
@@ -27,7 +49,7 @@
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-old(root) {
     z-index: 1;
-    animation: page-depart 320ms ease-in-out both;
+    animation: page-depart 220ms linear both;
   }
   :root:has(#main-content[data-action="POP"])::view-transition-old(root) {
     animation-name: detail-depart;
@@ -46,6 +68,6 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   :root:has([data-stream-switch])::view-transition-old(root) {
-    animation: stream-depart 240ms ease-in-out both;
+    animation: stream-depart 240ms var(--ease-in-out) both;
   }
 }

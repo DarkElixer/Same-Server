@@ -2,63 +2,14 @@ import QuickPlay from "../../ui/QuickPlay";
 import Rail from "./Rail";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import styled from "styled-components";
 import { vodRowQuery } from "./vodRowQuery";
 import { catalogItem } from "../../util/catalog";
-import { MoreButton } from "../../ui/catalogStyles";
-import { tile } from "../../styles/mixins";
+import { Art, MoreButton, PosterCard, PosterLink } from "../../ui/catalogStyles";
 import { Heading } from "../../ui/Heading";
 import TitlePoster from "../../ui/TitlePoster";
 import FavoriteButton from "../../ui/FavoriteButton";
 import VodRowSkeleton from "./VodRowSkeleton";
 import { Wrapper, RowHeader, ViewAllLink } from "./homeRowStyles";
-
-const PosterCard = styled.div`
-  ${tile}
-  flex: 0 0 176px;
-  height: 264px;
-
-  &:hover {
-    transform: translateY(-6px) scale(1.015);
-  }
-
-  p {
-    position: absolute;
-    bottom: 0.8rem;
-    left: 0.8rem;
-    right: 0.8rem;
-    z-index: 2;
-    font-size: 1.3rem;
-    font-weight: 500;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow-wrap: anywhere;
-    line-height: 1.3;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  @media (max-width: 600px) {
-    flex-basis: 132px;
-    height: 198px;
-  }
-`;
-
-const Scrim = styled.div`
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(0deg, rgba(23, 14, 27, 0.85), transparent 55%);
-`;
-
-const PosterLink = styled(Link)`
-  display: block;
-  position: relative;
-  width: 100%;
-  height: 100%;
-  color: ${({ theme }) => theme.colors.text};
-`;
 
 function VodRow({ title, categoryId, viewAllLink, mode = "all", excludeId, omit = [], related }) {
   const { data, isLoading, isError, refetch } = useQuery(vodRowQuery(categoryId));
@@ -117,8 +68,9 @@ function VodRow({ title, categoryId, viewAllLink, mode = "all", excludeId, omit 
           return (
             <PosterCard key={series.id}>
               <PosterLink viewTransition to={item.url}>
-                <TitlePoster item={item} />
-                <Scrim />
+                <Art>
+                  <TitlePoster item={item} />
+                </Art>
                 <p>{series.name}</p>
               </PosterLink>
               <QuickPlay item={item} />

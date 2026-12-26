@@ -51,10 +51,10 @@ const Settings = styled.dialog`
   max-height: 90dvh;
   overflow: auto;
   padding: 1.6rem;
-  border: 1px solid #ffffff24;
-  border-radius: 2rem;
-  color: white;
-  background: #211927;
+  border: 1px solid var(--line);
+  border-radius: 2.6rem;
+  color: var(--ink);
+  background: var(--surface);
   font-size: max(16px, 1.65rem);
   pointer-events: auto;
   &[data-sheet-body] {
@@ -64,14 +64,13 @@ const Settings = styled.dialog`
     background: transparent;
     border: none;
     border-radius: 0;
-    --rose: #f2a4d1;
     label {
       gap: 1.2rem;
       min-height: 5.8rem;
     }
   }
   &::backdrop {
-    background: #09061099;
+    background: rgba(0, 0, 0, 0.6);
   }
   header,
   label {
@@ -89,9 +88,9 @@ const Settings = styled.dialog`
     font: inherit;
     min-height: 44px;
     border: 0;
-    border-radius: 1rem;
-    padding: 0 1rem;
-    background: #3d3044;
+    border-radius: 99rem;
+    padding: 0 1.6rem;
+    background: var(--surface-raised);
     color: white;
     cursor: pointer;
   }
@@ -100,7 +99,7 @@ const Settings = styled.dialog`
     margin-top: 1rem;
   }
   > button[aria-expanded="true"] {
-    color: #ffacd4;
+    color: var(--on-tint);
   }
 `;
 
@@ -232,8 +231,8 @@ const Video = styled.video`
     &[data-resizing] {
       object-fit: fill;
       transition:
-        width 300ms cubic-bezier(0.22, 1, 0.36, 1),
-        height 300ms cubic-bezier(0.22, 1, 0.36, 1);
+        width 300ms var(--ease-standard),
+        height 300ms var(--ease-standard);
     }
   }
   touch-action: manipulation;
@@ -275,7 +274,7 @@ const ReconnectNotice = styled.div`
   top: 30%;
   padding: 0.8rem 1.4rem;
   border-radius: 2rem;
-  background: #17121cdd;
+  background: var(--scrim);
   color: white;
   font-size: 1.5rem;
   pointer-events: none;
@@ -306,7 +305,7 @@ const RetryButton = styled.button`
   align-items: center;
   gap: 0.6rem;
   background: ${({ theme }) => theme.colors.accent};
-  color: ${({ theme }) => theme.colors.textOnLight};
+  color: ${({ theme }) => theme.colors.onAccent};
   border: none;
   padding: 0.8rem 1.8rem;
   border-radius: ${({ theme }) => theme.radii.pill};
@@ -328,12 +327,10 @@ const LiveBadge = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: rgba(239, 68, 68, 0.18);
-  border: 1px solid rgba(248, 113, 113, 0.4);
-  color: #fca5a5;
-  font-size: 1rem;
+  background: var(--tint);
+  color: var(--on-tint);
+  font-size: 1.2rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
   padding: 0.4rem 0.9rem;
   border-radius: ${({ theme }) => theme.radii.pill};
 

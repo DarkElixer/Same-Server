@@ -4,6 +4,7 @@ import { MobileSheet } from "./MobileSheet";
 import { PiCaretDownBold, PiCheckBold } from "react-icons/pi";
 import { useState } from "react";
 import styled from "styled-components";
+import { pill, swapIn } from "../styles/mixins";
 
 const Trigger = styled.button`
   display: inline-flex;
@@ -11,31 +12,22 @@ const Trigger = styled.button`
   justify-content: space-between;
   min-width: 0;
   gap: 1rem;
-  font-size: 1.4rem;
-  white-space: nowrap;
+  ${pill}
   strong {
     font-weight: inherit;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  font-weight: 600;
-  background: #f2a4d114;
-  color: inherit;
-  border: 1px solid #f2a4d138;
-  border-radius: 99rem;
-  padding: 0 1.5rem;
-  &:hover,
-  &[data-popup-open] {
-    background: #f2a4d126;
-  }
   min-height: 4.4rem;
-  cursor: pointer;
+  &[data-popup-open] {
+    background: ${({ theme }) => theme.colors.surfaceRaised};
+  }
   svg {
     flex: none;
     font-size: 1.4rem;
-    color: #f2a4d1;
+    color: ${({ theme }) => theme.colors.muted};
     @media (prefers-reduced-motion: no-preference) {
-      transition: transform 180ms ease;
+      transition: transform 260ms var(--ease-out);
     }
   }
   &[data-popup-open] svg {
@@ -45,32 +37,22 @@ const Trigger = styled.button`
 
 const Seasons = styled.div`
   width: min(34rem, 92vw);
-  @media (prefers-reduced-motion: no-preference) {
-    transition:
-      opacity 160ms ease,
-      transform 160ms ease;
-    &[data-starting-style],
-    &[data-ending-style] {
-      opacity: 0;
-      transform: translateY(-0.5rem);
-    }
-  }
+  ${swapIn}
   max-height: min(46rem, var(--available-height));
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #67516a transparent;
-  background: #241b2a;
-  color: #faf6fc;
-  border: 1px solid #ffffff1f;
-  border-radius: 1.6rem;
-  box-shadow: 0 12px 40px #0006;
+    background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 2rem;
+  box-shadow: 0 1.2rem 4rem rgba(0, 0, 0, 0.45);
   padding: 0 1rem 1rem;
   font-size: 1.5rem;
   section {
     position: sticky;
     top: 0;
-    background: #241b2a;
+    background: inherit;
     padding: 1rem 0;
     display: grid;
     gap: 0.8rem;
@@ -88,17 +70,18 @@ const Seasons = styled.div`
     align-items: center;
     justify-content: space-between;
     padding: 0 1.4rem;
-    border-radius: 1rem;
+    border-radius: 1.4rem;
+    font-weight: 600;
     min-height: 4.4rem;
   }
   a:hover,
   > button:hover {
-    background: #ffffff0d;
+    background: var(--surface-raised);
   }
   a[aria-current],
   > button[aria-pressed="true"] {
-    color: #ffbee4;
-    background: #f2a4d11c;
+    color: var(--on-tint);
+    background: var(--tint);
   }
   [data-mobile-sheet] & {
     width: 100%;
@@ -107,6 +90,7 @@ const Seasons = styled.div`
     min-height: 0;
     border: none;
     border-radius: 0;
+    background: var(--bg);
     box-shadow: none;
     font-size: 1.6rem;
     padding: 0 1rem 1.2rem;

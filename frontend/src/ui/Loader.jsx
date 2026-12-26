@@ -49,7 +49,7 @@ const Spinner = styled.div`
     animation: 1s ${spin} linear infinite;
   }
   &::after {
-    color: ${({ theme }) => theme.colors.loaderAccent};
+    color: ${({ theme }) => theme.colors.accent};
     transform: rotateY(70deg);
     animation-delay: 0.4s;
   }

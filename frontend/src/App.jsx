@@ -73,6 +73,12 @@ const router = createBrowserRouter([
         errorElement: <RouteFailure />,
       },
       {
+        path: "/account",
+        hydrateFallbackElement: <CollectionSkeleton />,
+        lazy: () => import("./features/account/Account").then((m) => ({ Component: m.default })),
+        errorElement: <RouteFailure />,
+      },
+      {
         path: "/history",
         hydrateFallbackElement: <CollectionSkeleton />,
         lazy: () => import("./features/mylist/History").then((m) => ({ Component: m.default })),

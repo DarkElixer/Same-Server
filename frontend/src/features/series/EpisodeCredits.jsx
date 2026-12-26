@@ -10,7 +10,7 @@ const Credits = styled.aside`
   }
   font-size: 1.3rem;
   line-height: 1.5;
-  color: #c2b6c7;
+  color: var(--muted);
   img {
     width: 9rem;
     vertical-align: middle;

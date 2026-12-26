@@ -1,102 +1,94 @@
-# Applying "Aurora Glass" to the Same-Server frontend
+# Same Server design system
 
-Design source: `Live TV Glass.dc.html` (3a home · 3b live browse · 3c player · 3d mobile).
-Nothing about routing, data fetching or the API changes — this is a styling + shell change.
+The current look, on every page. The design language was studied from the [Glowcut demo](https://demo.codeandchill.store/glowcut/sign-in) and rebuilt for a streaming product; none of its code, images or copy is used.
 
-## 1. Tokens first (do this before touching screens)
+**In one line:** flat charcoal surfaces, one red, very round shapes, artwork framed inside cards, and a pill that slides to whatever is active.
 
-**`src/styles/theme.js`** — replace the values, keep the keys so nothing breaks:
+Code: tokens in `frontend/src/styles/theme.js` (also published as CSS variables), recipes in `styles/mixins.js`, card parts in `ui/catalogStyles.js`, entrance motion in `styles/contentReveal.css`. Never write a hex value in a component; add or reuse a token.
 
-```js
-export const theme = {
-  colors: {
-    background: "#07070F",
-    surface: "rgba(255,255,255,0.055)", // glass base
-    surfaceRaised: "rgba(255,255,255,0.10)", // glass-hi base
-    border: "rgba(255,255,255,0.10)",
-    borderStrong: "rgba(255,255,255,0.16)",
-    text: "#F2F1F9",
-    muted: "#9B99B5",
-    faint: "#7F7D99",
-    accent: "#7C5CFF",
-    accentSoft: "#C4B5FD",
-    accent2: "#22D3EE",
-    live: "#F87171",
-    gradientPrimary: "linear-gradient(120deg,#C4B5FD,#7C5CFF 45%,#22D3EE)",
-    gradientBar: "linear-gradient(90deg,#7C5CFF,#22D3EE)",
-    overlayBottom: "linear-gradient(0deg,rgba(7,7,15,.95),transparent 62%)",
-  },
-  radii: { sm: "10px", md: "14px", lg: "20px", xl: "24px", pill: "999px" },
-  shadows: {
-    glass: "0 10px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.22)",
-    lift: "0 14px 40px rgba(124,92,255,.28)",
-    cta: "0 12px 34px rgba(124,92,255,.5)",
-  },
-  blur: { glass: "blur(26px) saturate(140%)" },
-};
-```
+## Color
 
-**`src/styles/GlobalStyles.jsx`** — body background `#07070F`, font stack Manrope (body) / Space Grotesk (display), and a themed `:focus-visible` ring (`2px solid #C4B5FD`, offset 2px). Remove the yellow glow and 32px radii.
+| Token | CSS variable | Value | Use |
+|---|---|---|---|
+| `background` | `--bg` | `#0f0f11` | Page, sheets |
+| `surface` | `--surface` | `#19191c` | Cards, chips, fields, round buttons |
+| `surfaceRaised` | `--surface-raised` | `#232327` | Tracks, tab bar, hover, skeletons |
+| `border` | `--line` | `#2d2d32` | 1px outline on chips and tracks |
+| `text` | `--ink` | `#f3f2f0` | Text; also the toast background |
+| `muted` | `--muted` | `#a1a1a9` | Meta text, inactive tabs |
+| `accent` | `--brand` | `#d33a2f` | Active pill, primary button, progress, rank |
+| `accentHover` | `--brand-press` | `#b5302a` | Hover on brand fills |
+| `onAccent` | `--on-brand` | `#ffffff` | Text on brand (4.75:1) |
+| `tint` | `--tint` | `#3a1d1a` | Badges, selected rows, category icons |
+| `accentSoft` | `--on-tint` | `#ffb3a9` | Links, text on tint, focus ring |
+| `gold` | `--gold` | `#ebb34f` | Ratings only |
+| `overlay` | `--scrim` | `rgba(20,20,22,.62)` | Round controls on top of artwork |
 
-**`frontend/index.html`** — add the two Google Font links and set `<meta name="theme-color" content="#07070F">`.
+Brand red is a fill, not a text color: as text on the page it only reaches about 4:1. Use `accentSoft`. The app is dark only.
 
-**New `src/styles/mixins.js`** — the three reusable recipes every screen uses:
+## Type
 
-```js
-export const glass = (t) => `
-  background: ${t.colors.surface};
-  backdrop-filter: ${t.blur.glass};
-  -webkit-backdrop-filter: ${t.blur.glass};
-  border: 1px solid ${t.colors.border};
-`;
-export const glassHi = (t) => `
-  background: linear-gradient(150deg, rgba(255,255,255,.14), rgba(255,255,255,.045));
-  backdrop-filter: ${t.blur.glass};
-  -webkit-backdrop-filter: ${t.blur.glass};
-  border: 1px solid ${t.colors.borderStrong};
-  box-shadow: ${t.shadows.glass};
-`;
-export const aurora = `/* absolutely-positioned blurred blobs, see AuroraBackdrop */`;
-```
+Urbanist: 500 body, 600 controls, 700 headings and titles. Tabular numbers everywhere. Page heading 28–42px, section heading 20–24px, card title 14–15px, meta 12.5px. Large headings are tightened by 0.02em.
 
-**New `src/ui/AuroraBackdrop.jsx`** — the three blurred colour blobs (violet / cyan / magenta, `filter: blur(90px)`, `pointer-events:none`) rendered once behind the app. Everything glassy needs this to have something to refract.
+## Shape and spacing
 
-## 2. Screen-by-screen file map
+Radius: 10, 14, 20, 26, full pill. A framed card is 22 outside, 6 padding, 16 inside. Hero and sheets use 26. Spacing steps are 4, 8, 12, 16, 20, 24, 32. No shadows, except on things that float: tab bar, popovers, toast. Touch targets are at least 44px, even when the visible disc is 34px.
 
-| Screen            | Files to change                                                                        | What changes                                                                                                                                                                   |
-| ----------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| App shell         | `src/ui/AppLayout.jsx`                                                                 | Sticky bar → centred floating glass nav pill (brand dot, Home/Live/Movies/Series/My List, search + cast icon buttons, avatar). Mount `AuroraBackdrop` here.                    |
-| Mobile shell      | **new** `src/ui/TabBar.jsx`                                                            | Floating glass tab bar (Home · Live · Movies · My List) shown under 768px; add ~104px bottom padding to scroll containers so rows clear it.                                    |
-| Home              | `src/features/homepage/Home.jsx`, `homeRowStyles.js`                                   | Full-bleed 486px hero (LIVE badge, gradient headline, CTA + two glass pills, stat line), then rows. The two big "LIVE TV / MOVIES & SERIES" cards go away — the nav covers it. |
-| Rows              | `VodRow.jsx`, `VodRowSkeleton.jsx`, `ui/Image.jsx`                                     | Poster/tile treatment: 16px radius, translucent gradient fill, hover lift + violet glow.                                                                                       |
-| Continue watching | `ContinueWatching.jsx`, `MyListPreview.jsx`                                            | 290×164 glass tiles with a gradient progress bar.                                                                                                                              |
-| Live browse       | `features/live/LiveCategories.jsx`, `LiveChannels.jsx`, `ui/Box.jsx`, `ui/GridBox.jsx` | Channel card = logo chip + name + now-playing + quality/country pills.                                                                                                         |
-| Filters           | **new** `src/features/live/FilterDock.jsx`                                             | The glass pill dock (category · country · quality · A–Z) above the grid.                                                                                                       |
-| Player            | `ui/Player.jsx`, `features/player/HlsPlayer.jsx`, `styles/player_overlay.css`          | Glass top-left title bar, top-right icon cluster, bottom glass control bar with gradient scrubber + up-next cards.                                                             |
-| Zap drawer        | **new** `src/features/live/ChannelDrawer.jsx`                                          | Right-hand glass channel switcher; on mobile the same list becomes a bottom sheet. Wire ↑/↓ keys to it.                                                                        |
-| Search            | `ui/Search.jsx`, `features/SearchBar/SearchedItemBox.jsx`, `NothingFound.jsx`          | Glass field, grouped results with count pills.                                                                                                                                 |
-| My List           | `features/mylist/MyList.jsx`, `ui/FavoriteButton.jsx`                                  | Segmented pills (All/Channels/Movies/Series); heart becomes a glass icon button.                                                                                               |
-| Loading           | `ui/GridSkeleton.jsx`, `GroupSkeleton.jsx`, `skeletonStyles.js`, `PlayerSkeleton.jsx`  | Shimmer on translucent fills instead of solid grey.                                                                                                                            |
+## Motion
 
-## 3. Assets you still need to supply
+| Name | What it does | Timing |
+|---|---|---|
+| Press | Scales to 0.97 | 100ms in, 180ms out, `--ease-out` |
+| Rise | Fades in from 8px below | 460ms `--ease-out`; rail cards 60 + 55·i ms, capped at the 8th |
+| Slide | Active pill moves under the new tab | 340ms `--ease-standard` |
+| Swap in | Popovers and dialogs drift from their edge | 360ms `--ease-standard` |
+| Sheet | Bottom sheet up, then down | 420ms `--ease-standard`, 240ms `--ease-sheet` |
+| Toast | Rises in | 380ms `--ease-out` |
+| Pulse | Skeleton opacity 1 to 0.45 | 700ms each way |
+| Image | Fades in once loaded | 220ms linear |
 
-- Channel-logo fallback (currently the pixabay TV image) — a neutral monogram chip is in the mockups.
-- Poster fallback for VOD items with no `screenshot_uri`.
-- Optional hero artwork for the home banner; otherwise the top item's own backdrop.
+Every one stops under `prefers-reduced-motion`. TV skips the staggered rail because TV browsers drop frames. Animate `scale` for press, not `transform`, so it cannot fight a position.
 
-## 4. Practical notes
+## Components
 
-- `backdrop-filter` is expensive: cap it to the nav, dock, control bar and drawer — not to every card. Add a fallback:
-  `@supports not (backdrop-filter: blur(1px)) { background: rgba(20,20,32,.92); }`
-- Keep the aurora blobs static (no animation) — they repaint the whole compositor layer on low-end TV browsers.
-- Contrast: body copy uses `#9B99B5` or lighter on the dark ground; never the violet accent at 12–14px.
-- `DESIGN.md` in the repo still describes the old yellow glass system — replace it with this file so agents don't reapply the old tokens.
+| Component | Rule | Where |
+|---|---|---|
+| Tab bar (phone) | Floating pill; the active tab widens to half the bar and shows its label | `ui/TabBar.jsx` |
+| Top nav | Track with sliding pill; search is a field from 1020px, an icon below | `ui/AppLayout.jsx` |
+| Segmented control | 2–4 exclusive views | `ui/Segmented.jsx`; title tabs reuse its look |
+| Chip | Filters and lists that scroll; `pill`, active `pillOn` | Filters, channel groups |
+| Primary button | One per view, 52px brand pill; `ctaButton` | Play, save |
+| Poster card | `PosterCard` > `PosterLink` > `Art` + title | Rails, grids |
+| Media row | Surface row with a 16px-radius thumbnail | My List, History, episodes |
+| Category row | Surface row, tinted icon circle, chevron | Genre and channel pickers |
+| Sheet | Filters, confirmations, small forms: bottom sheet on phones, centered dialog elsewhere | `ui/Sheet.jsx` |
+| Inner screen header | Round back button, title, one action on the right. On phones it replaces the app header and tab bar | `ui/ScreenHeader.jsx` |
+| Search field | Pill; the magnifier folds away once there is text, and a clear button appears | `ui/SearchField.jsx` |
+| Filters | Round button beside the search field, with a red dot when active. Opens a sheet of chips with Reset and Show results | `features/live/FilterDock.jsx` |
+| Empty state | Tinted icon circle, title, one line, one red button | `ui/CatalogState.jsx` |
+| Toast | Inverted: light pill, dark text, optional Undo | `Toast` in `ui/Connection.jsx` |
 
-## 5. Suggested order
+## Interaction rules
 
-1. Tokens + GlobalStyles + fonts + AuroraBackdrop (whole app shifts palette in one commit).
-2. AppLayout nav + TabBar.
-3. Home hero and rows.
-4. Live browse + FilterDock.
-5. Player + ChannelDrawer.
-6. Search, My List, skeletons.
+- Search is a page, not a popup. Results appear as you type, the address keeps the search, and recent searches are chips.
+- Changes in a filter sheet apply at once; closing it only reveals the results.
+- Removing one thing is instant and offers Undo. Clearing everything asks first, in a sheet. Never use the browser's own dialogs.
+- Back returns to where the viewer came from; opened directly, it goes to the parent page.
+
+## Where each reference page went
+
+| Reference page | Our page |
+|---|---|
+| Home: inset hero, card rails | Home |
+| Explore and search | Browse, genre grids, the search page |
+| Salon detail: photo with a sheet pulled over it | Movie and series details |
+| Bookings and saved | My List, History, Continue Watching |
+| Profile | Account page, genre and channel lists |
+| Nearby sheet, filters | Every phone sheet and menu |
+| Onboarding and sign-in artwork fades | Hero and detail artwork |
+
+Sign-in, booking, chat and payment screens have no counterpart here, so they were not built.
+
+## TV
+
+`navigation/tv.css` keeps the sidebar and full-bleed hero with the same tokens. Focus is a white ring, so it is never confused with the red active state.

@@ -20,15 +20,15 @@ const Frame = styled.span`
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    background: #120e19d9;
+    background: var(--scrim);
     color: white;
-    border-radius: 0.8rem;
-    padding: 0.45rem 0.7rem;
+    border-radius: 99rem;
+    padding: 0.5rem 0.9rem;
     font:
-      600 1.2rem/1.2 "Inter",
+      700 1.2rem/1.2 "Urbanist",
       sans-serif;
     svg {
-      color: #ffd681;
+      color: var(--gold);
     }
   }
 `;

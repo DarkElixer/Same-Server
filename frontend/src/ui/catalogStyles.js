@@ -1,24 +1,43 @@
 import { Link } from "react-router-dom";
 import styled from "styled-components";
-import { pill, pillOn } from "../styles/mixins";
+import { pill, pillOn, press, tile } from "../styles/mixins";
 
 export const BackLink = styled(Link)`
-  display: inline-flex;
-  align-items: center;
+  ${pill}
   justify-self: start;
   align-self: start;
-  gap: 0.6rem;
-  min-height: 4.4rem;
+  padding-left: 1.4rem;
+`;
+
+export const IconButton = styled.button`
+  ${press}
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 4.4rem;
+  height: 4.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: ${({ theme }) => theme.colors.surface};
+  color: ${({ theme }) => theme.colors.text};
+  font-size: 1.9rem;
+  cursor: pointer;
+
+  &:hover,
+  &[data-popup-open] {
+    background: ${({ theme }) => theme.colors.surfaceRaised};
+  }
+`;
+
+/* Count on the left, current order on the right. */
+export const ResultLine = styled.div`
+  display: flex;
+  justify-content: space-between;
+  gap: 1.2rem;
+  color: ${({ theme }) => theme.colors.muted};
   font-size: 1.4rem;
-  font-weight: 700;
-
-  &:any-link {
-    color: ${({ theme }) => theme.colors.accentSoft};
-  }
-
-  &:hover {
-    text-decoration: underline;
-  }
+  font-weight: 600;
 `;
 
 export const HeaderDescription = styled.p`
@@ -29,7 +48,6 @@ export const HeaderDescription = styled.p`
 
 export const MoreButton = styled.button`
   ${pill}
-  min-height: 4.4rem;
 
   &:disabled {
     opacity: 0.65;
@@ -45,11 +63,42 @@ export const FilterBar = styled.div`
 
 export const FilterButton = styled.button`
   ${pill}
-  min-height: 4.4rem;
   ${({ $active }) => $active && pillOn}
 
-  &[aria-pressed="true"]::before {
-    content: "✓";
-    font-weight: 800;
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
   }
+`;
+
+/* Poster on top, title underneath. Used by rails and catalog grids. */
+export const PosterCard = styled.article`
+  ${tile}
+  flex: 0 0 clamp(14.8rem, 14vw, 20rem);
+  min-width: 0;
+
+  p {
+    margin: 0.9rem 0.6rem 0.4rem;
+    height: 2.6em;
+    font-size: 1.4rem;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+`;
+
+export const PosterLink = styled(Link)`
+  display: block;
+  border-radius: 1.6rem;
+`;
+
+export const Art = styled.div`
+  position: relative;
+  aspect-ratio: ${({ $ratio }) => $ratio || "2 / 3"};
+  border-radius: 1.6rem;
+  overflow: hidden;
 `;

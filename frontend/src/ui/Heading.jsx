@@ -1,16 +1,16 @@
 import styled, { css } from "styled-components";
 
-// Type scale per docs/DESIGN.md: Display 32/Semibold, Heading 20/Medium, Title 16/Medium.
+// Type scale per docs/DESIGN.md.
 // Sizes are fluid (clamp) so they scale with viewport instead of jumping at breakpoints.
 const styles = {
   display: css`
-    font: 700 clamp(3rem, 3vw + 1rem, 5.4rem)/1.08 "Inter", sans-serif;
-    letter-spacing: -0.035em;
+    font: 700 clamp(2.8rem, 1.6vw + 2rem, 4.2rem)/1.2 "Urbanist", sans-serif;
+    letter-spacing: -0.02em;
     color: ${({ theme }) => theme.colors.text};
   `,
   heading: css`
-    font-size: clamp(1.4rem, 0.6vw + 1.1rem, 1.8rem);
-    font-weight: 600;
+    font-size: 2rem;
+    font-weight: 700;
     color: ${({ theme }) => theme.colors.text};
   `,
   title: css`
