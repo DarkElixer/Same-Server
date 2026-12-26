@@ -70,7 +70,7 @@ Every one stops under `prefers-reduced-motion`. TV skips the staggered rail beca
 
 ## Logo
 
-A white play mark cut into three server racks on an `accent` tile. `frontend/public/logo.svg` is the master; every icon in `frontend/public` is exported from it. At 16px the cuts are dropped, and maskable and Apple icons use a square tile because the system rounds them. In the app the logo stands alone, with no name beside it.
+A white play mark cut into three server racks on an `accent` tile. `frontend/public/logo.svg` is the master; every icon in `frontend/public` is exported from it. At 16px the cuts are dropped, and maskable and Apple icons use a square tile because the system rounds them. In the app the logo stands alone, with no name beside it. When the logo changes, raise `?v=` on the icon links in `manifest.webmanifest` and `index.html`; phones keep the old icon while the address is the same.
 
 ## Interaction rules
 
