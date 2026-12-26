@@ -68,6 +68,10 @@ Every one stops under `prefers-reduced-motion`. TV skips the staggered rail beca
 | Empty state | Tinted icon circle, title, one line, one red button | `ui/CatalogState.jsx` |
 | Toast | Inverted: light pill, dark text, optional Undo | `Toast` in `ui/Connection.jsx` |
 
+## Logo
+
+A white play mark cut into three server racks on an `accent` tile. `frontend/public/logo.svg` is the master; every icon in `frontend/public` is exported from it. At 16px the cuts are dropped, and maskable and Apple icons use a square tile because the system rounds them. In the app the logo stands alone, with no name beside it.
+
 ## Interaction rules
 
 - Search is a page, not a popup. Results appear as you type, the address keeps the search, and recent searches are chips.

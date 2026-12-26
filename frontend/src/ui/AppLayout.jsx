@@ -30,7 +30,7 @@ const Header = styled.header`
 
 const HeaderInner = styled.div`
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   min-height: var(--app-header-height);
   max-width: var(--page-max);
@@ -102,25 +102,14 @@ const Tools = styled.div`
 const Brand = styled(NavLink)`
   display: inline-flex;
   align-items: center;
+  justify-self: start;
+  min-width: 4.4rem;
   min-height: 4.4rem;
-  gap: 0.9rem;
-  font-size: 2rem;
-  font-weight: 700;
-  white-space: nowrap;
 
   img {
     width: 3.6rem;
     height: 3.6rem;
     border-radius: 25%;
-  }
-
-  @media (max-width: 380px) {
-    gap: 0.5rem;
-    font-size: 1.8rem;
-    img {
-      width: 3rem;
-      height: 3rem;
-    }
   }
 `;
 
@@ -246,9 +235,8 @@ function AppLayout() {
       ) : (
         <Header $overlay={immersive && !scrolled} $inner={inner} $immersive={immersive}>
           <HeaderInner>
-            <Brand to="/" aria-label="Same Server home">
+            <Brand to="/" aria-label="Home">
               <img src="/icons/icon-192.webp" width="36" height="36" alt="" />
-              Same Server
             </Brand>
             <Nav ref={navRef} aria-label="Primary navigation">
               <Pill ref={pillRef} {...pillProps} />

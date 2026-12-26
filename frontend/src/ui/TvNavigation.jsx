@@ -6,7 +6,7 @@ import Expiry from "./Expiry";
 export default function TvNavigation() {
   return (
     <header data-tv-nav>
-      <img src="/icons/icon-192.webp" alt="Same Server" />
+      <img src="/icons/icon-192.webp" alt="" />
       <nav aria-label="Primary navigation">
         <Search />
         <NavLink viewTransition to="/" end>
