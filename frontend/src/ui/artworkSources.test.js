@@ -18,6 +18,7 @@ test("keep original hero for large screens, cap mobile and reduce data on constr
 test("use role-specific thumbnails and preserve signed or non-TMDB URLs", () => {
   const poster = base + "w500/poster.jpg";
   assert.match(artworkSources(poster, "poster").srcSet, /w342\/poster.jpg 342w/);
+  assert.match(artworkSources(poster, "portrait").srcSet, /w780\/poster.jpg 780w/);
   assert.equal(artworkSources(poster, "mini").src, base + "w185/poster.jpg");
   assert.equal(
     artworkSources(base + "w300/still.jpg", "still", { saveData: true }).src,

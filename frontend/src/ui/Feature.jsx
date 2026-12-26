@@ -1,11 +1,19 @@
 import Artwork from "./Artwork";
 import { useTitleDetails } from "../features/vod/useTmdb";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 import { PiPlayFill, PiPlus, PiCheck, PiShareNetwork, PiStarFill } from "react-icons/pi";
 import styled, { css } from "styled-components";
 import { ctaButton, pill, titleHero, titleTextFade } from "../styles/mixins";
 import { toggleFavorite, useIsFavorite } from "../util/favorites";
+
+/* An upright screen shows only a blown-up slice of a wide picture, so title pages use the poster there. */
+const uprightQuery = "(orientation: portrait) and (max-width: 1024px)";
+const upright = window.matchMedia(uprightQuery);
+function subscribeUpright(update) {
+  upright.addListener(update);
+  return () => upright.removeListener(update);
+}
 
 const artwork = css`
   > img {
@@ -43,6 +51,16 @@ const Backdrop = styled.div`
   margin-bottom: -100svh;
   background: ${({ theme }) => theme.colors.surface};
   ${artwork}
+  @media ${uprightQuery} {
+    background: ${({ theme }) => theme.colors.background};
+    > img {
+      height: auto;
+      max-height: 100%;
+      aspect-ratio: 2 / 3;
+      object-position: center top;
+      mask-image: linear-gradient(black 55%, transparent);
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     position: relative;
   }
@@ -185,7 +203,8 @@ export default function Feature({ item: original, play, label, featured = false 
   const [broken, setBroken] = useState([]);
   const [message, setMessage] = useState("");
   const { backdrop, rating, runtime, seasons } = item.tmdb || {};
-  const art = [backdrop, item.tmdb?.poster, item.poster].find((src) => src && !broken.includes(src));
+  const tall = useSyncExternalStore(subscribeUpright, () => upright.matches) && !featured;
+  const art = [tall && item.tmdb?.poster, backdrop, item.tmdb?.poster, item.poster].find((src) => src && !broken.includes(src));
   const length = runtime
     ? [Math.floor(runtime / 60) && `${Math.floor(runtime / 60)}h`, runtime % 60 && `${runtime % 60}m`]
         .filter(Boolean)
@@ -220,7 +239,7 @@ export default function Feature({ item: original, play, label, featured = false 
   const image = (
     <Artwork
       key={item.id}
-      kind={art === backdrop ? "hero" : "poster"}
+      kind={art === backdrop ? "hero" : "portrait"}
       src={art !== item.poster ? art : null}
       fetchPriority="high"
       onError={() => setBroken((previous) => [...previous, art])}

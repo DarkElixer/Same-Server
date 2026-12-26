@@ -1,6 +1,7 @@
 // Only resize TMDB assets. Provider URLs can be signed or use unrelated paths.
 const formats = {
   hero: [780, 1280],
+  portrait: [500, 780],
   wide: [300, 780],
   poster: [185, 342, 500],
   mini: [92, 185],
@@ -25,6 +26,7 @@ export function artworkSources(
   }
   const sizes = {
     hero: "100vw",
+    portrait: "100vw",
     wide: "(max-width: 600px) 42vw, 320px",
     poster: "(max-width: 600px) 145px, (min-width: 1600px) 260px, 190px",
     mini: "80px",
