@@ -1,4 +1,4 @@
-import { css } from "styled-components";
+import { css, keyframes } from "styled-components";
 
 /* Everything tappable sinks to 97% quickly and settles back more slowly. */
 export const press = css`
@@ -151,5 +151,49 @@ export const spotlightFrame = css`
     width: 100%;
     margin: 0;
     border-radius: 0;
+  }
+`;
+
+/* Title pages fill the screen, leaving only the tab row below. Keep in step with Body in TitleDetails. */
+export const titleHero = css`
+  --title-hero: calc(100svh - 6.4rem);
+  html[data-tv] & {
+    --title-hero: calc(100svh - 10rem);
+  }
+  /* Landscape phones: give the text the room the padding would take. */
+  @media (max-height: 520px) {
+    padding-top: 6.4rem;
+    padding-bottom: 4.2rem;
+    p.summary {
+      display: none;
+    }
+  }
+`;
+
+/* Buttons that can no longer be seen must not take taps. */
+const leave = keyframes`
+  90% { pointer-events: auto; }
+  to { opacity: 0; pointer-events: none; }
+`;
+
+/* The hero text fades as the page scrolls. Without support it only scrolls away.
+   Short or zoomed screens may need scrolling to read it, and reduced motion wants less change,
+   so there each line fades only as it goes under the top bar. */
+export const titleTextFade = css`
+  @supports (animation-timeline: scroll()) {
+    @media (min-height: 521px) and (prefers-reduced-motion: no-preference) {
+      article:not(:has(:focus-visible)) {
+        animation: ${leave} linear both;
+        animation-timeline: scroll(root);
+        animation-range: 4svh 50svh;
+      }
+    }
+    @media (max-height: 520px), (prefers-reduced-motion: reduce) {
+      article > :not(:focus-visible, :has(:focus-visible)) {
+        animation: ${leave} linear both;
+        animation-timeline: view(block var(--app-header-height) 0px);
+        animation-range: exit-crossing 0% exit-crossing 50%;
+      }
+    }
   }
 `;

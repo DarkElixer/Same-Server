@@ -34,6 +34,10 @@ html {
     --page-max: 156rem;
     --app-header-height: 6.4rem;
     scroll-padding-top: calc(var(--app-header-height) + env(safe-area-inset-top, 0px) + 1rem);
+    /* Title pages dock their tab row under the bar. */
+    &:not([data-tv]):has([data-sheet]) {
+        scroll-padding-top: calc(var(--app-header-height) + env(safe-area-inset-top, 0px) + 8rem);
+    }
     color-scheme: dark;
     accent-color: ${({ theme }) => theme.colors.accent};
     scrollbar-color: ${({ theme }) => theme.colors.border} transparent;

@@ -1,14 +1,15 @@
 import { Notices } from "./Connection";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import TvNavigation from "./TvNavigation";
 import { setTv } from "../navigation/tvMode";
 import Expiry from "./Expiry";
 import { NavLink, Outlet, ScrollRestoration, useLocation, useNavigation, useNavigationType } from "react-router-dom";
-import styled, { keyframes } from "styled-components";
+import styled, { css, keyframes } from "styled-components";
 import Search from "./Search";
 import TabBar from "./TabBar";
 import { BackButton } from "./ScreenHeader";
 import useSlidingPill from "./useSlidingPill";
+import { nextBar } from "../util/titleBar";
 import { press, track, trackPill } from "../styles/mixins";
 
 const Header = styled.header`
@@ -17,9 +18,30 @@ const Header = styled.header`
   padding-top: env(safe-area-inset-top, 0px);
   z-index: 1500;
   background: ${({ theme }) => theme.colors.background};
-  transition: background-color 220ms linear;
+  transition:
+    background-color 220ms linear,
+    transform 260ms var(--ease-standard);
 
-  ${({ $overlay }) => $overlay && "background: transparent;"}
+  /* Title pages: the sheet (z-index 2) slides over the bar while it is clear or hidden. */
+  ${({ $overlay }) => $overlay && "background: transparent; z-index: 1;"}
+  ${({ $away }) =>
+    $away &&
+    css`
+      &:not(:has(:focus-visible)) {
+        z-index: 1;
+        transform: translateY(-100%);
+        /* Stay on top until it has slid out. */
+        transition:
+          transform 260ms var(--ease-standard),
+          z-index 0s 260ms;
+      }
+    `}
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    &:not(:has(:focus-visible)) {
+      transition: none;
+    }
+  }
 
   /* Inner screens bring their own back button. Titles keep the space, since artwork sits under it. */
   @media (max-width: 768px) {
@@ -201,7 +223,8 @@ const PageArea = styled.main`
   min-height: calc(100dvh - var(--app-header-height));
 
   @media (max-width: 768px) {
-    padding-bottom: calc(8.8rem + env(safe-area-inset-bottom, 0px));
+    /* Room for the tab bar, which title pages do not have. */
+    padding-bottom: ${({ $immersive }) => ($immersive ? 0 : "calc(8.8rem + env(safe-area-inset-bottom, 0px))")};
   }
 `;
 
@@ -215,14 +238,33 @@ function AppLayout() {
   const loading = navigation.state === "loading";
   const { pathname, key } = useLocation();
   const action = useNavigationType();
-  const [scrolled, setScrolled] = useState(false);
+  const immersive = pathname.startsWith("/series/") || pathname.startsWith("/movie/");
+  const headerRef = useRef(null);
+  const [bar, setBar] = useState("over");
   useEffect(() => {
-    const update = () => setScrolled(window.scrollY > 24);
+    if (!immersive) return;
+    const phone = matchMedia("(max-width: 768px)");
+    let last = 0;
+    const update = () => {
+      const delta = window.scrollY - last;
+      // Small wobbles are not a change of direction.
+      if (Math.abs(delta) < 6 && window.scrollY > 0) return;
+      last = window.scrollY;
+      const sheet = document.querySelector("[data-sheet]");
+      if (!sheet) return setBar(window.scrollY > 24 ? "shown" : "over");
+      const { top } = sheet.getBoundingClientRect();
+      const height = headerRef.current?.offsetHeight ?? 0;
+      // Phones show only a back button here, so the tabs step aside just before they meet it.
+      const place = phone.matches ? { top: top - height / 2, height: 0 } : { top, height };
+      setBar((previous) => nextBar(previous, { ...place, delta }));
+    };
     update();
     window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
-  }, []);
-  const immersive = pathname.startsWith("/series/") || pathname.startsWith("/movie/");
+    return () => {
+      window.removeEventListener("scroll", update);
+      setBar("over");
+    };
+  }, [immersive]);
   const inner = /^\/(search|account|history)$|^\/(vod|live)\/categories\/./.test(pathname);
   const { navRef, pillRef, pillProps } = useSlidingPill();
 
@@ -233,7 +275,7 @@ function AppLayout() {
       {tv ? (
         <TvNavigation />
       ) : (
-        <Header $overlay={immersive && !scrolled} $inner={inner} $immersive={immersive}>
+        <Header ref={headerRef} $away={immersive && bar === "hidden"} $overlay={immersive && bar === "over"} $inner={inner} $immersive={immersive}>
           <HeaderInner>
             <Brand to="/" aria-label="Home">
               <img src="/icons/icon-192.webp" width="36" height="36" alt="" />
@@ -247,14 +289,14 @@ function AppLayout() {
               <NavItem viewTransition to="/vod/categories">Browse</NavItem>
               <NavItem viewTransition to="/my-list">My List</NavItem>
             </Nav>
-            <Tools $overlay={immersive && !scrolled} $home={pathname === "/"}>
+            <Tools $overlay={immersive && bar === "over"} $home={pathname === "/"}>
               <Search />
               <Expiry />
             </Tools>
           </HeaderInner>
         </Header>
       )}
-      <PageArea id="main-content" data-entry={key} data-action={action} tabIndex={-1} aria-busy={loading}>
+      <PageArea $immersive={immersive} data-bar={immersive ? bar : undefined} id="main-content" data-entry={key} data-action={action} tabIndex={-1} aria-busy={loading}>
         <Page key={pathname.startsWith("/series/") ? pathname.split("/")[2] : pathname}>
           <Outlet context={{ tv, toggleLayout }} />
         </Page>

@@ -3,22 +3,11 @@ import { useTitleDetails } from "../features/vod/useTmdb";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { PiPlayFill, PiPlus, PiCheck, PiShareNetwork, PiStarFill } from "react-icons/pi";
-import styled from "styled-components";
-import { ctaButton, pill } from "../styles/mixins";
+import styled, { css } from "styled-components";
+import { ctaButton, pill, titleHero, titleTextFade } from "../styles/mixins";
 import { toggleFavorite, useIsFavorite } from "../util/favorites";
 
-const Panel = styled.section`
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: flex;
-  width: 100%;
-  margin-top: calc(-1 * (var(--app-header-height) + env(safe-area-inset-top, 0px)));
-  min-height: ${({ $art, $featured }) => (!$art ? "auto" : $featured ? "clamp(48rem,65svh,74rem)" : "clamp(42rem,56svh,66rem)")};
-  padding: calc(12rem + env(safe-area-inset-top, 0px))
-    max(var(--page-px), calc((100vw - var(--page-max)) / 2 + var(--page-px))) 7rem;
-  align-items: flex-end;
-  background: ${({ theme }) => theme.colors.surface};
+const artwork = css`
   > img {
     position: absolute;
     inset: 0;
@@ -42,6 +31,35 @@ const Panel = styled.section`
       animation: none;
     }
   }
+`;
+
+/* Title pages pin the artwork here, so the text and the sheet below scroll over it. */
+const Backdrop = styled.div`
+  position: sticky;
+  isolation: isolate;
+  top: 0;
+  height: 100svh;
+  margin-top: calc(-1 * (var(--app-header-height) + env(safe-area-inset-top, 0px)));
+  margin-bottom: -100svh;
+  background: ${({ theme }) => theme.colors.surface};
+  ${artwork}
+  @media (prefers-reduced-motion: reduce) {
+    position: relative;
+  }
+`;
+const Panel = styled.section`
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  width: 100%;
+  margin-top: calc(-1 * (var(--app-header-height) + env(safe-area-inset-top, 0px)));
+  min-height: var(--title-hero, ${({ $art }) => ($art ? "clamp(48rem,65svh,74rem)" : "auto")});
+  padding: calc(12rem + env(safe-area-inset-top, 0px))
+    max(var(--page-px), calc((100vw - var(--page-max)) / 2 + var(--page-px))) 7rem;
+  align-items: flex-end;
+  background: ${({ theme }) => theme.colors.surface};
+  ${artwork}
   &:after {
     content: "";
     position: absolute;
@@ -104,7 +122,7 @@ const Panel = styled.section`
     margin-top: 1.8rem;
   }
   @media (max-width: 768px) {
-    min-height: ${({ $art, $featured }) => (!$art ? "auto" : $featured ? "clamp(39rem,56svh,52rem)" : "clamp(34rem,49svh,48rem)")};
+    min-height: var(--title-hero, ${({ $art }) => ($art ? "clamp(39rem,56svh,52rem)" : "auto")});
     padding: calc(12rem + env(safe-area-inset-top, 0px)) var(--page-px) 5rem;
     &:after {
       background: linear-gradient(0deg, rgba(15, 15, 17, 0.94), rgba(15, 15, 17, 0.8) 36%, transparent 82%);
@@ -133,6 +151,16 @@ const Panel = styled.section`
       margin-top: 1.2rem;
     }
   }
+  ${({ $featured }) =>
+    !$featured &&
+    css`
+      ${titleHero}
+      ${titleTextFade}
+      margin-top: 0;
+      background: none;
+      /* A clipped box counts as a scroller, which would capture the text fade. */
+      overflow: visible;
+    `}
 `;
 const Primary = styled(Link)`
   ${ctaButton}
@@ -189,59 +217,65 @@ export default function Feature({ item: original, play, label, featured = false 
       if (error.name !== "AbortError") setMessage("Copy the link from your address bar");
     }
   }
+  const image = (
+    <Artwork
+      key={item.id}
+      kind={art === backdrop ? "hero" : "poster"}
+      src={art !== item.poster ? art : null}
+      fetchPriority="high"
+      onError={() => setBroken((previous) => [...previous, art])}
+    >
+      {item.poster && !broken.includes(item.poster) && (
+        <img
+          key={item.poster}
+          fetchPriority="high"
+          decoding="async"
+          src={item.poster}
+          alt=""
+          onError={() => setBroken((previous) => [...previous, item.poster])}
+        />
+      )}
+    </Artwork>
+  );
   return (
-    <Panel data-feature $art={art} $featured={featured}>
-      <Artwork
-        key={item.id}
-        kind={art === backdrop ? "hero" : "poster"}
-        src={art !== item.poster ? art : null}
-        fetchPriority="high"
-        onError={() => setBroken((previous) => [...previous, art])}
-      >
-        {item.poster && !broken.includes(item.poster) && (
-          <img
-            key={item.poster}
-            fetchPriority="high"
-            decoding="async"
-            src={item.poster}
-            alt=""
-            onError={() => setBroken((previous) => [...previous, item.poster])}
-          />
-        )}
-      </Artwork>
-      <article aria-live="polite">
-        {featured && <small>Newly added</small>}
-        <h1>{featured ? <Link viewTransition to={item.url}>{title}</Link> : title}</h1>
-        <p>
-          {rating && (
-            <span className="rating" aria-label={`TMDB rating ${rating} out of 10`}>
-              <PiStarFill aria-hidden="true" />
-              {rating}/10
-            </span>
-          )}
-          {[item.type === "series" ? "Series" : "Movie", item.year, length, genre]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-        {item.description && <p className="summary">{item.description}</p>}
-        <nav aria-label="Title actions">
-          {play && (
-            <Primary data-start to={play} viewTransition>
-              <PiPlayFill />
-              {label}
-            </Primary>
-          )}
-          <Action aria-pressed={saved} onClick={() => toggleFavorite(original)}>
-            {saved ? <PiCheck /> : <PiPlus />} My List
-          </Action>
-          {!featured && (
-            <Action aria-label="Share" onClick={share}>
-              <PiShareNetwork />
+    <>
+      {!featured && <Backdrop data-backdrop>{image}</Backdrop>}
+      <Panel data-feature $art={art} $featured={featured}>
+        {featured && image}
+        <article aria-live="polite">
+          {featured && <small>Newly added</small>}
+          <h1>{featured ? <Link viewTransition to={item.url}>{title}</Link> : title}</h1>
+          <p>
+            {rating && (
+              <span className="rating" aria-label={`TMDB rating ${rating} out of 10`}>
+                <PiStarFill aria-hidden="true" />
+                {rating}/10
+              </span>
+            )}
+            {[item.type === "series" ? "Series" : "Movie", item.year, length, genre]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          {item.description && <p className="summary">{item.description}</p>}
+          <nav aria-label="Title actions">
+            {play && (
+              <Primary data-start to={play} viewTransition>
+                <PiPlayFill />
+                {label}
+              </Primary>
+            )}
+            <Action aria-pressed={saved} onClick={() => toggleFavorite(original)}>
+              {saved ? <PiCheck /> : <PiPlus />} My List
             </Action>
-          )}
-        </nav>
-        {message && <p role="status">{message}</p>}
-      </article>
-    </Panel>
+            {!featured && (
+              <Action aria-label="Share" onClick={share}>
+                <PiShareNetwork />
+              </Action>
+            )}
+          </nav>
+          {message && <p role="status">{message}</p>}
+        </article>
+      </Panel>
+    </>
   );
 }

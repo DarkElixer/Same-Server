@@ -77,6 +77,8 @@ A white play mark cut into three server racks on an `accent` tile. `frontend/pub
 - Search is a page, not a popup. Results appear as you type, the address keeps the search, and recent searches are chips.
 - Changes in a filter sheet apply at once; closing it only reveals the results.
 - Removing one thing is instant and offers Undo. Clearing everything asks first, in a sheet. Never use the browser's own dialogs.
+- A title page's hero fills the screen on every device, leaving only the tab row (Episodes, Details, More like this) at the bottom. The height is `titleHero` in `styles/mixins.js`, shared with the loading skeleton.
+- Scrolling a title page leaves the artwork pinned while the sheet slides up over it and the hero text fades. With reduced motion, the artwork scrolls normally; there and on short screens each line fades only as it goes under the top bar. The sheet slides over the clear top bar too, then its tab row docks at the top. Scrolling up brings the bar back, solid, above the tabs. On phones the docked tabs sit beside the back button. TVs do not dock.
 - Back returns to where the viewer came from; opened directly, it goes to the parent page.
 
 ## Where each reference page went

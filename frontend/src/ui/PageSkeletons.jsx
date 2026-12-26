@@ -1,5 +1,5 @@
 import styled from "styled-components";
-import { spotlightFrame } from "../styles/mixins";
+import { spotlightFrame, titleHero } from "../styles/mixins";
 import PageHeader from "./PageHeader";
 import { MediaList } from "./MediaRow";
 import { SkeletonBlock } from "./skeletonStyles";
@@ -28,15 +28,14 @@ const Banner = styled.div`
   padding: 8rem max(var(--page-px), calc((100% - var(--page-max)) / 2 + var(--page-px))) 5rem;
   background: ${({ theme }) => theme.colors.surface};
   margin-top: calc(-1 * (var(--app-header-height) + env(safe-area-inset-top, 0px)));
-  height: ${({ $home }) => ($home ? "clamp(48rem,65svh,74rem)" : "clamp(42rem,56svh,66rem)")};
+  height: var(--title-hero, clamp(48rem, 65svh, 74rem));
   @media (max-width: 768px) {
-    height: ${({ $home }) => ($home ? "clamp(39rem,56svh,52rem)" : "clamp(34rem,49svh,48rem)")};
-    padding-bottom: ${({ $home }) => ($home ? "5rem" : "2rem")};
+    height: var(--title-hero, clamp(39rem, 56svh, 52rem));
   }
-  ${({ $home }) => $home && spotlightFrame}
+  ${({ $home }) => ($home ? spotlightFrame : titleHero)}
   ${({ $home }) => $home && "padding: clamp(2rem, 3.4vw, 4.4rem);"}
   html[data-tv] & {
-    height: 55vh;
+    height: var(--title-hero, 55vh);
     padding-bottom: 2rem;
   }
 `;

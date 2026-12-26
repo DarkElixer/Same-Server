@@ -16,15 +16,52 @@ import { HeaderDescription } from "../../ui/catalogStyles";
 /* The content is a sheet pulled up over the bottom of the artwork. */
 const Body = styled(Tabs.Root)`
   position: relative;
-  z-index: 1;
+  z-index: 2;
   margin-top: -2.6rem;
+  /* Tall enough to reach the top and dock even when a tab is short. */
+  min-height: 100svh;
   /* The TV hero is height-capped, so its buttons need the full height. */
   html[data-tv] & {
     margin-top: 0;
+    border-radius: 0;
   }
-  padding-top: 2.4rem;
+  padding: 0 0 calc(3.2rem + env(safe-area-inset-bottom, 0px));
   border-radius: 2.6rem 2.6rem 0 0;
   background: ${({ theme }) => theme.colors.background};
+`;
+/* The tab row stays at the top once the sheet gets there, below the top bar when that returns. */
+const Dock = styled.div`
+  position: sticky;
+  top: calc(env(safe-area-inset-top, 0px) - 1.2rem);
+  z-index: 2;
+  padding: 2.4rem 0 1.2rem;
+  border-radius: inherit;
+  background: ${({ theme }) => theme.colors.background};
+  transition: top 260ms var(--ease-standard);
+  [data-bar="shown"] & {
+    top: calc(var(--app-header-height) + env(safe-area-inset-top, 0px) - 1.2rem);
+  }
+  :is([data-bar="hidden"], [data-bar="shown"]) & {
+    border-radius: 0;
+  }
+  @media (max-width: 768px) {
+    &,
+    [data-bar] & {
+      top: calc(env(safe-area-inset-top, 0px) - 2.2rem);
+    }
+    :is([data-bar="hidden"], [data-bar="shown"]) & {
+      border-radius: inherit;
+      /* Fills the strip behind the phone's status bar. */
+      box-shadow: 0 calc(-1 * env(safe-area-inset-top, 0px)) 0 ${({ theme }) => theme.colors.background};
+    }
+  }
+  /* The remote picks what is nearest on screen, so a docked row would catch every press up. */
+  html[data-tv] & {
+    position: static;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 `;
 const TabList = styled(Tabs.List)`
   ${track}
@@ -60,8 +97,22 @@ const TabList = styled(Tabs.List)`
     width: var(--active-tab-width);
     transform: translateX(var(--active-tab-left));
   }
+  @media (max-width: 768px) {
+    transition: margin-left 220ms var(--ease-standard);
+    /* Make room for the floating back button. */
+    :is([data-bar="hidden"], [data-bar="shown"]) & {
+      margin-left: calc(var(--page-px) + 5.2rem);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
   @media (max-width: 600px) {
     width: auto;
+    button {
+      padding: 0 0.8rem;
+      font-size: 1.4rem;
+    }
   }
 `;
 const DetailLayout = styled.div.attrs({ "data-reveal": "" })`
@@ -110,13 +161,15 @@ const Credits = styled.div`
 export function Summary({ item: original, children }) {
   const item = useTitleDetails(original);
   return (
-    <Body defaultValue={children ? "episodes" : "details"}>
-      <TabList aria-label="Title information">
-        {children && <Tabs.Tab value="episodes">Episodes</Tabs.Tab>}
-        <Tabs.Tab value="details">Details</Tabs.Tab>
-        <Tabs.Tab value="new">More like this</Tabs.Tab>
-        <Tabs.Indicator data-indicator />
-      </TabList>
+    <Body data-sheet defaultValue={children ? "episodes" : "details"}>
+      <Dock>
+        <TabList aria-label="Title information">
+          {children && <Tabs.Tab value="episodes">Episodes</Tabs.Tab>}
+          <Tabs.Tab value="details">Details</Tabs.Tab>
+          <Tabs.Tab value="new">More like this</Tabs.Tab>
+          <Tabs.Indicator data-indicator />
+        </TabList>
+      </Dock>
       {children && <Tabs.Panel value="episodes">{children}</Tabs.Panel>}
       <Tabs.Panel value="details">
         <PageHeader>
